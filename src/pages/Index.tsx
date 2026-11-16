@@ -1,29 +1,20 @@
 import { useState, useMemo, useEffect } from 'react';
-import { personName } from '@/lib/personName';
-import { useEvents, DbEventWithCreator } from '@/hooks/useEvents';
+import { useEvents } from '@/hooks/useEvents';
 import { useEventGroupHints } from '@/hooks/useGroups';
-import { UserAvatar } from '@/components/UserAvatar';
-import { AvatarGroup } from '@/components/AvatarGroup';
-import { motion } from 'framer-motion';
-import { MapPin, Clock } from 'lucide-react';
 import { HomeEmptyState } from '@/components/HomeEmptyState';
 import { CoachMark } from '@/components/CoachMark';
 import { HomeHeader } from '@/components/home/HomeHeader';
-import { HomeHero } from '@/components/home/HomeHero';
 import { NeedsYouCard } from '@/components/home/NeedsYouCard';
 import { EmailNotificationsPrompt } from '@/components/EmailNotificationsPrompt';
 import { AvatarPrompt } from '@/components/AvatarPrompt';
-import { WeekStrip } from '@/components/home/WeekStrip';
 import { ComingUp } from '@/components/home/ComingUp';
+import { MemoriesFeed } from '@/components/home/MemoriesFeed';
+import { homeFeedEvents } from '@/lib/homeFeed';
 import { YourPeople } from '@/components/home/YourPeople';
-import { InlineDatePoll } from '@/components/InlineDatePoll';
-import { InlineWhatPoll } from '@/components/InlineWhatPoll';
-import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 
 const Index = () => {
-  const navigate = useNavigate();
   const { data: events = [], isLoading } = useEvents();
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -46,57 +37,10 @@ const Index = () => {
     enabled: !!userId,
   });
 
-  const greeting = (() => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning ☀️';
-    if (h < 18) return 'Good afternoon 👋';
-    return 'Good evening 🌙';
-  })();
+  const { upcoming: allListedEvents, memories } = useMemo(
+    () => homeFeedEvents(events, userId), [events, userId],
+  );
 
-  const { todayEvents, weekEvents, monthEvents, tbdEvents, todayCount, weekCount, pendingCount } = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-    const weekEnd = new Date(today);
-    weekEnd.setDate(weekEnd.getDate() + 7);
-    const monthEnd = new Date(today);
-    monthEnd.setDate(monthEnd.getDate() + 30);
-
-    const future = events
-      .filter(e => !!e.date && new Date(e.date) >= today)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    const tbd = events.filter(e => (e as any).date_confirmed === false || !e.date);
-
-    const notDeclined = future.filter(e => {
-      const myP = e.participants.find(p => p.user_id === userId);
-      return !myP || myP.status !== 'declined';
-    });
-
-    const today_ = notDeclined.filter(e => e.date === todayKey);
-    const week_ = notDeclined.filter(e => e.date !== todayKey && new Date(e.date) <= weekEnd);
-    const month_ = notDeclined.filter(e => {
-      const d = new Date(e.date);
-      return d > weekEnd && d <= monthEnd;
-    });
-    const pending = [...future, ...tbd].filter(e => {
-      const myP = e.participants.find(p => p.user_id === userId);
-      return myP?.status === 'pending' || myP?.status === 'suggested';
-    });
-
-    return {
-      todayEvents: today_,
-      weekEvents: week_,
-      monthEvents: month_,
-      tbdEvents: tbd,
-      todayCount: today_.length,
-      weekCount: notDeclined.filter(e => new Date(e.date) <= weekEnd).length,
-      pendingCount: pending.length,
-    };
-  }, [events, userId]);
-
-  const allListedEvents = useMemo(() => [...todayEvents, ...weekEvents, ...monthEvents], [todayEvents, weekEvents, monthEvents]);
   const upcomingEventIds = allListedEvents.map(e => e.id);
   const participantsByEvent = useMemo(() => {
     const m: Record<string, string[]> = {};
@@ -106,20 +50,6 @@ const Index = () => {
     return m;
   }, [allListedEvents]);
   const { data: groupHints = {} } = useEventGroupHints(upcomingEventIds, participantsByEvent);
-
-  const formatTime = (t: string) => {
-    const [h, m] = t.split(':');
-    const hour = parseInt(h);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const h12 = hour % 12 || 12;
-    return `${h12}:${m} ${ampm}`;
-  };
-
-  const getTimeDisplay = (event: any) => {
-    if (!event.time) return null;
-    if (event.end_time) return `${formatTime(event.time)} – ${formatTime(event.end_time)}`;
-    return formatTime(event.time);
-  };
 
   if (isLoading) {
     return (
@@ -139,227 +69,6 @@ const Index = () => {
     ids.forEach(id => { if (id && id !== userId) friendRank[id] = (friendRank[id] ?? 0) + 1; });
   });
 
-  const renderEventCard = (event: DbEventWithCreator, i: number, grouped = false) => {
-    const timeDisplay = getTimeDisplay(event);
-    const myP = event.participants.find(p => p.user_id === userId);
-    const replyNeeded = myP?.status === 'pending' || myP?.status === 'suggested';
-    const isTbd = !event.date || (event as any).date_confirmed === false;
-
-    // Confirmed count: include creator's own RSVP
-    const creatorRsvp = (event as any).creator_rsvp || 'confirmed';
-    const total = event.participants.length + 1;
-    const confirmed =
-      event.participants.filter(p => p.status === 'confirmed').length +
-      (creatorRsvp === 'confirmed' ? 1 : 0);
-    const allConfirmed = confirmed === total;
-
-    const participantProfiles: Record<string, { username?: string; avatar_url?: string | null }> = {};
-    if (event.creator_profile) {
-      participantProfiles[event.created_by] = {
-        username: event.creator_profile.username,
-        avatar_url: event.creator_profile.avatar_url,
-      };
-    }
-    event.participants.forEach(p => {
-      participantProfiles[p.user_id] = {
-        username: personName(p.profile, ''),
-        avatar_url: p.profile?.avatar_url,
-      };
-    });
-
-    return (
-      <motion.div
-        key={event.id}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 + i * 0.04 }}
-        onClick={() => navigate(`/event/${event.id}`)}
-        className={grouped
-          ? "flex gap-3 py-3 first:pt-0 last:pb-0 cursor-pointer active:opacity-70"
-          : "flex gap-3 rounded-2xl bg-card p-4 shadow-card cursor-pointer transition-shadow hover:shadow-elevated active:scale-[0.99]"}
-      >
-        {grouped ? null : isTbd ? (
-          <div className="flex flex-col items-center justify-center rounded-xl px-3 py-2 min-w-[52px] bg-muted text-muted-foreground">
-            <span className="text-[10px] font-semibold uppercase tracking-wide">Date</span>
-            <span className="text-sm font-bold">TBD</span>
-          </div>
-        ) : (
-          <div
-            className="flex flex-col items-center justify-center rounded-xl px-3 py-2 min-w-[52px]"
-            style={{ backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }}
-          >
-            <span className="text-xs font-semibold uppercase">
-              {new Date(event.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
-            </span>
-            <span className="text-lg font-bold">
-              {new Date(event.date + 'T00:00:00').getDate()}
-            </span>
-          </div>
-        )}
-        <div className="flex flex-1 flex-col gap-1.5 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">{event.emoji}</span>
-            <span className="font-semibold text-foreground truncate">{event.title}</span>
-          </div>
-          {isTbd && (
-            <InlineDatePoll
-              eventId={event.id}
-              userId={userId}
-              pollDeadline={(event as any).poll_deadline}
-              participantProfiles={participantProfiles}
-              totalEligible={total}
-            />
-          )}
-          {!(event as any).confirmed_what_option_id && (
-            <>
-              {isTbd && <div className="my-2 border-t border-border/50" />}
-              <InlineWhatPoll
-                eventId={event.id}
-                userId={userId}
-                participantProfiles={participantProfiles}
-                totalEligible={total}
-              />
-            </>
-          )}
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            {timeDisplay && <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{timeDisplay}</span>}
-            {event.location && <span className="flex items-center gap-1 truncate"><MapPin className="h-3 w-3" />{event.location}</span>}
-          </div>
-          <div className="flex items-center justify-between gap-2 mt-0.5">
-            {(() => {
-              return (
-                <AvatarGroup
-                  size="sm"
-                  viewerIsOrganiser={event.created_by === userId}
-                  friendRank={friendRank}
-                  title={event.title}
-                  people={event.participants.map(p => ({
-                    id: p.user_id,
-                    name: personName(p.profile, 'user'),
-                    avatarUrl: p.profile?.avatar_url,
-                    status: p.status,
-                  }))}
-                />
-              );
-            })()}
-            <div className="flex items-center gap-1.5">
-              {replyNeeded && (
-                <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                  style={{ backgroundColor: '#FFF1B8', color: '#996500' }}
-                >
-                  Reply needed
-                </span>
-              )}
-              <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap"
-                style={
-                  allConfirmed
-                    ? { backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }
-                    : { backgroundColor: '#FFF1B8', color: '#996500' }
-                }
-              >
-                {confirmed}/{total} confirmed
-              </span>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    );
-  };
-
-  const renderDayGroups = (list: DbEventWithCreator[]) => {
-    const groups: DbEventWithCreator[][] = [];
-    list.forEach(e => {
-      const last = groups[groups.length - 1];
-      if (last && last[0].date === e.date) last.push(e); else groups.push([e]);
-    });
-    return groups.map((g, gi) => {
-      if (g.length === 1) return renderEventCard(g[0], gi);
-      const d = new Date(g[0].date + 'T00:00:00');
-      return (
-        <motion.div
-          key={g[0].date}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 + gi * 0.04 }}
-          className="flex gap-3 rounded-2xl bg-card p-4 shadow-card"
-        >
-          <div className="flex flex-col items-center justify-center self-stretch rounded-xl px-3 py-2 min-w-[52px]" style={{ backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))' }}>
-            <span className="text-xs font-semibold uppercase">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
-            <span className="text-lg font-bold">{d.getDate()}</span>
-            <span className="mt-1 text-[10px] font-semibold opacity-80">{g.length} plans</span>
-          </div>
-          <div className="flex flex-1 flex-col min-w-0 divide-y divide-border/60">
-            {g.map((e, i) => renderEventCard(e, i, true))}
-          </div>
-        </motion.div>
-      );
-    });
-  };
-
-  const sectionHeaderCls = "mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground";
-
-  const renderFriendsRow = (list: DbEventWithCreator[]) => {
-    const seen = new Map<string, { user_id: string; username?: string; avatar_url?: string | null }>();
-    list.forEach(e => {
-      const creatorRsvp = (e as any).creator_rsvp || 'confirmed';
-      if (e.created_by && e.created_by !== userId && creatorRsvp === 'confirmed' && !seen.has(e.created_by)) {
-        seen.set(e.created_by, {
-          user_id: e.created_by,
-          username: personName(e.creator_profile, ''),
-          avatar_url: e.creator_profile?.avatar_url,
-        });
-      }
-      e.participants.forEach(p => {
-        if (p.user_id !== userId && p.status === 'confirmed' && !seen.has(p.user_id)) {
-          seen.set(p.user_id, {
-            user_id: p.user_id,
-            username: personName(p.profile, ''),
-            avatar_url: p.profile?.avatar_url,
-          });
-        }
-      });
-    });
-    const people = Array.from(seen.values());
-    if (people.length === 0) return null;
-    const n = people.length;
-    let label: string;
-    if (n === 1) label = "You're seeing 1 friend 😊";
-    else if (n <= 3) label = `You're seeing ${n} friends — a cosy few!`;
-    else if (n <= 6) label = `You're seeing ${n} friends this period — busy social life!`;
-    else if (n <= 10) label = `You're seeing ${n} friends — you're on fire! 🔥`;
-    else label = `You're seeing ${n} friends — absolute social butterfly! 🦋`;
-    return (
-      <div className="mb-4 -mx-4 px-4 overflow-x-auto scrollbar-hide">
-        <p className="mb-2 text-xs text-muted-foreground">{label}</p>
-        <div className="flex gap-3 pb-1">
-          {people.map(p => {
-            const name = p.username || '';
-            const first = name.charAt(0).toUpperCase() + name.slice(1);
-            return (
-              <button
-                key={p.user_id}
-                onClick={() => navigate(`/person/${p.user_id}`)}
-                className="flex flex-col items-center gap-1 w-12 flex-shrink-0"
-              >
-                <UserAvatar
-                  avatarUrl={p.avatar_url}
-                  username={p.username}
-                  size="md"
-                  className="h-11 w-11 text-sm"
-                />
-                <span className="text-[10px] text-muted-foreground truncate max-w-full text-center">
-                  {first}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="min-h-screen pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <HomeHeader />
@@ -373,34 +82,11 @@ const Index = () => {
       <div className="mx-auto max-w-md px-4 pt-4">
         <AvatarPrompt userId={userId} />
 
-        <HomeHero event={allListedEvents[0]} userId={userId} friendRank={friendRank} />
+        <YourPeople events={events} userId={userId} />
         <NeedsYouCard events={events} userId={userId} />
-        <WeekStrip events={events} userId={userId} />
-        <ComingUp events={allListedEvents.slice(1, 5)} userId={userId} friendRank={friendRank} groupHints={groupHints as any} />
-
-        {hasNoEvents ? (
-          <HomeEmptyState usage={profile?.usage} />
-        ) : (
-          <>
-            {tbdEvents.length > 0 && (
-              <>
-                <motion.h2
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.08 }}
-                  className={sectionHeaderCls}
-                >
-                  Date TBD — Vote
-                </motion.h2>
-                <div className="flex flex-col gap-3 mb-8">
-                  {tbdEvents.map((e, i) => renderEventCard(e, i))}
-                </div>
-              </>
-            )}
-
-            <YourPeople events={events} userId={userId} />
-          </>
-        )}
+        <ComingUp events={allListedEvents} userId={userId} friendRank={friendRank} groupHints={groupHints} />
+        {hasNoEvents && <HomeEmptyState usage={profile?.usage} />}
+        <MemoriesFeed events={memories} userId={userId} friendRank={friendRank} />
       </div>
     </div>
   );
