@@ -57,3 +57,7 @@
 # Home hero card restored
 
 - [x] Bring back the top plan card (next upcoming plan) above Your people; mascot sits on a white sticker so it contrasts with the purple card.
+
+# Calendar palette
+
+- [x] Replace the dark green on the calendar (selected day, today, event dots, Today pill) with the dark purple/ink scheme.

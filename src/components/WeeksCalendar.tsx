@@ -31,9 +31,9 @@ export function WeeksCalendar({ days, events, today, selectedDate, direction, on
           const busy = getBusyPlans(day).length > 0;
           return (
             <Button key={key} variant="ghost" onClick={() => onOpenDay(day)} aria-label={`View ${format(day, 'EEEE d MMMM yyyy')}`} aria-pressed={selected} className={cn('h-14 min-w-0 flex-col gap-1 rounded-lg px-0 py-1 hover:bg-secondary/40', month && day.getMonth() !== month.getMonth() && 'opacity-35')}>
-              <span className={cn('flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold', selected ? 'bg-secondary-foreground text-primary-foreground' : isSameDay(day, today) ? 'text-secondary-foreground ring-1 ring-primary/50' : 'text-foreground')}>{format(day, 'd')}</span>
+              <span className={cn('flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold', selected ? 'bg-foreground text-background' : isSameDay(day, today) ? 'text-primary ring-1 ring-primary/50' : 'text-foreground')}>{format(day, 'd')}</span>
               <span className="flex h-1.5 items-center justify-center gap-1">
-                {hasEvents && <span className="h-1 w-1 rounded-full bg-secondary-foreground" />}
+                {hasEvents && <span className="h-1 w-1 rounded-full bg-primary" />}
                 {busy && <span className="h-1 w-1 rounded-full bg-muted-foreground" />}
               </span>
             </Button>
