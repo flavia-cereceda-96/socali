@@ -135,7 +135,7 @@ const FeedbackBoardPage = () => {
   const { data: votes = [] } = useQuery({
     queryKey: ['feedback_votes'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('feedback_votes').select('feedback_id, user_id, vote_type');
+      const { data, error } = await (supabase as any).rpc('get_feedback_votes');
       if (error) throw error;
       return data as VoteRow[];
     },
@@ -153,7 +153,7 @@ const FeedbackBoardPage = () => {
   const { data: commentVotes = [] } = useQuery({
     queryKey: ['comment_votes'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('comment_votes').select('comment_id, user_id');
+      const { data, error } = await (supabase as any).rpc('get_comment_votes');
       if (error) throw error;
       return data as CommentVoteRow[];
     },
