@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils';
 const stickers = ['bg-lilac', 'bg-secondary', 'bg-peach', 'bg-accent'];
 type Photo = { id: string; event_id: string; url: string };
 
-function Collage({ photos, variant, title }: { photos: Photo[]; variant: number; title: string }) {
+function Collage({ photos, variant, title, onFail }: { photos: Photo[]; variant: number; title: string; onFail: (id: string) => void }) {
   const img = (p: Photo, cls: string, rot = 0) => (
-    <img key={p.id} src={p.url} alt={`Photo from ${title}`} loading="lazy"
+    <img key={p.id} src={p.url} alt={`Photo from ${title}`} loading="lazy" onError={() => onFail(p.id)}
       style={{ transform: `rotate(${rot}deg)` }}
       className={cn('absolute rounded-2xl object-cover shadow-sticker ring-4 ring-card bg-muted', cls)} />
   );
@@ -44,9 +44,10 @@ export function MemoriesFeed({ events, userId, friendRank }: {
   events: DbEventWithCreator[]; userId: string | null; friendRank: Record<string, number>;
 }) {
   const [viewer, setViewer] = useState<{ photos: Photo[]; index: number; title: string } | null>(null);
+  const [failed, setFailed] = useState<Set<string>>(new Set());
   const recent = events.slice(0, 8);
   const ids = recent.map(e => e.id);
-  const { data: photos = [], isError } = useQuery({
+  const { data: allPhotos = [], isError } = useQuery({
     queryKey: ['home-memory-photos', ids],
     enabled: ids.length > 0 && !!userId,
     queryFn: async () => {
@@ -58,6 +59,7 @@ export function MemoriesFeed({ events, userId, friendRank }: {
     },
   });
 
+  const photos = allPhotos.filter(p => !failed.has(p.id));
   const withPhotos = recent.filter(e => photos.some(p => p.event_id === e.id));
   const prompt = recent.find(e => !photos.some(p => p.event_id === e.id));
   const cur = viewer?.photos[viewer.index];
@@ -89,7 +91,7 @@ export function MemoriesFeed({ events, userId, friendRank }: {
                 <button type="button" className="block w-full text-left" aria-label={`View photos from ${event.title}`}
                   onClick={() => setViewer({ photos: ep, index: 0, title: event.title })}>
                   <div className="relative">
-                    <Collage photos={ep.slice(0, 3)} variant={index} title={event.title} />
+                    <Collage photos={ep.slice(0, 3)} variant={index} title={event.title} onFail={id => setFailed(f => new Set([...f, id]))} />
                     {ep.length > 3 && <span className="absolute bottom-3 right-3 z-10 rounded-full bg-foreground px-3 py-1 text-xs font-bold text-background">+{ep.length - 3}</span>}
                   </div>
                 </button>
