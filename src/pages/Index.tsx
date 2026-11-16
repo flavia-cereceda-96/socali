@@ -41,6 +41,7 @@ const Index = () => {
   const { upcoming: allListedEvents, memories } = useMemo(
     () => homeFeedEvents(events, userId), [events, userId],
   );
+  const heroEvent = useMemo(() => nextPlanEvent(events, userId), [events, userId]);
 
   const upcomingEventIds = allListedEvents.map(e => e.id);
   const participantsByEvent = useMemo(() => {
@@ -83,6 +84,7 @@ const Index = () => {
       <div className="mx-auto max-w-md px-4 pt-4">
         <AvatarPrompt userId={userId} />
 
+        <HomeHero event={heroEvent} userId={userId} friendRank={friendRank} />
         <YourPeople events={events} userId={userId} />
         <NeedsYouCard events={events} userId={userId} />
         <ComingUp events={allListedEvents} userId={userId} friendRank={friendRank} groupHints={groupHints} />
