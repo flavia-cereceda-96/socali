@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, Download, Loader2, X } from 'lucide-react';
+import JSZip from 'jszip';
 import { supabase } from '@/integrations/supabase/client';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { AvatarGroup } from '@/components/AvatarGroup';
 import { CalMascot } from '@/components/CalMascot';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { deliverFile } from '@/lib/download';
 import { personName } from '@/lib/personName';
 import { cn } from '@/lib/utils';
 
@@ -45,6 +47,42 @@ export function MemoriesFeed({ events, userId, friendRank }: {
 }) {
   const [viewer, setViewer] = useState<{ photos: Photo[]; index: number; title: string } | null>(null);
   const [failed, setFailed] = useState<Set<string>>(new Set());
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [downloading, setDownloading] = useState(false);
+
+  const closeViewer = () => { setViewer(null); setSelecting(false); setSelected(new Set()); };
+
+  const downloadSelected = async () => {
+    if (!viewer || selected.size === 0 || downloading) return;
+    setDownloading(true);
+    try {
+      const picks = viewer.photos.filter(p => selected.has(p.id));
+      const blobs = await Promise.all(picks.map(async p => {
+        const res = await fetch(p.url);
+        if (!res.ok) throw new Error('fetch failed');
+        return res.blob();
+      }));
+      const slug = viewer.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'memories';
+      if (blobs.length === 1) {
+        const ext = blobs[0].type.split('/')[1] || 'jpg';
+        await deliverFile(blobs[0], `${slug}-photo.${ext}`);
+      } else {
+        const zip = new JSZip();
+        blobs.forEach((b, i) => {
+          const ext = b.type.split('/')[1] || 'jpg';
+          zip.file(`${slug}-${String(i + 1).padStart(2, '0')}.${ext}`, b);
+        });
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+        await deliverFile(blob, `${slug}-photos.zip`);
+      }
+      closeViewer();
+    } catch {
+      // keep the viewer open so the user can retry
+    } finally {
+      setDownloading(false);
+    }
+  };
   const recent = events.slice(0, 8);
   const ids = recent.map(e => e.id);
   const { data: allPhotos = [], isError } = useQuery({
@@ -119,13 +157,52 @@ export function MemoriesFeed({ events, userId, friendRank }: {
           )}
         </div>
       )}
-      <Dialog open={!!viewer} onOpenChange={o => !o && setViewer(null)}>
+      <Dialog open={!!viewer} onOpenChange={o => !o && closeViewer()}>
         <DialogContent className="max-w-lg border-0 bg-foreground p-0 text-background [&>button]:hidden">
           <DialogTitle className="sr-only">{viewer?.title}</DialogTitle>
-          {cur && viewer && (
+          {viewer && selecting ? (
+            <div className="flex max-h-[85vh] flex-col">
+              <div className="flex items-center justify-between p-3">
+                <button onClick={() => { setSelecting(false); setSelected(new Set()); }} className="rounded-full bg-background/15 px-4 py-2 text-sm font-semibold">Cancel</button>
+                <p className="text-sm font-semibold">{selected.size} selected</p>
+                <button
+                  onClick={() => setSelected(selected.size === viewer.photos.length ? new Set() : new Set(viewer.photos.map(p => p.id)))}
+                  className="rounded-full bg-background/15 px-4 py-2 text-sm font-semibold">
+                  {selected.size === viewer.photos.length ? 'None' : 'All'}
+                </button>
+              </div>
+              <div className="grid flex-1 grid-cols-3 gap-1 overflow-y-auto px-3">
+                {viewer.photos.map(p => {
+                  const on = selected.has(p.id);
+                  return (
+                    <button key={p.id} type="button" aria-pressed={on} aria-label={`Select photo from ${viewer.title}`}
+                      onClick={() => setSelected(s => { const n = new Set(s); on ? n.delete(p.id) : n.add(p.id); return n; })}
+                      className="relative aspect-square overflow-hidden rounded-xl">
+                      <img src={p.url} alt="" className={cn('h-full w-full object-cover transition', on && 'opacity-60')} />
+                      <span className={cn('absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-background',
+                        on ? 'bg-secondary text-foreground' : 'bg-foreground/40')}>
+                        {on && <Check className="h-4 w-4" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="p-3">
+                <button disabled={selected.size === 0 || downloading} onClick={downloadSelected}
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-secondary font-bold text-foreground disabled:opacity-40">
+                  {downloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
+                  {downloading ? 'Preparing…' : `Download ${selected.size > 0 ? `(${selected.size})` : ''}`}
+                </button>
+              </div>
+            </div>
+          ) : cur && viewer && (
             <div className="relative">
               <img src={cur.url} alt={`Photo from ${viewer.title}`} className="max-h-[80vh] w-full rounded-lg object-contain" />
-              <button aria-label="Close" onClick={() => setViewer(null)} className="absolute right-2 top-2 rounded-full bg-foreground/70 p-2"><X className="h-5 w-5" /></button>
+              <button aria-label="Close" onClick={closeViewer} className="absolute right-2 top-2 rounded-full bg-foreground/70 p-2"><X className="h-5 w-5" /></button>
+              <button aria-label="Select photos to download" onClick={() => setSelecting(true)}
+                className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-foreground/70 px-3 py-2 text-sm font-semibold">
+                <Download className="h-4 w-4" /> Select
+              </button>
               {viewer.photos.length > 1 && <>
                 <button aria-label="Previous photo" onClick={() => setViewer({ ...viewer, index: (viewer.index - 1 + viewer.photos.length) % viewer.photos.length })} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-foreground/70 p-2"><ChevronLeft className="h-5 w-5" /></button>
                 <button aria-label="Next photo" onClick={() => setViewer({ ...viewer, index: (viewer.index + 1) % viewer.photos.length })} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-foreground/70 p-2"><ChevronRight className="h-5 w-5" /></button>
