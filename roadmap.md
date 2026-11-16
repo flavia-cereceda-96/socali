@@ -50,6 +50,6 @@
 
 # People-first Home
 
-- [ ] Promote Your people below the greeting; replace hero/week strip with next-seven-day plans.
-- [ ] Add recent attended-plan memories using existing shared photos and attendee faces.
-- [ ] Verify date/attendance rules and signed-in Home on desktop and phone.
+- [x] Promote Your people below the greeting; replace hero/week strip with next-seven-day plans.
+- [x] Add recent attended-plan memories using existing shared photos and attendee faces.
+- [x] Verify date/attendance rules and signed-in Home on desktop and phone; unavailable example photos fall back to plan stickers.

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, MapPin, ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +14,7 @@ const stickers = ['bg-lilac', 'bg-secondary', 'bg-peach', 'bg-accent'];
 export function MemoriesFeed({ events, userId, friendRank }: {
   events: DbEventWithCreator[]; userId: string | null; friendRank: Record<string, number>;
 }) {
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
   const recent = events.slice(0, 8);
   const ids = recent.map(e => e.id);
   const { data: photos = [], isLoading, isError } = useQuery({
@@ -44,7 +46,7 @@ export function MemoriesFeed({ events, userId, friendRank }: {
         <div className="space-y-5">
           {isError && <p role="status" className="text-sm text-muted-foreground">Photos couldn’t load. Your hangouts are still here.</p>}
           {recent.map((event, index) => {
-            const eventPhotos = photos.filter(p => p.event_id === event.id);
+            const eventPhotos = photos.filter(p => p.event_id === event.id && !failedPhotos.has(p.id));
             const date = new Date(event.date + 'T00:00:00');
             const people = [
               { id: event.created_by, name: personName(event.creator_profile), avatarUrl: event.creator_profile?.avatar_url, status: event.creator_rsvp || 'confirmed' },
@@ -55,7 +57,8 @@ export function MemoriesFeed({ events, userId, friendRank }: {
                 <Link to={`/event/${event.id}`} aria-label={`Open memory: ${event.title}`} className="block">
                   {eventPhotos.length > 0 ? (
                     <div className="relative aspect-[4/3] bg-muted">
-                      <img src={eventPhotos[0].url} alt={`${event.title} shared memory`} loading="lazy" className="h-full w-full object-cover" />
+                      <img src={eventPhotos[0].url} alt={`${event.title} shared memory`} loading="lazy" className="h-full w-full object-cover"
+                        onError={() => { const id = eventPhotos[0]?.id; if (id) setFailedPhotos(current => new Set([...current, id])); }} />
                       <span className="absolute left-4 top-4 rounded-full bg-card px-3 py-1.5 text-xs font-bold text-card-foreground shadow-card">
                         {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </span>
