@@ -47,6 +47,42 @@ export function MemoriesFeed({ events, userId, friendRank }: {
 }) {
   const [viewer, setViewer] = useState<{ photos: Photo[]; index: number; title: string } | null>(null);
   const [failed, setFailed] = useState<Set<string>>(new Set());
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [downloading, setDownloading] = useState(false);
+
+  const closeViewer = () => { setViewer(null); setSelecting(false); setSelected(new Set()); };
+
+  const downloadSelected = async () => {
+    if (!viewer || selected.size === 0 || downloading) return;
+    setDownloading(true);
+    try {
+      const picks = viewer.photos.filter(p => selected.has(p.id));
+      const blobs = await Promise.all(picks.map(async p => {
+        const res = await fetch(p.url);
+        if (!res.ok) throw new Error('fetch failed');
+        return res.blob();
+      }));
+      const slug = viewer.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'memories';
+      if (blobs.length === 1) {
+        const ext = blobs[0].type.split('/')[1] || 'jpg';
+        await deliverFile(blobs[0], `${slug}-photo.${ext}`);
+      } else {
+        const zip = new JSZip();
+        blobs.forEach((b, i) => {
+          const ext = b.type.split('/')[1] || 'jpg';
+          zip.file(`${slug}-${String(i + 1).padStart(2, '0')}.${ext}`, b);
+        });
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+        await deliverFile(blob, `${slug}-photos.zip`);
+      }
+      closeViewer();
+    } catch {
+      // keep the viewer open so the user can retry
+    } finally {
+      setDownloading(false);
+    }
+  };
   const recent = events.slice(0, 8);
   const ids = recent.map(e => e.id);
   const { data: allPhotos = [], isError } = useQuery({
