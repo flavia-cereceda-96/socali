@@ -3,19 +3,25 @@ import { SafetyMenu } from '@/components/SafetyMenu';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
-import { ImagePlus, Trash2, X } from 'lucide-react';
+import { Check, Download, ImagePlus, Trash2, X } from 'lucide-react';
+import JSZip from 'jszip';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { deliverFile } from '@/lib/download';
 
 interface EventPhotosProps {
   eventId: string;
+  eventTitle?: string;
 }
 
-export const EventPhotos = ({ eventId }: EventPhotosProps) => {
+export const EventPhotos = ({ eventId, eventTitle }: EventPhotosProps) => {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [downloading, setDownloading] = useState(false);
 
   const { data: photos = [], isLoading } = useQuery({
     queryKey: ['event-photos', eventId],
@@ -87,6 +93,44 @@ export const EventPhotos = ({ eventId }: EventPhotosProps) => {
     queryClient.invalidateQueries({ queryKey: ['event-photos', eventId] });
   };
 
+  const toggleSelect = (id: string) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const exitSelect = () => { setSelecting(false); setSelected(new Set()); };
+
+  const downloadSelected = async () => {
+    if (selected.size === 0 || downloading) return;
+    setDownloading(true);
+    try {
+      const picks = photos.filter(p => selected.has(p.id));
+      const blobs: { blob: Blob; ext: string }[] = [];
+      for (const p of picks) {
+        const res = await fetch(p.url);
+        if (!res.ok) throw new Error('fetch failed');
+        blobs.push({ blob: await res.blob(), ext: p.storage_path.split('.').pop() || 'jpg' });
+      }
+      const slug = (eventTitle || 'plan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan';
+      if (blobs.length === 1) {
+        await deliverFile(blobs[0].blob, `${slug}-photo.${blobs[0].ext}`);
+      } else {
+        const zip = new JSZip();
+        blobs.forEach((b, i) => zip.file(`${slug}-${String(i + 1).padStart(2, '0')}.${b.ext}`, b.blob));
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+        await deliverFile(blob, `${slug}-photos.zip`);
+      }
+      exitSelect();
+    } catch {
+      toast.error("Couldn't download — try again");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id || null)); }, []);
 
@@ -94,18 +138,42 @@ export const EventPhotos = ({ eventId }: EventPhotosProps) => {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Photos {photos.length > 0 && `(${photos.length})`}
+          {selecting
+            ? `${selected.size} selected`
+            : <>Photos {photos.length > 0 && `(${photos.length})`}</>}
         </h2>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          className="gap-1.5"
-        >
-          <ImagePlus className="h-3.5 w-3.5" />
-          {uploading ? 'Uploading...' : 'Add'}
-        </Button>
+        <div className="flex items-center gap-2">
+          {selecting ? (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelected(selected.size === photos.length ? new Set() : new Set(photos.map(p => p.id)))}
+              >
+                {selected.size === photos.length ? 'None' : 'All'}
+              </Button>
+              <Button size="sm" variant="outline" onClick={exitSelect}>Done</Button>
+            </>
+          ) : (
+            <>
+              {photos.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => setSelecting(true)}>
+                  Select
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="gap-1.5"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                {uploading ? 'Uploading...' : 'Add'}
+              </Button>
+            </>
+          )}
+        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -122,31 +190,64 @@ export const EventPhotos = ({ eventId }: EventPhotosProps) => {
         <p className="text-xs text-muted-foreground">No photos yet — add some memories!</p>
       ) : (
         <div className="grid grid-cols-3 gap-2">
-          {photos.map((photo, i) => (
-            <motion.div
-              key={photo.id}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.05 }}
-              className="group relative aspect-square overflow-hidden rounded-xl cursor-pointer"
-              onClick={() => setLightbox(photo.url)}
-            >
-              <img
-                src={photo.url}
-                alt={`Photo by ${photo.username}`}
-                className="h-full w-full object-cover transition-transform group-hover:scale-105"
-              />
-              <div className="absolute bottom-1 right-1 rounded-md bg-card"><SafetyMenu type="event_photo" contentId={photo.id} authorId={photo.user_id} currentUserId={currentUserId} /></div>
-              {currentUserId === photo.user_id && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleDelete(photo.id, photo.storage_path); }}
-                  className="absolute top-1 right-1 rounded-full bg-black/50 p-1 opacity-0 group-hover:opacity-100 transition-opacity text-white hover:bg-destructive"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              )}
-            </motion.div>
-          ))}
+          {photos.map((photo, i) => {
+            const on = selected.has(photo.id);
+            return (
+              <motion.div
+                key={photo.id}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: i * 0.05 }}
+                className="group relative aspect-square overflow-hidden rounded-xl cursor-pointer"
+                onClick={() => (selecting ? toggleSelect(photo.id) : setLightbox(photo.url))}
+              >
+                <img
+                  src={photo.url}
+                  alt={`Photo by ${photo.username}`}
+                  className={`h-full w-full object-cover transition-all group-hover:scale-105 ${selecting && on ? 'opacity-60 scale-95' : ''}`}
+                />
+                {selecting ? (
+                  <span
+                    className={`absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-colors ${
+                      on ? 'border-primary bg-primary text-primary-foreground' : 'border-white bg-black/25'
+                    }`}
+                    aria-label={on ? 'Deselect photo' : 'Select photo'}
+                  >
+                    {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
+                ) : (
+                  <>
+                    <div className="absolute bottom-1 right-1 rounded-md bg-card"><SafetyMenu type="event_photo" contentId={photo.id} authorId={photo.user_id} currentUserId={currentUserId} /></div>
+                    {currentUserId === photo.user_id && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDelete(photo.id, photo.storage_path); }}
+                        className="absolute top-1 right-1 rounded-full bg-black/50 p-1 opacity-0 group-hover:opacity-100 transition-opacity text-white hover:bg-destructive"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Select-mode action bar (iPhone Photos style) */}
+      {selecting && (
+        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-full bg-foreground px-5 py-3 text-background shadow-xl">
+          <span className="text-sm font-semibold">
+            {selected.size === 0 ? 'Select photos' : `${selected.size} Photo${selected.size === 1 ? '' : 's'} Selected`}
+          </span>
+          <button
+            disabled={selected.size === 0 || downloading}
+            onClick={downloadSelected}
+            className="flex h-11 items-center gap-2 rounded-full bg-mint-strong px-4 text-sm font-bold text-foreground disabled:opacity-40"
+          >
+            <Download className="h-4 w-4" />
+            {downloading ? 'Preparing…' : 'Download'}
+          </button>
         </div>
       )}
 
