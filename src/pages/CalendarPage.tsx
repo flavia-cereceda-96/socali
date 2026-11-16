@@ -291,7 +291,7 @@ const CalendarPage = () => {
           </Button>
           <Button variant="secondary" size="sm"
             onClick={goToday}
-            className="ml-1 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors"
+            className="ml-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors"
           >
             Today
           </Button>
