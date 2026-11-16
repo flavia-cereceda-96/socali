@@ -8,3 +8,4 @@
 - Native push uses the Firebase Messaging plugin (FCM tokens, never APNs tokens), owner-scoped registration and a private activity outbox; recipient data and destinations are resolved server-side to prevent forged deliveries.
 - Notification taps use shared allowlisted route helpers and recipient matching; keep listeners mounted through sign-in so cold-start taps can open safely after authentication.
 - Due notifications use one hourly, idempotent database job in each recipient's stored timezone; day-of reminders and date-poll deadline alerts reuse activity inserts rather than bypassing notification preferences.
+- Home feed windows use pure local-date selectors, and memory photos reuse existing event-photo access; this keeps date/attendance rules testable without duplicating event data or changing permissions.
