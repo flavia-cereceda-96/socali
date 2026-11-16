@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, Download, Loader2, X } from 'lucide-react';
+import JSZip from 'jszip';
 import { supabase } from '@/integrations/supabase/client';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { AvatarGroup } from '@/components/AvatarGroup';
 import { CalMascot } from '@/components/CalMascot';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { deliverFile } from '@/lib/download';
 import { personName } from '@/lib/personName';
 import { cn } from '@/lib/utils';
 
