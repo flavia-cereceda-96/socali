@@ -4,6 +4,7 @@ import { useEventGroupHints } from '@/hooks/useGroups';
 import { HomeEmptyState } from '@/components/HomeEmptyState';
 import { CoachMark } from '@/components/CoachMark';
 import { HomeHeader } from '@/components/home/HomeHeader';
+import { HomeHero } from '@/components/home/HomeHero';
 import { NeedsYouCard } from '@/components/home/NeedsYouCard';
 import { EmailNotificationsPrompt } from '@/components/EmailNotificationsPrompt';
 import { AvatarPrompt } from '@/components/AvatarPrompt';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
-import { homeFeedEvents } from './homeFeed';
+import { homeFeedEvents, nextPlanEvent } from './homeFeed';
 
 const event = (id: string, date: string, extra: Partial<DbEventWithCreator> = {}) =>
   ({ id, date, created_by: 'me', participants: [], ...extra }) as DbEventWithCreator;
