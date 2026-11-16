@@ -47,3 +47,9 @@
 
 - [x] Welcome page: mint background, tilted plan-sticker collage with Cal, headline, ink Get started.
 - [x] Login page: mint header with Cal "Welcome back!" bubble, labelled fields, ink Log in button.
+
+# People-first Home
+
+- [ ] Promote Your people below the greeting; replace hero/week strip with next-seven-day plans.
+- [ ] Add recent attended-plan memories using existing shared photos and attendee faces.
+- [ ] Verify date/attendance rules and signed-in Home on desktop and phone.

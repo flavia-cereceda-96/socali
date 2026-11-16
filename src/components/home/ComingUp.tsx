@@ -3,8 +3,11 @@ import { personName } from '@/lib/personName';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { AvatarGroup, Attendee } from '@/components/AvatarGroup';
 import { orderAttendees } from '@/lib/avatarRules';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
 
-const STICKERS = ['--accent', '--lilac', '--secondary', '--peach'];
+const STICKERS = ['bg-accent', 'bg-lilac', 'bg-secondary', 'bg-peach'];
 
 type GroupHint = { id: string; name: string; emoji: string; avatar_url?: string | null } | null;
 
@@ -24,12 +27,14 @@ export function ComingUp({
   groupHints: Record<string, GroupHint>;
 }) {
   const navigate = useNavigate();
-  if (events.length === 0) return null;
-
   return (
     <section className="mb-6">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Coming up</h2>
-      <ul className="divide-y divide-border rounded-3xl border border-border bg-card px-4 shadow-card">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-foreground">Coming up <span className="block text-sm font-medium text-muted-foreground">in the next 7 days</span></h2>
+        <Button asChild variant="ghost" size="icon" className="shrink-0 rounded-full bg-accent text-foreground" aria-label="Create a plan"><Link to="/create"><Plus /></Link></Button>
+      </div>
+      {events.length === 0 && <p className="py-4 text-sm text-muted-foreground">A little room for something spontaneous. No plans in the next 7 days.</p>}
+      <ul className="divide-y divide-border">
         {events.map((e, i) => {
           const d = new Date(e.date + 'T00:00:00');
           const hosting = e.created_by === userId;
@@ -52,18 +57,17 @@ export function ComingUp({
                 tabIndex={0}
                 onClick={() => navigate(`/event/${e.id}`)}
                 onKeyDown={(k) => k.key === 'Enter' && navigate(`/event/${e.id}`)}
-                className="flex cursor-pointer items-center gap-3 py-3"
+                className="flex cursor-pointer items-center gap-3 py-4"
               >
                 <span
-                  className="flex w-[54px] shrink-0 flex-col items-center rounded-full py-2 text-foreground"
-                  style={{ backgroundColor: `hsl(var(${STICKERS[i % STICKERS.length]}))` }}
+                  className={`flex w-[54px] shrink-0 flex-col items-center rounded-full py-2 text-foreground ${STICKERS[i % STICKERS.length]}`}
                 >
                   <span className="text-[10px] font-bold uppercase">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
                   <span className="text-base font-bold leading-none">{d.getDate()}</span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-bold text-foreground">{e.title}</p>
-                  <p className="flex items-center gap-1 truncate text-[13px] text-muted-foreground">
+                  <p className="break-words text-base font-bold text-foreground">{e.title}</p>
+                  <p className="flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground">
                     {group && (
                       <>
                         <span className="flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-[9px]">
@@ -73,7 +77,7 @@ export function ComingUp({
                         {details && <span>·</span>}
                       </>
                     )}
-                    <span className="truncate">{details}</span>
+                    <span className="break-words">{details}</span>
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
