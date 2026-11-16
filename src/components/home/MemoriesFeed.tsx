@@ -1,34 +1,66 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, MapPin, ArrowUpRight } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { AvatarGroup } from '@/components/AvatarGroup';
 import { CalMascot } from '@/components/CalMascot';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { personName } from '@/lib/personName';
 import { cn } from '@/lib/utils';
 
 const stickers = ['bg-lilac', 'bg-secondary', 'bg-peach', 'bg-accent'];
+type Photo = { id: string; event_id: string; url: string };
+
+function Collage({ photos, variant, title }: { photos: Photo[]; variant: number; title: string }) {
+  const img = (p: Photo, cls: string, rot = 0) => (
+    <img key={p.id} src={p.url} alt={`Photo from ${title}`} loading="lazy"
+      style={{ transform: `rotate(${rot}deg)` }}
+      className={cn('absolute rounded-2xl object-cover shadow-sticker ring-4 ring-card bg-muted', cls)} />
+  );
+  const [a, b, c] = photos;
+  if (photos.length === 1) return <div className="relative aspect-[4/3]">{img(a, 'inset-0 h-full w-full ring-0')}</div>;
+  if (photos.length === 2) return (
+    <div className="relative aspect-[4/3]">
+      {img(a, variant % 2 ? 'right-0 top-0 h-[85%] w-[68%]' : 'left-0 top-0 h-[85%] w-[68%]', variant % 2 ? 2 : -2)}
+      {img(b, variant % 2 ? 'bottom-0 left-2 h-[55%] w-[42%]' : 'bottom-0 right-2 h-[55%] w-[42%]', variant % 2 ? -5 : 5)}
+    </div>
+  );
+  const layouts = [
+    ['left-0 top-0 h-full w-[64%]', 'right-0 top-0 h-[48%] w-[38%]', 'right-1 bottom-0 h-[48%] w-[38%]'],
+    ['right-0 top-0 h-[78%] w-[70%]', 'left-0 top-[8%] h-[46%] w-[36%]', 'left-[14%] bottom-0 h-[40%] w-[34%]'],
+    ['left-[6%] top-0 h-[72%] w-[60%]', 'right-0 top-[18%] h-[50%] w-[40%]', 'left-0 bottom-0 h-[34%] w-[42%]'],
+  ][variant % 3];
+  const rots = [[-2, 4, -3], [2, -5, 6], [-1, 5, -6]][variant % 3];
+  return (
+    <div className="relative aspect-[4/3]">
+      {img(a, layouts[0], rots[0])}{img(b, layouts[1], rots[1])}{img(c, layouts[2], rots[2])}
+    </div>
+  );
+}
 
 export function MemoriesFeed({ events, userId, friendRank }: {
   events: DbEventWithCreator[]; userId: string | null; friendRank: Record<string, number>;
 }) {
-  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
+  const [viewer, setViewer] = useState<{ photos: Photo[]; index: number; title: string } | null>(null);
   const recent = events.slice(0, 8);
   const ids = recent.map(e => e.id);
-  const { data: photos = [], isLoading, isError } = useQuery({
+  const { data: photos = [], isError } = useQuery({
     queryKey: ['home-memory-photos', ids],
     enabled: ids.length > 0 && !!userId,
     queryFn: async () => {
       const { data, error } = await supabase.from('event_photos').select('id, event_id, storage_path')
         .in('event_id', ids).order('created_at', { ascending: false });
       if (error) throw error;
-      return (data || []).map(photo => ({ ...photo,
-        url: supabase.storage.from('event-photos').getPublicUrl(photo.storage_path).data.publicUrl,
-      }));
+      return (data || []).map(p => ({ id: p.id, event_id: p.event_id,
+        url: supabase.storage.from('event-photos').getPublicUrl(p.storage_path).data.publicUrl }));
     },
   });
+
+  const withPhotos = recent.filter(e => photos.some(p => p.event_id === e.id));
+  const prompt = recent.find(e => !photos.some(p => p.event_id === e.id));
+  const cur = viewer?.photos[viewer.index];
 
   return (
     <section aria-labelledby="memories-heading" className="mt-8">
@@ -40,57 +72,67 @@ export function MemoriesFeed({ events, userId, friendRank }: {
         <div className="py-6 text-center">
           <CalMascot mood="sleepy" size={96} className="mx-auto mb-3" />
           <p className="font-semibold">Good times go here.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Your past hangouts and shared photos will show up here.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Photos from your hangouts will show up here.</p>
         </div>
       ) : (
-        <div className="space-y-5">
-          {isError && <p role="status" className="text-sm text-muted-foreground">Photos couldn’t load. Your hangouts are still here.</p>}
-          {recent.map((event, index) => {
-            const eventPhotos = photos.filter(p => p.event_id === event.id && !failedPhotos.has(p.id));
+        <div className="space-y-8">
+          {isError && <p role="status" className="text-sm text-muted-foreground">Photos couldn’t load right now.</p>}
+          {withPhotos.map((event, index) => {
+            const ep = photos.filter(p => p.event_id === event.id);
             const date = new Date(event.date + 'T00:00:00');
             const people = [
               { id: event.created_by, name: personName(event.creator_profile), avatarUrl: event.creator_profile?.avatar_url, status: event.creator_rsvp || 'confirmed' },
               ...event.participants.map(p => ({ id: p.user_id, name: personName(p.profile), avatarUrl: p.profile?.avatar_url, status: p.status })),
             ].filter(p => p.status === 'confirmed');
             return (
-              <article key={event.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-                <Link to={`/event/${event.id}`} aria-label={`Open memory: ${event.title}`} className="block">
-                  {eventPhotos.length > 0 ? (
-                    <div className="relative aspect-[4/3] bg-muted">
-                      <img src={eventPhotos[0].url} alt={`${event.title} shared memory`} loading="lazy" className="h-full w-full object-cover"
-                        onError={() => { const id = eventPhotos[0]?.id; if (id) setFailedPhotos(current => new Set([...current, id])); }} />
-                      <span className="absolute left-4 top-4 rounded-full bg-card px-3 py-1.5 text-xs font-bold text-card-foreground shadow-card">
-                        {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </span>
-                      {eventPhotos.length > 1 && <span className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-card-foreground"><Camera className="h-3.5 w-3.5" />{eventPhotos.length} photos</span>}
-                    </div>
-                  ) : (
-                    <div className={cn('flex items-center gap-4 px-5 py-7 text-foreground', stickers[index % stickers.length])}>
-                      <span className="text-5xl" aria-hidden="true">{event.emoji || '🎉'}</span>
-                      <div>
-                        <p className="text-xs font-bold uppercase">{date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</p>
-                        <p className="mt-1 text-2xl font-bold leading-tight break-words">{event.title}</p>
-                      </div>
-                    </div>
-                  )}
-                  <div className="flex items-start justify-between gap-3 px-4 pt-4">
-                    <div className="min-w-0">
-                      <h3 className="text-lg font-bold break-words">{event.title}</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">{date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
-                      {event.location && <p className="mt-1 flex items-start gap-1 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{event.location}</p>}
-                    </div>
-                    <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <article key={event.id}>
+                <button type="button" className="block w-full text-left" aria-label={`View photos from ${event.title}`}
+                  onClick={() => setViewer({ photos: ep, index: 0, title: event.title })}>
+                  <div className="relative">
+                    <Collage photos={ep.slice(0, 3)} variant={index} title={event.title} />
+                    {ep.length > 3 && <span className="absolute bottom-3 right-3 z-10 rounded-full bg-foreground px-3 py-1 text-xs font-bold text-background">+{ep.length - 3}</span>}
                   </div>
-                </Link>
-                <div className="px-4 pb-4 pt-3">
-                  <AvatarGroup people={people} size="sm" showSummary viewerIsOrganiser={false} friendRank={friendRank} title={event.title} />
-                  {isLoading && <p className="mt-2 text-xs text-muted-foreground">Loading photos…</p>}
+                </button>
+                <div className="mt-3 flex items-center gap-3">
+                  <span className={cn('shrink-0 rounded-full px-3 py-1 text-xs font-bold uppercase text-foreground', stickers[index % 4])}>
+                    {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </span>
+                  <Link to={`/event/${event.id}`} className="min-w-0 flex-1 truncate text-sm font-semibold">{event.title}</Link>
+                  <AvatarGroup people={people} size="sm" viewerIsOrganiser={false} friendRank={friendRank} title={event.title} />
                 </div>
               </article>
             );
           })}
+          {prompt && (
+            <Link to={`/event/${prompt.id}`} className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-border p-5">
+              <div className="relative shrink-0">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted"><Camera className="h-6 w-6" /></span>
+                <CalMascot mood="wink" size={36} className="absolute -right-3 -top-3" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold">Got photos from {prompt.title}?</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Tap to add the first memory.</p>
+              </div>
+            </Link>
+          )}
         </div>
       )}
+      <Dialog open={!!viewer} onOpenChange={o => !o && setViewer(null)}>
+        <DialogContent className="max-w-lg border-0 bg-foreground p-0 text-background [&>button]:hidden">
+          <DialogTitle className="sr-only">{viewer?.title}</DialogTitle>
+          {cur && viewer && (
+            <div className="relative">
+              <img src={cur.url} alt={`Photo from ${viewer.title}`} className="max-h-[80vh] w-full rounded-lg object-contain" />
+              <button aria-label="Close" onClick={() => setViewer(null)} className="absolute right-2 top-2 rounded-full bg-foreground/70 p-2"><X className="h-5 w-5" /></button>
+              {viewer.photos.length > 1 && <>
+                <button aria-label="Previous photo" onClick={() => setViewer({ ...viewer, index: (viewer.index - 1 + viewer.photos.length) % viewer.photos.length })} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-foreground/70 p-2"><ChevronLeft className="h-5 w-5" /></button>
+                <button aria-label="Next photo" onClick={() => setViewer({ ...viewer, index: (viewer.index + 1) % viewer.photos.length })} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-foreground/70 p-2"><ChevronRight className="h-5 w-5" /></button>
+              </>}
+              <p className="p-3 text-center text-sm">{viewer.title} · {viewer.index + 1}/{viewer.photos.length}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
