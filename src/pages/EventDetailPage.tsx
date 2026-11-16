@@ -823,7 +823,7 @@ const EventDetailPage = () => {
           transition={{ delay: 0.15 }}
           className="mt-6"
         >
-          <EventPhotos eventId={event.id} />
+          <EventPhotos eventId={event.id} eventTitle={event.title} />
         </motion.div>
 
         {/* Comments */}
