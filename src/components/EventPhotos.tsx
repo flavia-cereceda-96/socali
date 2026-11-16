@@ -243,7 +243,7 @@ export const EventPhotos = ({ eventId, eventTitle }: EventPhotosProps) => {
           <button
             disabled={selected.size === 0 || downloading}
             onClick={downloadSelected}
-            className="flex h-11 items-center gap-2 rounded-full bg-[#6FEBA0] px-4 text-sm font-bold text-foreground disabled:opacity-40"
+            className="flex h-11 items-center gap-2 rounded-full bg-mint-strong px-4 text-sm font-bold text-foreground disabled:opacity-40"
           >
             <Download className="h-4 w-4" />
             {downloading ? 'Preparing…' : 'Download'}
