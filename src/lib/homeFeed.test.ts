@@ -23,4 +23,20 @@ describe('people-first Home feed', () => {
       event('ongoing', '2026-11-13', { end_date: '2026-11-16' }),
     ], 'me', now).memories.map(e => e.id)).toEqual(['recent', 'attended', 'old']);
   });
+  it('hero is the soonest plan the viewer is still in, even past day seven', () => {
+    const participant = (status: string) => ({ user_id: 'me', status, id: 'p', decline_note: null });
+    const plans = [
+      event('later', '2026-12-05'),
+      event('soonest', '2026-11-18', { time: '19:00' }),
+      event('earlier-today', '2026-11-18', { time: '09:00' }),
+      event('past', '2026-11-15'),
+      event('declined', '2026-11-17', { creator_rsvp: 'declined' }),
+      event('poll', '2026-11-19', { date_confirmed: false }),
+      event('not-invited', '2026-11-20', { created_by: 'friend', participants: [participant('declined')] }),
+    ];
+    expect(nextPlanEvent(plans, 'me', now)?.id).toEqual('earlier-today');
+    expect(nextPlanEvent(plans.filter(e => e.id !== 'earlier-today'), 'me', now)?.id).toEqual('soonest');
+    expect(nextPlanEvent([event('far', '2027-01-04')], 'me', now)?.id).toEqual('far');
+    expect(nextPlanEvent([event('declined', '2026-11-17', { creator_rsvp: 'declined' })], 'me', now)).toBeUndefined();
+  });
 });

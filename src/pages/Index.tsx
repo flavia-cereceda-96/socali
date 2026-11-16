@@ -10,7 +10,7 @@ import { EmailNotificationsPrompt } from '@/components/EmailNotificationsPrompt'
 import { AvatarPrompt } from '@/components/AvatarPrompt';
 import { ComingUp } from '@/components/home/ComingUp';
 import { MemoriesFeed } from '@/components/home/MemoriesFeed';
-import { homeFeedEvents } from '@/lib/homeFeed';
+import { homeFeedEvents, nextPlanEvent } from '@/lib/homeFeed';
 import { YourPeople } from '@/components/home/YourPeople';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
