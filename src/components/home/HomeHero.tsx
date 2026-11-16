@@ -86,7 +86,9 @@ export function HomeHero({
         )}
       </div>
       <div className="pointer-events-none absolute -right-2 -top-7 rotate-[8deg]">
-        <CalMascot mood={event ? 'excited' : 'sleepy'} size={86} />
+        <div className="flex h-[112px] w-[112px] items-center justify-center rounded-full bg-background shadow-elevated">
+          <CalMascot mood={event ? 'excited' : 'sleepy'} size={86} />
+        </div>
       </div>
     </div>
   );
