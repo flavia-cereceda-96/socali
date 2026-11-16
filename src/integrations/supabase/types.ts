@@ -1057,6 +1057,21 @@ export type Database = {
         Returns: string
       }
       generate_due_notifications: { Args: never; Returns: number }
+      get_comment_votes: {
+        Args: never
+        Returns: {
+          comment_id: string
+          user_id: string
+        }[]
+      }
+      get_feedback_votes: {
+        Args: never
+        Returns: {
+          feedback_id: string
+          user_id: string
+          vote_type: string
+        }[]
+      }
       get_invite_info: {
         Args: { _token: string }
         Returns: {
