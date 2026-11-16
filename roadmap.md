@@ -53,3 +53,7 @@
 - [x] Promote Your people below the greeting; replace hero/week strip with next-seven-day plans.
 - [x] Add recent attended-plan memories using existing shared photos and attendee faces.
 - [x] Verify date/attendance rules and signed-in Home on desktop and phone; unavailable example photos fall back to plan stickers.
+
+# Home hero card restored
+
+- [x] Bring back the top plan card (next upcoming plan) above Your people; mascot sits on a white sticker so it contrasts with the purple card.
