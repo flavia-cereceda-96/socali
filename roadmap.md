@@ -89,9 +89,9 @@
 # LinkedIn video
 
 - [x] First cut: 28 s, 4:5, voiceover, music and captions.
-- [ ] Second cut that opens on the Home screen before creating a plan (rendering).
+- [x] Second cut that opens on the Home screen before creating a plan.
 
 # Phone push notifications
 
 - [x] iPhone asks for permission, registers the device, opens the right screen on tap, with a switch in Settings (not yet tried on a real iPhone).
-- [ ] Server sends to iPhones through Apple directly: waits on an Apple push key from the owner.
+- [ ] Server sends to iPhones through Apple directly: Apple refused the key that was saved (InvalidProviderToken); waits on a key with Apple Push Notifications ticked and its matching Key ID, then a try on a real iPhone.
