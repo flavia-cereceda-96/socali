@@ -11,7 +11,7 @@ import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -26,6 +26,7 @@ import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
+import { loadAppearance } from "../lib/appearance";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
@@ -89,6 +90,12 @@ export default function RootLayout() {
     );
   }, []);
 
+  // Light by default; dark only when the person turned it on in Settings. Runs after the seed above.
+  const [appearanceReady, setAppearanceReady] = useState(false);
+  useLayoutEffect(() => {
+    void loadAppearance().finally(() => setAppearanceReady(true));
+  }, []);
+
   useLayoutEffect(() => {
     // NativeWind's web store follows the OS while unpinned but only toggles <html>'s `dark` class from set().
     if (Platform.OS !== "web") return;
@@ -108,7 +115,7 @@ export default function RootLayout() {
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
   // The fonts ship with the app; if they fail to load the system face stands in.
-  if (!entranceReady || (!fontsReady && !fontsFailed)) return null;
+  if (!entranceReady || !appearanceReady || (!fontsReady && !fontsFailed)) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.

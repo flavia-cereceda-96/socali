@@ -10,6 +10,7 @@ import { LoadFailed } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { getMe, updateMe, type UpdateMeInput } from "@/lib/api.gen";
+import { setDarkMode, useDarkMode } from "@/lib/appearance";
 import { readable } from "@/lib/layout";
 import { signOut } from "@/lib/supabase-auth";
 import { space } from "@/lib/theme";
@@ -20,6 +21,7 @@ const SUPPORT_EMAIL = "socali.project26@gmail.com";
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const dark = useDarkMode();
   const [leaving, setLeaving] = useState(false);
   const { data, setData, failed, reload } = useLoad("settings", getMe);
 
@@ -65,6 +67,9 @@ export default function SettingsScreen() {
         disabled={!data}
         onChange={(value) => void change({ weekStartsOnSunday: value })}
       />
+
+      <SectionTitle>Appearance</SectionTitle>
+      <Toggle label="Dark mode" value={dark} onChange={setDarkMode} />
 
       <SectionTitle>Safety</SectionTitle>
       <Row label="Blocked people" onPress={() => router.push("/blocked")} />
