@@ -79,3 +79,4 @@
 - [x] Second App Store screenshot (a different screen, sample content) as screenshot-2.png (asked 20:21)
 - [x] App Store screenshots: profile pictures for sample people and AI photos for Memories (asked 20:23)
 - [x] App Store screenshot set: welcome, home, calendar, new plan, plan details, profile, friends (asked 20:25)
+- [x] Profile: friends carousel, past plans capped at 5 with Show all, and a "Haven't seen in a while" carousel with Suggest a plan (asked 20:31)

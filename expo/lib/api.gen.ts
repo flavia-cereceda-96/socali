@@ -492,6 +492,25 @@ export function listFriends(): Promise<ListFriendsOutput> {
   return api.get<ListFriendsOutput>(`/api/public/friends`);
 }
 
+export interface ListFriendsToCatchUpInput {
+  today: string;
+}
+export interface ListFriendsToCatchUpOutput {
+  people: {
+    person: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+    lastSeen: string | null;
+  }[];
+}
+/** Friends the caller has not been on a plan with for a while and has no coming plan with, longest gap first. `lastSeen` is the day of the last plan both went to, or null when there is none. `today` is the caller's local day. */
+export function listFriendsToCatchUp(input: ListFriendsToCatchUpInput): Promise<ListFriendsToCatchUpOutput> {
+  return api.get<ListFriendsToCatchUpOutput>(`/api/public/friends/catch-up` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListGroupsOutput {
   groups: {
     id: string;

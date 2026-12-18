@@ -1,20 +1,40 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { ActivityIndicator, FlatList, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { PlanRow } from "@/components/PlanRow";
 import { Row } from "@/components/Row";
 import { LoadFailed } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
+import { Shelf } from "@/components/ui/Shelf";
 import { Text } from "@/components/ui/Text";
-import { getMe, getMyPlanHistory } from "@/lib/api.gen";
+import {
+  getMe,
+  getMyPlanHistory,
+  listFriends,
+  listFriendsToCatchUp,
+  type ListFriendsOutput,
+  type ListFriendsToCatchUpOutput,
+} from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity } from "@/lib/badges";
-import { dayKey } from "@/lib/dates";
+import { dayKey, lastSeenLabel } from "@/lib/dates";
 import { readable } from "@/lib/layout";
+import { sampleCatchUps, sampleFriends, sampleProfile, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
-import { sampleProfile, useSampleData } from "@/lib/sample-data";
+import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+
+type Friend = ListFriendsOutput["friends"][number];
+type CatchUp = ListFriendsToCatchUpOutput["people"][number];
+
+/** How many past plans show before "Show all". */
+const PAST_PREVIEW = 5;
+/** How many friends the row holds; the rest are behind "See all". */
+const FRIENDS_IN_ROW = 12;
+
+/** The name a person goes by in a small space: their first name, or their @username. */
+const shortName = (name: string) => name.split(" ")[0] ?? name;
 
 /** One number about the person, as a paper sticker. */
 function Stat({ value, label, paper }: { value: number; label: string; paper: string }) {
@@ -26,23 +46,104 @@ function Stat({ value, label, paper }: { value: number; label: string; paper: st
   );
 }
 
+/** A section's title, with an optional action at its trailing edge. */
+function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <View className="mt-group min-h-[44px] flex-row items-center gap-item">
+      <Text accessibilityRole="header" className="flex-1 font-display text-[17px] leading-[22px]">
+        {title}
+      </Text>
+      {action && onAction ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${action}: ${title}`}
+          onPress={onAction}
+          className="min-h-[44px] min-w-[44px] items-end justify-center active:opacity-60"
+        >
+          <Text className="text-[15px] leading-[20px] text-primary">{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** A sideways row that runs to the screen's edges, past the page margin. */
+function Bleed({ children }: { children: ReactNode }) {
+  return <View style={{ marginHorizontal: -space.margin }}>{children}</View>;
+}
+
+function FriendFace({ friend }: { friend: Friend }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={friend.name}
+      onPress={() => router.push(`/person/${friend.userId}`)}
+      className="items-center gap-stack active:opacity-60"
+    >
+      <Avatar person={friend} size={64} />
+      <Text className="text-center text-[13px] leading-[18px]" numberOfLines={1}>
+        {shortName(friend.name)}
+      </Text>
+    </Pressable>
+  );
+}
+
+function CatchUpCard({ item }: { item: CatchUp }) {
+  return (
+    <View className="items-center rounded-card bg-secondary p-inset">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={item.person.name}
+        onPress={() => router.push(`/person/${item.person.userId}`)}
+        className="items-center self-stretch active:opacity-60"
+      >
+        <Avatar person={item.person} size={64} />
+        <Text className="mt-stack text-center font-display text-[17px] leading-[22px]" numberOfLines={1}>
+          {shortName(item.person.name)}
+        </Text>
+        <Text className="text-center text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          {lastSeenLabel(item.lastSeen)}
+        </Text>
+      </Pressable>
+      <Button
+        variant="tinted"
+        className="mt-item self-stretch"
+        accessibilityLabel={`Suggest a plan with ${item.person.name}`}
+        onPress={() => router.push(`/create?invite=${item.person.userId}`)}
+      >
+        Suggest a plan
+      </Button>
+    </View>
+  );
+}
+
 export default function ProfileScreen() {
   const padding = useTabScreenPadding();
   const [loadingMore, setLoadingMore] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const sample = useSampleData();
   const { data, setData, failed, loading, reload } = useLoad(sample ? "profile-sample" : "profile", async () => {
     // Store screenshots: a made-up profile in place of the signed-in account.
-    if (sample) return sampleProfile();
-    const [me, history] = await Promise.all([getMe(), getMyPlanHistory({ today: dayKey(new Date()) })]);
+    if (sample) return { ...sampleProfile(), friends: sampleFriends().friends, catchUps: sampleCatchUps().people };
+    const today = dayKey(new Date());
+    const [me, history, friends, catchUps] = await Promise.all([
+      getMe(),
+      getMyPlanHistory({ today }),
+      listFriends(),
+      // The profile still opens when this one section can't be loaded; the section is then left out.
+      listFriendsToCatchUp({ today }).catch(() => null),
+    ]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);
-    return { ...me, history };
+    return { ...me, history, friends: friends.friends, catchUps: catchUps?.people ?? null };
   });
   const missing = data ? [!data.me.avatarUrl && "a photo", !data.bio && "a line about you"].filter(Boolean) : [];
+  const past = data?.history.pastPlans ?? [];
+  const pastCount = data?.history.pastCount ?? 0;
 
   const more = async () => {
     const offset = data?.history.nextOffset;
-    if (!data || offset == null || loadingMore) return;
+    if (!showAll || !data || offset == null || loadingMore) return;
     setLoadingMore(true);
     try {
       const page = await getMyPlanHistory({ today: dayKey(new Date()), offset });
@@ -89,7 +190,7 @@ export default function ProfileScreen() {
         <View className="mt-group flex-row gap-stack">
           <Stat value={data.friendCount} label={data.friendCount === 1 ? "Friend" : "Friends"} paper="bg-lilac" />
           <Stat value={data.history.upcomingCount} label="Coming up" paper="bg-mint" />
-          <Stat value={data.history.pastCount} label={data.history.pastCount === 1 ? "Past plan" : "Past plans"} paper="bg-peach" />
+          <Stat value={pastCount} label={pastCount === 1 ? "Past plan" : "Past plans"} paper="bg-peach" />
         </View>
       ) : null}
 
@@ -113,17 +214,71 @@ export default function ProfileScreen() {
       </View>
 
       {data ? (
-        <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-          Past plans
-        </Text>
+        <>
+          <SectionHeader
+            title="Friends"
+            {...(data.friends.length > 0 ? { action: "See all", onAction: () => router.push("/friends") } : {})}
+          />
+          {data.friends.length > 0 ? (
+            <Bleed>
+              <Shelf
+                accessibilityLabel="Friends"
+                data={data.friends.slice(0, FRIENDS_IN_ROW)}
+                keyExtractor={(friend) => friend.userId}
+                renderItem={(friend) => <FriendFace friend={friend} />}
+                itemWidth={72}
+              />
+            </Bleed>
+          ) : (
+            <View className="gap-item">
+              <Text className="text-[17px] leading-[22px] text-muted-foreground">Friends you add will show up here.</Text>
+              <Button variant="tinted" onPress={() => router.push("/friends")}>
+                Find friends
+              </Button>
+            </View>
+          )}
+          <SectionHeader title="Past plans" />
+        </>
       ) : null}
     </View>
   );
 
+  const footer = data ? (
+    <View>
+      {loadingMore ? <ActivityIndicator className="my-inset" /> : null}
+      {pastCount > PAST_PREVIEW ? (
+        <Button variant="tinted" className="mt-stack" onPress={() => setShowAll(!showAll)}>
+          {showAll ? "Show fewer" : `Show all ${pastCount} past plans`}
+        </Button>
+      ) : null}
+
+      {data.catchUps && data.friends.length > 0 ? (
+        <>
+          <SectionHeader title="Haven't seen in a while" />
+          {data.catchUps.length > 0 ? (
+            <Bleed>
+              <Shelf
+                accessibilityLabel="Friends you haven't seen in a while"
+                data={data.catchUps}
+                keyExtractor={(item) => item.person.userId}
+                renderItem={(item) => <CatchUpCard item={item} />}
+                itemWidth={200}
+              />
+            </Bleed>
+          ) : (
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">
+              You've seen everyone lately, or already have plans with them.
+            </Text>
+          )}
+        </>
+      ) : null}
+    </View>
+  ) : undefined;
+
   return (
     <FlatList
       className="flex-1 bg-background"
-      data={data?.history.pastPlans ?? []}
+      data={showAll ? past : past.slice(0, PAST_PREVIEW)}
       keyExtractor={(plan) => plan.id}
       renderItem={({ item }) => <PlanRow plan={item} past />}
       ListHeaderComponent={header}
@@ -132,10 +287,10 @@ export default function ProfileScreen() {
           <Text className="text-[17px] leading-[22px] text-muted-foreground">Plans you went to will show up here.</Text>
         ) : undefined
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="my-inset" /> : undefined}
+      ListFooterComponent={footer}
       onEndReached={() => void more()}
       onEndReachedThreshold={0.5}
-      contentContainerStyle={[readable, padding, { paddingHorizontal: 20 }]}
+      contentContainerStyle={[readable, padding, { paddingHorizontal: space.margin }]}
     />
   );
 }

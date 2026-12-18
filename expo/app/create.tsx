@@ -22,14 +22,15 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export default function CreatePlanScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const params = useLocalSearchParams<{ date?: string; id?: string }>();
+  const params = useLocalSearchParams<{ date?: string; id?: string; invite?: string }>();
   const editing = params.id;
   const [title, setTitle] = useState("");
   const [place, setPlace] = useState("");
   const [day, setDay] = useState(() => (params.date && DAY.test(params.date) ? parseDay(params.date) : new Date()));
   const [timed, setTimed] = useState(false);
   const [time, setTime] = useState(() => new Date(2000, 0, 1, 19, 0));
-  const [invited, setInvited] = useState<string[]>([]);
+  // "Suggest a plan" on a friend opens this screen with that friend already ticked.
+  const [invited, setInvited] = useState<string[]>(() => (params.invite && !params.id ? [params.invite] : []));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [notes, setNotes] = useState("");

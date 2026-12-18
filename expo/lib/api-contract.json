@@ -2146,6 +2146,96 @@
       }
     },
     {
+      "name": "listFriendsToCatchUp",
+      "method": "GET",
+      "path": "/api/public/friends/catch-up",
+      "file": "src/routes/api/public/friends.catch-up.ts",
+      "summary": "Friends the caller has not been on a plan with for a while and has no coming plan with, longest gap first. `lastSeen` is the day of the last plan both went to, or null when there is none. `today` is the caller's local day.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "today"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "person": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "username",
+                    "avatarUrl"
+                  ],
+                  "additionalProperties": false
+                },
+                "lastSeen": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "person",
+                "lastSeen"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "people"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listGroups",
       "method": "GET",
       "path": "/api/public/groups",
@@ -3647,6 +3737,7 @@
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
     "src/lib/api-plans.server.ts": "sha256:7c7c579e7dd2e400a0f456551c3477829bc629107c8e3b8175aed106bc455873",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
     "src/lib/api-schemas/group.ts": "sha256:92b8d8cf90384f97f7280e22005bfab0594a265dfaead728a0b4b05883930301",
     "src/lib/api-schemas/person.ts": "sha256:f4f44199613b25db0144751933fb81c87a70469c41f952f1bb6b7f39226543ae",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
@@ -3659,6 +3750,7 @@
     "src/routes/api/public/comments.$id.ts": "sha256:0010e525c9b7d4b07016a8fe54b57ccf65fe81136b66f2b8ee6d1fecdc9fc2c0",
     "src/routes/api/public/date-options.$id.vote.ts": "sha256:1ce00a500de5134c484ba76cc32e41ccb8d11ba711fd265f039075e16e976a06",
     "src/routes/api/public/friend-requests.$id.ts": "sha256:fe367299ca6fbe94d500745b941a24fa505a39ca481b635d8c88e837ec267362",
+    "src/routes/api/public/friends.catch-up.ts": "sha256:18d1255cb9339b289b91ace9125a136fb40784339d0e435bfd85def610f4f36d",
     "src/routes/api/public/friends.ts": "sha256:6db638bc504d91d9cc8ab61d223e27230dba13b0d9fe8733d5c4366aa87a1818",
     "src/routes/api/public/groups.$id.invitation.ts": "sha256:b3872d9fae2d5f98c1c3ad2a79183cee41218ab28c626b05e1bee9b0a8deaf57",
     "src/routes/api/public/groups.$id.members.ts": "sha256:893bfedd0a781445079962c59d914cde250ac6f649e54e32c4113bc0b3bdd744",

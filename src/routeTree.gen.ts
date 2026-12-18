@@ -43,6 +43,7 @@ import { Route as PeopleGroupsNewRouteImport } from './routes/people/groups/new'
 import { Route as ApiPublicBlocksIdRouteImport } from './routes/api/public/blocks.$id'
 import { Route as ApiPublicCommentsIdRouteImport } from './routes/api/public/comments.$id'
 import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/public/friend-requests.$id'
+import { Route as ApiPublicFriendsCatchUpRouteImport } from './routes/api/public/friends.catch-up'
 import { Route as ApiPublicGroupsIdRouteImport } from './routes/api/public/groups.$id'
 import { Route as ApiPublicMeAvatarRouteImport } from './routes/api/public/me.avatar'
 import { Route as ApiPublicMeHistoryRouteImport } from './routes/api/public/me.history'
@@ -230,6 +231,11 @@ const ApiPublicFriendRequestsIdRoute =
     path: '/api/public/friend-requests/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicFriendsCatchUpRoute = ApiPublicFriendsCatchUpRouteImport.update({
+  id: '/catch-up',
+  path: '/catch-up',
+  getParentRoute: () => ApiPublicFriendsRoute,
+} as any)
 const ApiPublicGroupsIdRoute = ApiPublicGroupsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -333,7 +339,7 @@ export interface FileRoutesByFullPath {
   '/people/': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
-  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
@@ -347,6 +353,7 @@ export interface FileRoutesByFullPath {
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
@@ -384,7 +391,7 @@ export interface FileRoutesByTo {
   '/people': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
-  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
@@ -398,6 +405,7 @@ export interface FileRoutesByTo {
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
@@ -436,7 +444,7 @@ export interface FileRoutesById {
   '/people/': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
-  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
@@ -450,6 +458,7 @@ export interface FileRoutesById {
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
@@ -503,6 +512,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks/$id'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
+    | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
     | '/api/public/me/history'
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks/$id'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
+    | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
     | '/api/public/me/history'
@@ -605,6 +616,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks/$id'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
+    | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
     | '/api/public/me/history'
@@ -643,7 +655,7 @@ export interface RootRouteChildren {
   PeopleIndexRoute: typeof PeopleIndexRoute
   ApiPublicActivityRoute: typeof ApiPublicActivityRoute
   ApiPublicBlocksRoute: typeof ApiPublicBlocksRouteWithChildren
-  ApiPublicFriendsRoute: typeof ApiPublicFriendsRoute
+  ApiPublicFriendsRoute: typeof ApiPublicFriendsRouteWithChildren
   ApiPublicGroupsRoute: typeof ApiPublicGroupsRouteWithChildren
   ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
   ApiPublicMemoriesRoute: typeof ApiPublicMemoriesRoute
@@ -901,6 +913,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFriendRequestsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/friends/catch-up': {
+      id: '/api/public/friends/catch-up'
+      path: '/catch-up'
+      fullPath: '/api/public/friends/catch-up'
+      preLoaderRoute: typeof ApiPublicFriendsCatchUpRouteImport
+      parentRoute: typeof ApiPublicFriendsRoute
+    }
     '/api/public/groups/$id': {
       id: '/api/public/groups/$id'
       path: '/$id'
@@ -1021,6 +1040,17 @@ const ApiPublicBlocksRouteWithChildren = ApiPublicBlocksRoute._addFileChildren(
   ApiPublicBlocksRouteChildren,
 )
 
+interface ApiPublicFriendsRouteChildren {
+  ApiPublicFriendsCatchUpRoute: typeof ApiPublicFriendsCatchUpRoute
+}
+
+const ApiPublicFriendsRouteChildren: ApiPublicFriendsRouteChildren = {
+  ApiPublicFriendsCatchUpRoute: ApiPublicFriendsCatchUpRoute,
+}
+
+const ApiPublicFriendsRouteWithChildren =
+  ApiPublicFriendsRoute._addFileChildren(ApiPublicFriendsRouteChildren)
+
 interface ApiPublicGroupsIdRouteChildren {
   ApiPublicGroupsIdInvitationRoute: typeof ApiPublicGroupsIdInvitationRoute
   ApiPublicGroupsIdMembersRoute: typeof ApiPublicGroupsIdMembersRoute
@@ -1124,7 +1154,7 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleIndexRoute: PeopleIndexRoute,
   ApiPublicActivityRoute: ApiPublicActivityRoute,
   ApiPublicBlocksRoute: ApiPublicBlocksRouteWithChildren,
-  ApiPublicFriendsRoute: ApiPublicFriendsRoute,
+  ApiPublicFriendsRoute: ApiPublicFriendsRouteWithChildren,
   ApiPublicGroupsRoute: ApiPublicGroupsRouteWithChildren,
   ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
   ApiPublicMemoriesRoute: ApiPublicMemoriesRoute,

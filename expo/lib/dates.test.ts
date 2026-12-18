@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { dayKey, dayLabel, dayTag, parseDay, planDays, splitByMonth } from "./dates";
+import { dayKey, dayLabel, dayTag, lastSeenLabel, parseDay, planDays, splitByMonth } from "./dates";
 
 test("a day key round-trips through a local date", () => {
   expect(dayKey(parseDay("2026-12-20"))).toBe("2026-12-20");
@@ -35,4 +35,12 @@ test("coming up shows this month and one more month, nothing further out", () =>
   expect(split.thisMonth.map((p) => p.date)).toEqual(["2026-12-15", "2026-12-18", "2026-12-31"]);
   expect(split.nextMonth.map((p) => p.date)).toEqual(["2027-01-01", "2027-01-31"]);
   expect(split.nextMonthName).toBe("January");
+});
+
+test("how long since a friend was last seen is said in weeks, then months", () => {
+  const today = new Date(2026, 11, 18);
+  expect(lastSeenLabel("2026-11-13", today)).toBe("Last seen 5 weeks ago");
+  expect(lastSeenLabel("2026-08-18", today)).toBe("Last seen 4 months ago");
+  expect(lastSeenLabel("2025-06-01", today)).toBe("Last seen over a year ago");
+  expect(lastSeenLabel(null, today)).toBe("No plans together yet");
 });

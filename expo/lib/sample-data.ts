@@ -7,6 +7,7 @@ import type {
   GetMyPlanHistoryOutput,
   GetPlanOutput,
   ListFriendsOutput,
+  ListFriendsToCatchUpOutput,
   ListGroupsOutput,
   ListMemoriesOutput,
   ListPlanCommentsOutput,
@@ -200,6 +201,17 @@ export function sampleProfile(now: Date = new Date()): GetMeOutput & { history: 
 
 export function sampleFriends(): ListFriendsOutput {
   return { friends: FRIENDS, requests: [] };
+}
+
+/** Friends the sample profile is due to catch up with. */
+export function sampleCatchUps(now: Date = new Date()): ListFriendsToCatchUpOutput {
+  return {
+    people: [
+      { person: NOAH, lastSeen: dayKey(addDays(now, -41)) },
+      { person: JONAS, lastSeen: dayKey(addDays(now, -76)) },
+      { person: ELISE, lastSeen: null },
+    ],
+  };
 }
 
 export function sampleGroups(): ListGroupsOutput {

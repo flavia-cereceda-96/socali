@@ -96,3 +96,14 @@ export function pastDayLabel(key: string): string {
   const d = parseDay(key);
   return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
 }
+
+/** How long since a friend was last seen, as a short line: "Last seen 5 weeks ago". No day means no plan together yet. */
+export function lastSeenLabel(key: string | null, today: Date = new Date()): string {
+  if (!key) return "No plans together yet";
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.max(0, Math.round((start.getTime() - parseDay(key).getTime()) / 86_400_000));
+  if (days < 14) return days === 1 ? "Last seen yesterday" : `Last seen ${days} days ago`;
+  if (days < 60) return `Last seen ${Math.floor(days / 7)} weeks ago`;
+  if (days < 365) return `Last seen ${Math.floor(days / 30)} months ago`;
+  return "Last seen over a year ago";
+}
