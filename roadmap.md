@@ -76,3 +76,4 @@
 - [ ] Create the app record for com.cali.app in App Store Connect (none exists yet), then upload a first build to TestFlight from Publish → App Store — waits on the user
 - [x] Phone app opens in light mode by default, with a Dark mode switch in Settings (asked 20:19)
 - [x] First App Store screenshot (Home with sample plans) in expo/assets/app-store/
+- [x] Second App Store screenshot (a different screen, sample content) as screenshot-2.png (asked 20:21)

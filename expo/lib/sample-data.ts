@@ -59,6 +59,7 @@ export function sampleHome(now: Date = new Date()): {
   me: GetMeOutput;
   plans: ListPlansOutput["plans"];
   memories: ListMemoriesOutput["memories"];
+  earlier: ListPlansOutput["plans"];
 } {
   // Kept inside one month where possible, so "Coming up this month" has plans under it.
   const lastOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -91,7 +92,19 @@ export function sampleHome(now: Date = new Date()): {
     ...extra,
   });
 
+  // Earlier this month and today: only the calendar shows these, Home starts from the next plan.
+  const thisMonth = (day: number) => dayKey(new Date(now.getFullYear(), now.getMonth(), Math.min(day, lastOfMonth)));
+  const today = dayKey(now);
+  const earlier = [
+    plan("ramen", "Ramen lunch", today, "12:30", "15 Juniper Street", [MAYA, PRIYA], { isMine: true }),
+    plan("games", "Board game night", today, "19:30", "Elise's place", [MAYA, ELISE, THEO, NOAH, JONAS]),
+    plan("run", "Morning run club", thisMonth(3), "07:30", "Rosewood Park", [MAYA, JONAS]),
+    plan("gig", "Gig night", thisMonth(8), "21:00", "33 Lantern Street", [MAYA, THEO, NOAH]),
+    plan("bake", "Cookie bake-off", thisMonth(12), "14:00", "7 Orchard Row", [MAYA, PRIYA, ELISE]),
+  ].filter((p, i) => i < 2 || (p.date ?? "") < today);
+
   return {
+    earlier,
     me: {
       me: MAYA,
       displayName: "Maya",
@@ -116,5 +129,14 @@ export function sampleHome(now: Date = new Date()): {
       plan("quiz", "Pub quiz rematch", nextMonth(9), "19:30", "21 Lantern Street", [MAYA, NOAH, ELISE, PRIYA]),
     ],
     memories: [],
+  };
+}
+
+/** What Calendar shows in sample-data mode for the days `from` to `to`. */
+export function sampleCalendar(from: string, to: string, now: Date = new Date()) {
+  const { me, plans, earlier } = sampleHome(now);
+  return {
+    weekStartsOnSunday: me.weekStartsOnSunday,
+    plans: [...earlier, ...plans].filter((p) => p.date !== null && p.date >= from && p.date <= to),
   };
 }

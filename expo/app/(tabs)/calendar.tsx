@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { getMe, listPlans } from "@/lib/api.gen";
 import { dayKey, dayLabel, planDays } from "@/lib/dates";
 import { readable } from "@/lib/layout";
+import { sampleCalendar, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
 import { useLoad } from "@/lib/useLoad";
@@ -25,7 +26,10 @@ export default function CalendarScreen() {
 
   const from = dayKey(new Date(month.year, month.month, 1));
   const to = dayKey(new Date(month.year, month.month + 1, 0));
-  const { data, failed, reload } = useLoad(`calendar-${from}`, async () => {
+  const sample = useSampleData();
+  const { data, failed, reload } = useLoad(`calendar-${from}${sample ? "-sample" : ""}`, async () => {
+    // Store screenshots: made-up plans in place of the signed-in account.
+    if (sample) return sampleCalendar(from, to);
     const [me, plans] = await Promise.all([getMe(), listPlans({ from, to })]);
     return { weekStartsOnSunday: me.weekStartsOnSunday, plans: plans.plans };
   });
