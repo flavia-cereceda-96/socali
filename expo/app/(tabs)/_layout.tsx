@@ -4,6 +4,7 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { usePlatformTabsOptions } from "@/components/native";
 import { tabActionTrigger } from "@/components/tab-action-trigger";
 import { usePendingFriendRequests } from "@/lib/badges";
+import { useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
 import { accentTint, tabAction, TABS } from "@/lib/tabs";
 import { useThemeColors } from "@/lib/theme";
@@ -13,9 +14,13 @@ export default function TabsLayout() {
   const colors = useThemeColors();
   const pending = usePendingFriendRequests();
   const { session, loading } = useSession();
+  const sample = useSampleData();
 
-  if (loading) return null;
-  if (!session) return <Redirect href="/" />;
+  // Sample-data mode shows made-up plans, so it needs no account.
+  if (!sample) {
+    if (loading) return null;
+    if (!session) return <Redirect href="/" />;
+  }
 
   return (
     <NativeTabs

@@ -18,6 +18,7 @@ import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
+import { sampleHome, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
 import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
@@ -99,7 +100,10 @@ export default function HomeScreen() {
   const colors = useThemeColors();
   const unread = useUnreadActivity();
   const [refreshing, setRefreshing] = useState(false);
-  const { data, setData, failed, loading, reload } = useLoad("home", async () => {
+  const sample = useSampleData();
+  const { data, setData, failed, loading, reload } = useLoad(sample ? "home-sample" : "home", async () => {
+    // Store screenshots: made-up plans in place of the signed-in account.
+    if (sample) return sampleHome();
     const today = dayKey(new Date());
     const [me, plans, memories] = await Promise.all([
       getMe(),

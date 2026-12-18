@@ -5,6 +5,7 @@ import { SymbolView } from "expo-symbols";
 import { FloatingTabBar } from "@/components/floating-tab-bar";
 import { TAB_ACTION_ROUTE } from "@/components/tab-action";
 import { usePendingFriendRequests } from "@/lib/badges";
+import { useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
 import { tabAction, TABS } from "@/lib/tabs";
 import { useThemeColors } from "@/lib/theme";
@@ -13,9 +14,13 @@ export default function TabsLayout() {
   const colors = useThemeColors();
   const pending = usePendingFriendRequests();
   const { session, loading } = useSession();
+  const sample = useSampleData();
 
-  if (loading) return null;
-  if (!session) return <Redirect href="/" />;
+  // Sample-data mode shows made-up plans, so it needs no account.
+  if (!sample) {
+    if (loading) return null;
+    if (!session) return <Redirect href="/" />;
+  }
 
   return (
     <Tabs

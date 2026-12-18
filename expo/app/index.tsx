@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
 import { useEntrance } from "@/lib/motion";
+import { useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
 import { depth, space } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -79,7 +80,8 @@ export default function WelcomeScreen() {
   const { session, loading } = useSession();
 
   // Someone already signed in goes straight to their plans.
-  if (!loading && session) return <Redirect href="/home" />;
+  const sample = useSampleData();
+  if (sample || (!loading && session)) return <Redirect href="/home" />;
 
   return (
     <View className="flex-1 bg-mint dark:bg-background">
