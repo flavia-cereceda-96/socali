@@ -72,4 +72,5 @@
 - [ ] Phone app: plan detail (guests, comments, photos, polls), groups, edit profile and settings, notifications, privacy policy screen
 - [ ] Publish the web app so installed phone builds can reach the new plans, friends and profile data
 - [ ] Store listing text and a first check on an iPhone
+- [ ] Connect the App Store Connect account and link it to this project (user asked 19:51) — waits on the user completing the connect card
 - [ ] Connect the Apple Developer account and upload a first build to TestFlight — needs the user's App Store Connect API key in Publish
