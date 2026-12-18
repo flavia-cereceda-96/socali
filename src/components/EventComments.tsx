@@ -81,7 +81,7 @@ export const EventComments = ({ eventId }: EventCommentsProps) => {
 
       // Check for @mentions in comment
       const mentionRegex = /@(\w+)/g;
-      const mentions = [...newComment.matchAll(mentionRegex)].map(m => m[1]);
+      const mentions = [...newComment.matchAll(mentionRegex)].flatMap(m => (m[1] ? [m[1]] : []));
 
       if (allUserIds.size > 0) {
         const activityItems = [...allUserIds].map(uid => ({

@@ -3,7 +3,7 @@ import { AvatarGroup } from './AvatarGroup';
 import { StatusBadge } from './StatusBadge';
 import { motion } from 'framer-motion';
 import { MapPin, Clock } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 
 function getOverallStatus(event: SocialEvent) {
   const statuses = event.participants.map(p => p.status);

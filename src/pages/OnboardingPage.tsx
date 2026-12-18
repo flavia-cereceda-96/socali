@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
+import { suggestVibe } from '@/lib/suggestVibe.functions';
 import { personName } from '@/lib/personName';
 import CalMascot from '@/components/CalMascot';
 import calendarInviteImg from '@/assets/calendar-invite-flat.jpg';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +34,8 @@ const usageOptions = [
 
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 
+type FormErrors = Partial<Record<'username' | 'email' | 'password' | 'usage' | 'bio' | 'avatar', string>>;
+
 const OnboardingPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -49,7 +52,7 @@ const OnboardingPage = () => {
   const [suggestingBio, setSuggestingBio] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(false);
 
   // OTP verification state
@@ -111,10 +114,7 @@ const OnboardingPage = () => {
     }
     setSuggestingBio(true);
     try {
-      const { data, error } = await supabase.functions.invoke('suggest-vibe', {
-        body: { usage: usage.join(', ') },
-      });
-      if (error) throw error;
+      const data = await suggestVibe({ data: { usage: usage.join(', ') } });
       if (data?.error) throw new Error(data.error);
       const suggestion = (data?.suggestion ?? '').slice(0, 200);
       if (suggestion) {
@@ -131,7 +131,7 @@ const OnboardingPage = () => {
   };
 
   const validate = () => {
-    const errs: Record<string, string> = {};
+    const errs: FormErrors = {};
     if (!username.trim()) errs.username = 'Required';
     else if (usernameStatus === 'invalid') errs.username = 'Use lowercase letters, numbers, hyphens, or underscores';
     else if (usernameStatus === 'taken') errs.username = 'Username already taken';
@@ -736,7 +736,7 @@ const OnboardingPage = () => {
               placeholder="e.g. Always down for brunch 🥞 & hiking 🥾. Skip me on karaoke nights 🎤😅"
               rows={3}
               maxLength={200}
-              className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 placeholder:italic focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+              className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 placeholder:italic focus:outline-hidden focus:ring-2 focus:ring-primary/30 resize-none"
             />
             <p className={cn('text-right text-[10px] font-medium transition-colors', bioCounterColor)}>
               {bio.length}/200

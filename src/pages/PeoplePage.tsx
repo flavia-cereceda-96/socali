@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { personName } from '@/lib/personName';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from '@/lib/router-compat';
 import { useFriends, useFriendRequests } from '@/hooks/useEvents';
 import { useGroups } from '@/hooks/useGroups';
 import { supabase } from '@/integrations/supabase/client';
@@ -215,7 +215,7 @@ const PeoplePage = () => {
               className={cn(
                 'rounded-full py-2 text-sm font-semibold capitalize transition-all',
                 activeTab === tab
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >

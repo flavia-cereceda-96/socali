@@ -1,20 +1,20 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { personName } from '@/lib/personName';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { AvatarGroup, Attendee } from '@/components/AvatarGroup';
 import { orderAttendees } from '@/lib/avatarRules';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 
 const STICKERS = ['bg-accent', 'bg-lilac', 'bg-secondary', 'bg-peach'];
 
-type GroupHint = { id: string; name: string; emoji: string; avatar_url?: string | null } | null;
+type GroupHint = { id: string; name: string; emoji: string; avatar_url?: string | null | undefined } | null;
 
 function fmtTime(t?: string | null) {
   if (!t) return '';
   const [h, m] = t.split(':');
-  const hour = parseInt(h);
+  const hour = parseInt(h ?? '0');
   return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 

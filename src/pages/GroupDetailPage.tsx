@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { personName } from '@/lib/personName';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { ArrowLeft, X, Plus, ArrowRight, Camera, Trash2, Pencil, Shield, ShieldOff, MoreVertical } from 'lucide-react';
 import { useFriends, DbProfile } from '@/hooks/useEvents';

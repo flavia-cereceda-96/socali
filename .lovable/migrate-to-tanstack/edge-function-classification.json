@@ -1,0 +1,8 @@
+{"functions": [
+  {"name": "delete-account", "classification": "internal-only", "signal": "called from src/components/AccountDeletion.tsx", "outcome": "migrated"},
+  {"name": "parse-event", "classification": "internal-only", "signal": "called from src/components/ChatEventCreator.tsx", "outcome": "migrated"},
+  {"name": "suggest-vibe", "classification": "internal-only", "signal": "called from src/pages/OnboardingPage.tsx", "outcome": "migrated"},
+  {"name": "send-notification-email", "classification": "cron target", "signal": "net.http_post from Postgres in supabase/migrations/20260503085736", "outcome": "left"},
+  {"name": "send-push-notification", "classification": "cron target", "signal": "net.http_post from Postgres in drizzle/migrations/0002_native_push_delivery.sql", "outcome": "left"},
+  {"name": "register-push", "classification": "unknown", "signal": "only called from the native Capacitor shell (src/lib/nativePush.ts), whose origin cannot reach app server functions", "outcome": "left"}
+]}

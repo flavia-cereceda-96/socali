@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import type { ReactNode } from 'react';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -10,7 +10,7 @@ export const STICKERS = ['--accent', '--lilac', '--secondary', '--peach'];
 export function fmtTime(t?: string | null) {
   if (!t) return '';
   const [h, m] = t.split(':');
-  const hour = parseInt(h);
+  const hour = parseInt(h ?? '0');
   return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 
@@ -33,7 +33,7 @@ export function eventPeople(e: DbEventWithCreator, excludeId?: string | null): A
 }
 
 export function IdentityBlock({ avatarUrl, userId, name, username, subtitle, bio, onAvatarClick }: {
-  avatarUrl?: string | null; userId?: string; name: string; username: string; subtitle?: string; bio?: string | null; onAvatarClick?: () => void;
+  avatarUrl?: string | null | undefined; userId?: string | undefined; name: string; username: string; subtitle?: string | undefined; bio?: string | null | undefined; onAvatarClick?: (() => void) | undefined;
 }) {
   return (
     <div className="flex flex-col items-center text-center">

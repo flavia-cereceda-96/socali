@@ -2,12 +2,12 @@ import { cn } from '@/lib/utils';
 import { avatarColorVar } from '@/lib/avatarRules';
 
 interface UserAvatarProps {
-  avatarUrl?: string | null;
-  username?: string;
+  avatarUrl?: string | null | undefined;
+  username?: string | undefined;
   /** When given, the no-photo fallback uses a deterministic sticker colour. */
-  userId?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  className?: string;
+  userId?: string | undefined;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | undefined;
+  className?: string | undefined;
 }
 
 const sizeClasses = {

@@ -13,7 +13,7 @@ interface Props {
   direction: number;
   onOpenDay: (date: Date) => void;
   getBusyPlans: (date: Date) => { id: string }[];
-  month?: Date;
+  month?: Date | undefined;
 }
 
 export function WeeksCalendar({ days, events, today, selectedDate, direction, onOpenDay, getBusyPlans, month }: Props) {
@@ -23,7 +23,7 @@ export function WeeksCalendar({ days, events, today, selectedDate, direction, on
       <div className="grid grid-cols-7 pb-2 text-center text-[11px] font-medium text-muted-foreground">
         {days.slice(0, 7).map(day => <div key={calendarDateKey(day)}>{format(day, 'EEEEE')}</div>)}
       </div>
-      <motion.div key={calendarDateKey(days[0])} initial={reducedMotion ? false : { opacity: 0, x: direction * 8 }} animate={{ opacity: 1, x: 0 }} className="grid grid-cols-7 gap-y-1">
+      <motion.div key={days[0] ? calendarDateKey(days[0]) : 'empty'} initial={reducedMotion ? false : { opacity: 0, x: direction * 8 }} animate={{ opacity: 1, x: 0 }} className="grid grid-cols-7 gap-y-1">
         {days.map(day => {
           const key = calendarDateKey(day);
           const selected = isSameDay(day, selectedDate);

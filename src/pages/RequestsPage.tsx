@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { personName } from '@/lib/personName';
 import { maybeShowPushPrompt } from '@/lib/pushPrompt';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useEvents, DbEvent, DbEventWithCreator } from '@/hooks/useEvents';
 import { useActivityFeed, ActivityItem } from '@/hooks/useActivity';
 import { StatusBadge } from '@/components/StatusBadge';

@@ -55,7 +55,7 @@ export function EmailNotificationsPrompt({ userId }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-sm px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-xs px-4"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 12 }}

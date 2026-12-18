@@ -115,8 +115,9 @@ export const EventPhotos = ({ eventId, eventTitle }: EventPhotosProps) => {
         blobs.push({ blob: await res.blob(), ext: p.storage_path.split('.').pop() || 'jpg' });
       }
       const slug = (eventTitle || 'plan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan';
-      if (blobs.length === 1) {
-        await deliverFile(blobs[0].blob, `${slug}-photo.${blobs[0].ext}`);
+      const only = blobs[0];
+      if (blobs.length === 1 && only) {
+        await deliverFile(only.blob, `${slug}-photo.${only.ext}`);
       } else {
         const zip = new JSZip();
         blobs.forEach((b, i) => zip.file(`${slug}-${String(i + 1).padStart(2, '0')}.${b.ext}`, b.blob));
@@ -208,7 +209,7 @@ export const EventPhotos = ({ eventId, eventTitle }: EventPhotosProps) => {
                 />
                 {selecting ? (
                   <span
-                    className={`absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm transition-colors ${
+                    className={`absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-xs transition-colors ${
                       on ? 'border-primary bg-primary text-primary-foreground' : 'border-white bg-black/25'
                     }`}
                     aria-label={on ? 'Deselect photo' : 'Select photo'}

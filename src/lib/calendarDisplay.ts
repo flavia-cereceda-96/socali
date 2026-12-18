@@ -12,6 +12,7 @@ export function buildFourWeeks(anchor: Date, weekStartsOn: 0 | 1): Date[] {
 export function eventWeekSpan(start: string, end: string, days: Date[]) {
   const occupied = days.map((day, index) => ({ key: calendarDateKey(day), index }))
     .filter(day => day.key >= start && day.key <= end);
-  if (!occupied.length) return null;
-  return { column: occupied[0].index + 1, length: occupied.length };
+  const first = occupied[0];
+  if (!first) return null;
+  return { column: first.index + 1, length: occupied.length };
 }

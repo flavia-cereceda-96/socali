@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { personName } from '@/lib/personName';
 import CalMascot from '@/components/CalMascot';
 import { AvatarGroup, Attendee } from '@/components/AvatarGroup';
@@ -7,7 +7,7 @@ import type { DbEventWithCreator } from '@/hooks/useEvents';
 function fmtTime(t?: string | null) {
   if (!t) return '';
   const [h, m] = t.split(':');
-  const hour = parseInt(h);
+  const hour = parseInt(h ?? '0');
   return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 
@@ -23,7 +23,7 @@ function dayTag(dateStr: string) {
 
 export function HomeHero({
   event, userId, friendRank,
-}: { event?: DbEventWithCreator; userId: string | null; friendRank: Record<string, number> }) {
+}: { event?: DbEventWithCreator | undefined; userId: string | null; friendRank: Record<string, number> }) {
   const navigate = useNavigate();
 
   const people: Attendee[] = event

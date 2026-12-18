@@ -52,7 +52,7 @@ function fmtDate(d: string) {
 }
 function fmtTime(t: string) {
   const [h, m] = t.split(':');
-  const hour = parseInt(h);
+  const hour = parseInt(h ?? '0');
   const ampm = hour >= 12 ? 'PM' : 'AM';
   const h12 = hour % 12 || 12;
   return `${h12}:${m} ${ampm}`;

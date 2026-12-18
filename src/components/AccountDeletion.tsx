@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { deleteAccount } from '@/lib/deleteAccount.functions';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,8 +22,8 @@ export function AccountDeletion() {
     if (confirmation !== 'DELETE') return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('delete-account', { body: { confirmation } });
-      if (error || data?.deleted !== true) throw new Error('Deletion failed');
+      const data = await deleteAccount({ data: { confirmation } });
+      if (data?.deleted !== true) throw new Error('Deletion failed');
       await supabase.auth.signOut({ scope: 'local' });
       qc.clear();
       try {

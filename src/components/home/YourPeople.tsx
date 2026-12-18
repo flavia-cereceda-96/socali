@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { personName } from '@/lib/personName';
 import { useFriends, type DbEventWithCreator } from '@/hooks/useEvents';
 import { useWeekStart, weekStartIndex } from '@/hooks/useWeekStart';

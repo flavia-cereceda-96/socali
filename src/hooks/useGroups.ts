@@ -303,10 +303,10 @@ export function useEventGroupHints(eventIds: string[], participantsByEvent: Reco
       const groupMembers: Record<string, Set<string>> = {};
       (members || []).forEach(m => {
         if (!groupMembers[m.group_id]) groupMembers[m.group_id] = new Set();
-        groupMembers[m.group_id].add(m.user_id);
+        groupMembers[m.group_id]?.add(m.user_id);
       });
 
-      const hints: Record<string, { id: string; name: string; emoji: string; avatar_url?: string | null } | null> = {};
+      const hints: Record<string, { id: string; name: string; emoji: string; avatar_url?: string | null | undefined } | null> = {};
       for (const eventId of eventIds) {
         const partIds = participantsByEvent[eventId] || [];
         if (partIds.length < 2) { hints[eventId] = null; continue; }

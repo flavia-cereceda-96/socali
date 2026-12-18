@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import type { DbEventWithCreator } from '@/hooks/useEvents';
 import { useWeekStart, weekStartIndex } from '@/hooks/useWeekStart';
 import { calendarDateKey } from '@/lib/calendarDisplay';
@@ -11,7 +11,7 @@ export function currentWeekDays(today: Date, weekStartsOn: 0 | 1): Date[] {
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 
-type Face = { id: string; avatarUrl?: string | null };
+type Face = { id: string; avatarUrl?: string | null | undefined };
 
 export function WeekStrip({ events, userId }: { events: DbEventWithCreator[]; userId: string | null }) {
   const navigate = useNavigate();

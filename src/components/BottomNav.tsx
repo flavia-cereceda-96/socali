@@ -1,5 +1,5 @@
 import { Home, CalendarDays, Users, User, Plus } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { usePendingFriendCount } from '@/hooks/useEvents';
 

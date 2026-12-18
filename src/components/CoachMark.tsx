@@ -49,7 +49,7 @@ export function CoachMark({ id, text, anchorRef, anchorSelector, placement = 'to
   const vw = typeof window !== 'undefined' ? window.innerWidth : 360;
   const half = maxWidth / 2;
   const clampedLeft = Math.min(Math.max(pos.left, margin + half), vw - margin - half);
-  const style: React.CSSProperties =
+  const style =
     placement === 'top'
       ? { top: pos.top - offset, left: clampedLeft, transform: 'translate(-50%, -100%)', maxWidth: `calc(100vw - ${margin * 2}px)` }
       : { top: pos.bottom + offset, left: clampedLeft, transform: 'translate(-50%, 0)', maxWidth: `calc(100vw - ${margin * 2}px)` };

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@/lib/router-compat';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LegalLinks } from '@/components/LegalLinks';
 import CalMascot from '@/components/CalMascot';

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { parseEvent } from '@/lib/parseEvent.functions';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Mic, MicOff, Send, X, Plus, Check, CalendarDays, Clock, Users, Pencil, Loader2, Copy } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { supabase } from '@/integrations/supabase/client';
 import { DbProfile } from '@/hooks/useEvents';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -33,7 +34,7 @@ const prettyDate = (iso: string) =>
   iso ? new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 const prettyTime = (t: string) => {
   if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
+  const [h = 0, m = 0] = t.split(':').map(Number);
   const d = new Date(); d.setHours(h, m);
   return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 };
@@ -129,8 +130,8 @@ export function ChatEventCreator({ friends, initial, submitting, onCreate, onMor
     setThinking(true);
     try {
       const now = new Date();
-      const { data, error } = await supabase.functions.invoke('parse-event', {
-        body: {
+      const data = await parseEvent({
+        data: {
           text,
           today: toISO(now),
           weekday: now.toLocaleDateString('en-US', { weekday: 'long' }),
@@ -138,7 +139,7 @@ export function ChatEventCreator({ friends, initial, submitting, onCreate, onMor
           current: { title: draft.title, date: draft.date, start_time: draft.startTime, asking_for: stage },
         },
       });
-      if (error || data?.error) throw new Error(data?.error || error?.message);
+      if (data.error) throw new Error(data.error);
       const matched = friends.filter(f => (data.friend_ids || []).includes(f.user_id));
       setDraft(d => ({
         ...d,
@@ -157,7 +158,7 @@ export function ChatEventCreator({ friends, initial, submitting, onCreate, onMor
       if (matched.length) bits.push(`with ${matched.map(m => m.username).join(', ')}`);
       if (bits.length) setMessages(m => [...m, { role: 'bot', text: `Got it: ${bits.join(' · ')}` }]);
       if (data.unmatched_names?.length) {
-        setMessages(m => [...m, { role: 'bot', text: `I couldn’t find ${data.unmatched_names.join(', ')} in your friends — pick them below if they’re there, or invite them to Cali.`, invite: true }]);
+        setMessages(m => [...m, { role: 'bot', text: `I couldn’t find ${(data.unmatched_names ?? []).join(', ')} in your friends — pick them below if they’re there, or invite them to Cali.`, invite: true }]);
       }
     } catch (e: any) {
       if (!draft.title) setDraft(d => ({ ...d, title: d.title || text.slice(0, 60) }));
@@ -277,10 +278,10 @@ export function ChatEventCreator({ friends, initial, submitting, onCreate, onMor
         </div>
 
         {stage !== 'confirm' && stage !== 'friends' && (
-          <div className="sticky bottom-20 mt-4 flex items-stretch gap-2 rounded-3xl border border-border bg-card p-1.5 shadow-sm">
+          <div className="sticky bottom-20 mt-4 flex items-stretch gap-2 rounded-3xl border border-border bg-card p-1.5 shadow-xs">
             <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()}
               placeholder={listening ? 'Listening…' : stage === 'start' ? 'Describe your plan…' : 'Type your answer…'}
-              className="min-w-0 flex-1 self-center bg-transparent px-2 text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+              className="min-w-0 flex-1 self-center bg-transparent px-2 text-sm text-foreground outline-hidden placeholder:text-muted-foreground" />
             <div className="flex shrink-0 flex-col items-center gap-1 py-0.5">
               {speechSupported && (
                 <button onClick={toggleMic} aria-label={listening ? 'Stop voice input' : 'Speak'}
@@ -352,7 +353,7 @@ function ConfirmCard({ draft, setDraft, picker, submitting, onCreate, onMoreDeta
   const [friendsChecked, setFriendsChecked] = useState(false);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
       <Row icon={<span className="text-lg">{draft.emoji}</span>} label="Plan" onEdit={() => setEditing(editing === 'title' ? null : 'title')}>
         {editing === 'title'
           ? <Input autoFocus value={draft.title} onChange={e => setDraft(d => ({ ...d, title: e.target.value }))} className="h-8" />

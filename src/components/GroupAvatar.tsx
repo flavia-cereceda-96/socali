@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils';
 
 interface GroupAvatarProps {
-  avatarUrl?: string | null;
-  emoji?: string | null;
-  name?: string | null;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  className?: string;
+  avatarUrl?: string | null | undefined;
+  emoji?: string | null | undefined;
+  name?: string | null | undefined;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | undefined;
+  className?: string | undefined;
 }
 
 const sizeClasses = {

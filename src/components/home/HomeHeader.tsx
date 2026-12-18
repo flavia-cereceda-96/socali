@@ -1,5 +1,5 @@
 import { Bell } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useUnreadActivityCount } from '@/hooks/useActivity';
 
 export function homeGreeting(d = new Date()) {

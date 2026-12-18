@@ -61,3 +61,9 @@
 # Calendar palette
 
 - [x] Replace the dark green on the calendar (selected day, today, event dots, Today pill) with the dark purple/ink scheme.
+
+## Mobile app (App Store)
+
+- [x] Upgrade the web app to TanStack Start (required before a phone app can be added)
+- [ ] Add the native phone app to this project — starts on the user's next message
+- [ ] Connect the Apple Developer account and upload a first build to TestFlight — needs the user's App Store Connect API key in Publish

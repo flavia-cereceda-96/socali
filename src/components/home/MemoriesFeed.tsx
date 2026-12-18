@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router-compat';
 import { Camera, Check, ChevronLeft, ChevronRight, Download, Loader2, X } from 'lucide-react';
 import JSZip from 'jszip';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,19 +22,22 @@ function Collage({ photos, variant, title, onFail }: { photos: Photo[]; variant:
       className={cn('absolute rounded-2xl object-cover shadow-sticker ring-4 ring-card bg-muted', cls)} />
   );
   const [a, b, c] = photos;
-  if (photos.length === 1) return <div className="relative aspect-[4/3]">{img(a, 'inset-0 h-full w-full ring-0')}</div>;
-  if (photos.length === 2) return (
+  if (!a) return null;
+  if (photos.length === 1 || !b) return <div className="relative aspect-[4/3]">{img(a, 'inset-0 h-full w-full ring-0')}</div>;
+  if (photos.length === 2 || !c) return (
     <div className="relative aspect-[4/3]">
       {img(a, variant % 2 ? 'right-0 top-0 h-[85%] w-[68%]' : 'left-0 top-0 h-[85%] w-[68%]', variant % 2 ? 2 : -2)}
       {img(b, variant % 2 ? 'bottom-0 left-2 h-[55%] w-[42%]' : 'bottom-0 right-2 h-[55%] w-[42%]', variant % 2 ? -5 : 5)}
     </div>
   );
-  const layouts = [
+  const allLayouts = [
     ['left-0 top-0 h-full w-[64%]', 'right-0 top-0 h-[48%] w-[38%]', 'right-1 bottom-0 h-[48%] w-[38%]'],
     ['right-0 top-0 h-[78%] w-[70%]', 'left-0 top-[8%] h-[46%] w-[36%]', 'left-[14%] bottom-0 h-[40%] w-[34%]'],
     ['left-[6%] top-0 h-[72%] w-[60%]', 'right-0 top-[18%] h-[50%] w-[40%]', 'left-0 bottom-0 h-[34%] w-[42%]'],
-  ][variant % 3];
-  const rots = [[-2, 4, -3], [2, -5, 6], [-1, 5, -6]][variant % 3];
+  ] as const;
+  const allRots = [[-2, 4, -3], [2, -5, 6], [-1, 5, -6]] as const;
+  const layouts = allLayouts[variant % 3] ?? allLayouts[0];
+  const rots = allRots[variant % 3] ?? allRots[0];
   return (
     <div className="relative aspect-[4/3]">
       {img(a, layouts[0], rots[0])}{img(b, layouts[1], rots[1])}{img(c, layouts[2], rots[2])}
@@ -64,9 +67,10 @@ export function MemoriesFeed({ events, userId, friendRank }: {
         return res.blob();
       }));
       const slug = viewer.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'memories';
-      if (blobs.length === 1) {
-        const ext = blobs[0].type.split('/')[1] || 'jpg';
-        await deliverFile(blobs[0], `${slug}-photo.${ext}`);
+      const only = blobs[0];
+      if (blobs.length === 1 && only) {
+        const ext = only.type.split('/')[1] || 'jpg';
+        await deliverFile(only, `${slug}-photo.${ext}`);
       } else {
         const zip = new JSZip();
         blobs.forEach((b, i) => {

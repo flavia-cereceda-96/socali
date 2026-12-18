@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { personName } from '@/lib/personName';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
@@ -30,6 +30,7 @@ function useOpenPolls(events: DbEventWithCreator[], userId: string | null) {
           const optEvent = Object.fromEntries(opts.map(o => [o.id, o.event_id]));
           [...new Set(opts.map(o => o.event_id))].forEach(eid => {
             const e = byId[eid];
+            if (!e) return;
             const dl = (e as any).poll_deadline;
             if (dl && new Date(dl + 'T23:59:59') < today) return;
             const voters = new Set((votes || []).filter(v => optEvent[v.date_option_id] === eid).map(v => v.user_id));
@@ -45,6 +46,7 @@ function useOpenPolls(events: DbEventWithCreator[], userId: string | null) {
           const optEvent = Object.fromEntries(opts.map((o: any) => [o.id, o.event_id]));
           [...new Set<string>(opts.map((o: any) => o.event_id))].forEach(eid => {
             const e = byId[eid];
+            if (!e) return;
             const voters = new Set((votes || []).filter((v: any) => optEvent[v.what_option_id] === eid).map((v: any) => v.user_id));
             if (voters.has(userId!)) return;
             rows.push({ eventId: eid, title: e.title, kind: 'what', voted: voters.size, total: total(e) });

@@ -8,14 +8,14 @@ interface BusyPlan {
   id: string;
   friendUserId: string;
   title: string;
-  time?: string | null;
-  end_time?: string | null;
+  time?: string | null | undefined;
+  end_time?: string | null | undefined;
 }
 interface Props {
   date: Date;
   events: DbEvent[];
   busyPlans: BusyPlan[];
-  userId?: string;
+  userId?: string | undefined;
   friendName: (id: string) => string;
   onOpenEvent: (id: string) => void;
   onCreate: () => void;

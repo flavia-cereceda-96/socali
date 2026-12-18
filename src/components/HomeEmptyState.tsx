@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { CalendarHeart } from 'lucide-react';
 
 interface HomeEmptyStateProps {
-  usage?: string | null;
+  usage?: string | null | undefined;
 }
 
 function getCopy(usage?: string | null) {

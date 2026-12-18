@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { personName } from '@/lib/personName';
 import { maybeShowPushPrompt } from '@/lib/pushPrompt';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from '@/lib/router-compat';
 import { useEvents, DbEventWithCreator, useFriends, DbProfile } from '@/hooks/useEvents';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EventComments } from '@/components/EventComments';
@@ -19,7 +19,7 @@ import { mascotSuccessToast } from '@/components/MascotToast';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { LocationPicker, LocationValue } from '@/components/LocationPicker';
-import { LocationMap } from '@/components/LocationMap';
+import { LocationMap } from '@/components/LocationMapLazy';
 import { RsvpSheet, RsvpValue } from '@/components/RsvpSheet';
 import { DatePoll } from '@/components/DatePoll';
 import { WhatPoll } from '@/components/WhatPoll';
@@ -323,7 +323,7 @@ const EventDetailPage = () => {
 
   const formatTime = (t: string) => {
     const [h, m] = t.split(':');
-    const hour = parseInt(h);
+    const hour = parseInt(h ?? '0');
     const ampm = hour >= 12 ? 'PM' : 'AM';
     const h12 = hour % 12 || 12;
     return `${h12}:${m} ${ampm}`;

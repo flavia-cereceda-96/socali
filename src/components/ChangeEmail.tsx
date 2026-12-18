@@ -24,15 +24,15 @@ export function ChangeEmail() {
 
   const submit = async () => {
     const email = next.trim().toLowerCase();
-    if (!EMAIL_RE.test(email)) return toast.error('Enter a valid email address');
-    if (email === current.toLowerCase()) return toast.error('That’s already your email');
+    if (!EMAIL_RE.test(email)) { toast.error('Enter a valid email address'); return; }
+    if (email === current.toLowerCase()) { toast.error('That’s already your email'); return; }
     setSaving(true);
     const { error } = await supabase.auth.updateUser(
       { email },
       { emailRedirectTo: `${authOrigin()}/settings` },
     );
     setSaving(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setPending(email);
     setOpen(false);
     setNext('');

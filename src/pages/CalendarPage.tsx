@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/UserAvatar';
 import { CoachMark } from '@/components/CoachMark';
@@ -68,7 +68,7 @@ const CalendarPage = () => {
   const initialDate = useMemo(() => {
     const q = searchParams.get('date');
     const m = q && /^(\d{4})-(\d{2})-(\d{2})$/.exec(q);
-    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : today;
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : today;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [viewMonth, setViewMonth] = useState<Date>(() => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1));
   const [view, setView] = useState<'fourweeks' | 'month'>('month');
@@ -90,12 +90,12 @@ const CalendarPage = () => {
 
   const goPrevMonth = () => {
     setDirection(-1);
-    if (view === 'fourweeks') { const next = addDays(anchor, -28); setAnchor(next); setSelectedDate(buildFourWeeks(next, wsIdx)[0]); return; }
+    if (view === 'fourweeks') { const next = addDays(anchor, -28); setAnchor(next); setSelectedDate(buildFourWeeks(next, wsIdx)[0] ?? next); return; }
     setViewMonth(m => { const next = new Date(m.getFullYear(), m.getMonth() - 1, 1); setSelectedDate(next); return next; });
   };
   const goNextMonth = () => {
     setDirection(1);
-    if (view === 'fourweeks') { const next = addDays(anchor, 28); setAnchor(next); setSelectedDate(buildFourWeeks(next, wsIdx)[0]); return; }
+    if (view === 'fourweeks') { const next = addDays(anchor, 28); setAnchor(next); setSelectedDate(buildFourWeeks(next, wsIdx)[0] ?? next); return; }
     setViewMonth(m => { const next = new Date(m.getFullYear(), m.getMonth() + 1, 1); setSelectedDate(next); return next; });
   };
   const goToday = () => {
@@ -119,7 +119,7 @@ const CalendarPage = () => {
           .select('id, date, end_date, title, emoji, time, end_time, location')
           .eq('created_by', fId);
 
-        (created || []).forEach(e => allFriendEvents.push({ ...e, friendUserId: fId }));
+        (created || []).forEach(e => { if (e.date) allFriendEvents.push({ ...e, date: e.date, friendUserId: fId }); });
 
         const { data: parts } = await supabase
           .from('event_participants')
@@ -133,8 +133,8 @@ const CalendarPage = () => {
             .in('id', parts.map(p => p.event_id));
 
           (partEvents || []).forEach(e => {
-            if (!allFriendEvents.find(fe => fe.id === e.id && fe.friendUserId === fId)) {
-              allFriendEvents.push({ ...e, friendUserId: fId });
+            if (e.date && !allFriendEvents.find(fe => fe.id === e.id && fe.friendUserId === fId)) {
+              allFriendEvents.push({ ...e, date: e.date, friendUserId: fId });
             }
           });
         }
@@ -198,7 +198,7 @@ const CalendarPage = () => {
   const dayEvents = selectedDate ? getEventsForDate(selectedDate) : [];
   const dayFriendEvents = selectedDate ? getFriendEventsForDate(selectedDate) : [];
 
-  const monthLabel = view === 'month' ? viewMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : `${format(fourWeekDays[0], 'd MMM')} – ${format(fourWeekDays[27], 'd MMM yyyy')}`;
+  const monthLabel = view === 'month' ? viewMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : `${format(fourWeekDays[0] ?? anchor, 'd MMM')} – ${format(fourWeekDays[27] ?? anchor, 'd MMM yyyy')}`;
 
   return (
     <div className="min-h-screen pb-[calc(7rem+env(safe-area-inset-bottom))]">
@@ -221,7 +221,7 @@ const CalendarPage = () => {
             onFocus={handleInputFocus}
             onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
             placeholder="Type @ to check a friend's availability..."
-            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/30"
           />
           <AnimatePresence>
             {showDropdown && filteredFriends.length > 0 && (

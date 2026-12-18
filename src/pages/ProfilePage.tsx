@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { personName } from '@/lib/personName';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useProfile, useEvents, useFriends } from '@/hooks/useEvents';
 import { useGroups } from '@/hooks/useGroups';
 import { GroupAvatar } from '@/components/GroupAvatar';
@@ -278,7 +278,7 @@ const ProfilePage = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setAvatarPreviewOpen(false)}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-6"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-6"
             >
               <button
                 onClick={() => setAvatarPreviewOpen(false)}
@@ -303,7 +303,7 @@ const ProfilePage = () => {
                   />
                 ) : (
                   <div className="flex h-72 w-72 items-center justify-center rounded-full bg-secondary text-7xl font-semibold text-muted-foreground shadow-2xl">
-                    {username ? username[0].toUpperCase() : '?'}
+                    {username ? username.charAt(0).toUpperCase() : '?'}
                   </div>
                 )}
               </motion.div>

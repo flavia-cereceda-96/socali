@@ -8,7 +8,7 @@ export interface GroupMessage {
   user_id: string;
   content: string;
   created_at: string;
-  author?: { username: string; avatar_url: string | null };
+  author?: { username: string; avatar_url: string | null } | undefined;
 }
 
 export function useGroupMessages(groupId: string | undefined) {

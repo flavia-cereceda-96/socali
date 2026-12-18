@@ -1,4 +1,4 @@
-import { useLocation, Link } from 'react-router-dom';
+import { useLocation, Link } from '@/lib/router-compat';
 import { LegalLinks, SUPPORT_EMAIL } from '@/components/LegalLinks';
 
 const LegalPage = () => {

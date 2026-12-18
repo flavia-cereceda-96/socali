@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Camera, X } from 'lucide-react';
 import { useFriends, DbProfile } from '@/hooks/useEvents';
@@ -21,7 +21,7 @@ const CreateGroupPage = () => {
   const createGroup = useCreateGroup();
 
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState(GROUP_EMOJIS[0]);
+  const [emoji, setEmoji] = useState<string>(GROUP_EMOJIS[0] ?? '👥');
   const [members, setMembers] = useState<DbProfile[]>([]);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);

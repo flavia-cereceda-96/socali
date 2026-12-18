@@ -22,7 +22,7 @@ export const UsageTile = ({ emoji, label, description, selected, onClick }: Usag
       className={cn(
         'relative flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition-colors',
         selected
-          ? 'border-primary bg-primary/10 shadow-sm'
+          ? 'border-primary bg-primary/10 shadow-xs'
           : 'border-border bg-card hover:bg-secondary/60'
       )}
     >

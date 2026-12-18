@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-const token = process.env.LOVABLE_BROWSER_SUPABASE_ACCESS_TOKEN;
-const session = process.env.LOVABLE_BROWSER_SUPABASE_SESSION_JSON;
-const origin = process.env.VITE_SUPABASE_URL;
-const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const token = process.env['LOVABLE_BROWSER_SUPABASE_ACCESS_TOKEN'];
+const session = process.env['LOVABLE_BROWSER_SUPABASE_SESSION_JSON'];
+const origin = process.env['VITE_SUPABASE_URL'];
+const key = process.env['VITE_SUPABASE_PUBLISHABLE_KEY'];
 describe.skipIf(!token || !session || !origin || !key)('live push protections', () => {
   const headers = { Authorization: `Bearer ${token}`, apikey: key ?? '', 'Content-Type': 'application/json' };
   it('does not expose dispatch capabilities to signed-in clients', async () => {

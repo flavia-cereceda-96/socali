@@ -28,5 +28,5 @@ export const weekStartIndex = (ws: WeekStart) => (ws === 'sunday' ? 0 : 1);
 /** Day labels in display order, starting from the chosen week start. */
 export const weekDayLabels = (ws: WeekStart): string[] => {
   const all = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  return ws === 'sunday' ? all : [...all.slice(1), all[0]];
+  return ws === 'sunday' ? all : [...all.slice(1), ...all.slice(0, 1)];
 };

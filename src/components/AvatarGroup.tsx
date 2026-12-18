@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { cn } from '@/lib/utils';
 import { UserAvatar } from './UserAvatar';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
@@ -9,13 +9,13 @@ export type { Attendee } from '@/lib/avatarRules';
 
 interface AvatarGroupProps {
   people: Attendee[];
-  size?: 'lg' | 'sm';
-  viewerIsOrganiser?: boolean;
-  friendRank?: Record<string, number>;
-  showSummary?: boolean;
-  title?: string;
-  className?: string;
-  summaryClassName?: string;
+  size?: 'lg' | 'sm' | undefined;
+  viewerIsOrganiser?: boolean | undefined;
+  friendRank?: Record<string, number> | undefined;
+  showSummary?: boolean | undefined;
+  title?: string | undefined;
+  className?: string | undefined;
+  summaryClassName?: string | undefined;
 }
 
 const MAX = 3;

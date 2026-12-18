@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router-compat';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PluginListenerHandle } from '@capacitor/core';
 import { nativePushAvailable, syncPushToken, removeNativePush } from '@/lib/nativePush';
 import { safePushPath } from '../../supabase/functions/_shared/notificationContent';
 
-export function NativePushBridge({ userId }: { userId?: string }) {
+export function NativePushBridge({ userId }: { userId?: string | undefined }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const currentUser = useRef(userId);
-  const pending = useRef<{ path: string; recipientId: string }>();
+  const pending = useRef<{ path: string; recipientId: string } | undefined>(undefined);
   const previousUser = useRef(userId);
   currentUser.current = userId;
   useEffect(() => {
@@ -28,8 +28,9 @@ export function NativePushBridge({ userId }: { userId?: string }) {
       const { FirebaseMessaging } = await import('@capacitor-firebase/messaging');
       await add(FirebaseMessaging.addListener('notificationActionPerformed', ({ notification }) => {
         const data = notification.data as Record<string, unknown> | undefined;
-        if (typeof data?.recipientId !== 'string') return;
-        const target = { path: safePushPath(data.path), recipientId: data.recipientId };
+        const recipientId = data?.['recipientId'];
+        if (typeof recipientId !== 'string') return;
+        const target = { path: safePushPath(data?.['path']), recipientId };
         if (currentUser.current === target.recipientId) { navigate(target.path); refresh(); }
         else if (!currentUser.current) pending.current = target;
       }));

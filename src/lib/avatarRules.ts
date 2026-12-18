@@ -3,7 +3,7 @@ export type AttendeeStatus = 'confirmed' | 'maybe' | 'pending' | 'declined' | st
 export interface Attendee {
   id: string;
   name: string;
-  avatarUrl?: string | null;
+  avatarUrl?: string | null | undefined;
   status: AttendeeStatus;
 }
 
@@ -13,13 +13,13 @@ export const AVATAR_FALLBACK_COLORS = ['--lilac', '--secondary', '--peach', '--a
 export function avatarColorVar(id: string): (typeof AVATAR_FALLBACK_COLORS)[number] {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  return AVATAR_FALLBACK_COLORS[Math.abs(h) % AVATAR_FALLBACK_COLORS.length];
+  return AVATAR_FALLBACK_COLORS[Math.abs(h) % AVATAR_FALLBACK_COLORS.length] ?? '--accent';
 }
 
 /** Faces to show: no declined; invited only for organiser; confirmed → top friends → others. */
 export function orderAttendees(
   people: Attendee[],
-  opts: { viewerIsOrganiser: boolean; friendRank?: Record<string, number> },
+  opts: { viewerIsOrganiser: boolean; friendRank?: Record<string, number> | undefined },
 ): Attendee[] {
   const rank = opts.friendRank ?? {};
   const statusOrder = (s: string) => (s === 'confirmed' ? 0 : s === 'maybe' ? 1 : 2);
