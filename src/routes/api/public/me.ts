@@ -14,6 +14,7 @@ const Me = z.object({
   inviteTo: z.string().nullable(),
   weekStartsOnSunday: z.boolean(),
   emailNotifications: z.boolean(),
+  pushNotifications: z.boolean(),
   friendCount: z.number().int(),
   pendingFriendRequests: z.number().int(),
   unreadActivity: z.number().int(),
@@ -24,7 +25,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
   const [profileRead, friendRead, pendingRead, unreadRead] = await Promise.all([
     supabase
       .from("profiles")
-      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, week_starts_on")
+      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -56,6 +57,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
     inviteTo: profile.invite_to,
     weekStartsOnSunday: profile.week_starts_on === "sunday",
     emailNotifications: profile.email_notifications ?? false,
+    pushNotifications: profile.push_notifications === true,
     friendCount: friendCount ?? 0,
     pendingFriendRequests: pending ?? 0,
     unreadActivity: unread ?? 0,
@@ -88,6 +90,7 @@ export const Route = createFileRoute("/api/public/me")({
           inviteTo: z.string().trim().max(200).nullable().optional(),
           weekStartsOnSunday: z.boolean().optional(),
           emailNotifications: z.boolean().optional(),
+          pushNotifications: z.boolean().optional(),
         }),
         output: Me,
         handler: async ({ input, supabase, userId }) => {
@@ -100,6 +103,7 @@ export const Route = createFileRoute("/api/public/me")({
               ? { week_starts_on: input.weekStartsOnSunday ? "sunday" : "monday" }
               : {}),
             ...(input.emailNotifications !== undefined ? { email_notifications: input.emailNotifications } : {}),
+            ...(input.pushNotifications !== undefined ? { push_notifications: input.pushNotifications } : {}),
           };
           if (Object.keys(changes).length > 0) {
             const { error } = await supabase.from("profiles").update(changes).eq("user_id", userId);

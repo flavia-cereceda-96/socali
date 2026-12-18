@@ -990,6 +990,9 @@
           "emailNotifications": {
             "type": "boolean"
           },
+          "pushNotifications": {
+            "type": "boolean"
+          },
           "friendCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -1014,6 +1017,7 @@
           "inviteTo",
           "weekStartsOnSunday",
           "emailNotifications",
+          "pushNotifications",
           "friendCount",
           "pendingFriendRequests",
           "unreadActivity"
@@ -2832,6 +2836,49 @@
       }
     },
     {
+      "name": "registerPushDevice",
+      "method": "POST",
+      "path": "/api/public/push-devices",
+      "file": "src/routes/api/public/push-devices.ts",
+      "summary": "Lets this phone receive the caller's notifications. Answers false while they have push turned off.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 4096
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "registered"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "removeFriend",
       "method": "DELETE",
       "path": "/api/public/people/$id",
@@ -2907,6 +2954,42 @@
         },
         "required": [
           "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "removePushDevice",
+      "method": "DELETE",
+      "path": "/api/public/push-devices",
+      "file": "src/routes/api/public/push-devices.ts",
+      "summary": "Stops this phone receiving the caller's notifications, as on sign-out.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "removed"
         ],
         "additionalProperties": false
       }
@@ -3406,6 +3489,9 @@
           },
           "emailNotifications": {
             "type": "boolean"
+          },
+          "pushNotifications": {
+            "type": "boolean"
           }
         }
       },
@@ -3485,6 +3571,9 @@
           "emailNotifications": {
             "type": "boolean"
           },
+          "pushNotifications": {
+            "type": "boolean"
+          },
           "friendCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -3509,6 +3598,7 @@
           "inviteTo",
           "weekStartsOnSunday",
           "emailNotifications",
+          "pushNotifications",
           "friendCount",
           "pendingFriendRequests",
           "unreadActivity"
@@ -3743,6 +3833,7 @@
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
+    "src/lib/server-supabase.ts": "sha256:fff836bcf02c7af27b3b1190ff7fdb909a6b49153dc2a56dc5a7b5e846c4847a",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/activity.ts": "sha256:d0b6feefda7b8a604251d4399e2580581617f51a547c88ccdcf6caea906515c6",
     "src/routes/api/public/blocks.$id.ts": "sha256:8a6e751373759571ef8dfd0ad5129860a8d25a7ac1e32f4a2b4b0ff1a3bd79ca",
@@ -3759,7 +3850,7 @@
     "src/routes/api/public/idea-options.$id.vote.ts": "sha256:b3b687de3414fe4fc1a9499a93b1db68d724afb8e955c23e2cc80d1012df9dd0",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
     "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
-    "src/routes/api/public/me.ts": "sha256:f9dfe6784f6ba580041ae43e22a2865f234055a8fa3426b1ac948ab18d58ea83",
+    "src/routes/api/public/me.ts": "sha256:7b76d6462d5951013136f5af7dbf7d83a8cb15b571de65d72d38fe251de76c7b",
     "src/routes/api/public/memories.ts": "sha256:0326497cb8d5932589f04d95cda4e30e2afedafb22810fb068c6daabebb033b3",
     "src/routes/api/public/people.$id.ts": "sha256:eee92b851b241d996546aded2a3ad1027e1c37cdd1ebcedeccd6beb01b7e905d",
     "src/routes/api/public/people.ts": "sha256:e00bfa0eb35744745e9a7610f5851f93ca9c493567d46952b422ce5a0d578f1d",
@@ -3771,6 +3862,7 @@
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:e2d4a20eebe6de1e8e9cfad5e87fd13db1b23776d84c44e0e26c82dba9bc4f4d",
     "src/routes/api/public/plans.$id.ts": "sha256:76322ca4ab44091fb9eb470e1733a7666913cc30f8b5437907a211d3a5f88be9",
     "src/routes/api/public/plans.ts": "sha256:e20f1cecfa4ad5a468f2d347a724c183ea679d2519e8157fd144445507576aca",
+    "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }

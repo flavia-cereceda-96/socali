@@ -158,6 +158,7 @@ const ME: GetMeOutput = {
   inviteTo: null,
   weekStartsOnSunday: false,
   emailNotifications: true,
+  pushNotifications: false,
   friendCount: FRIENDS.length,
   pendingFriendRequests: 0,
   unreadActivity: 2,

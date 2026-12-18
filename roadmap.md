@@ -85,3 +85,13 @@
 - [x] TestFlight feedback 22:18, slow loading: plan details, your profile, a friend's profile, groups and notifications read their data side by side instead of one read after another; Home shows plans without waiting for Memories
 - [ ] Faster loading: not yet tried signed in (no test account); reaches installed builds once the web app is published
 - [ ] Upload the fixed version to TestFlight from Publish → App Store → Upload to TestFlight — waits on the user
+
+# LinkedIn video
+
+- [x] First cut: 28 s, 4:5, voiceover, music and captions.
+- [ ] Second cut that opens on the Home screen before creating a plan (rendering).
+
+# Phone push notifications
+
+- [x] iPhone asks for permission, registers the device, opens the right screen on tap, with a switch in Settings (not yet tried on a real iPhone).
+- [ ] Server sends to iPhones through Apple directly: waits on an Apple push key from the owner.

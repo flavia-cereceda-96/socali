@@ -6,6 +6,7 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { Faces } from "@/components/Avatar";
 import { PlanRow, type Plan } from "@/components/PlanRow";
+import { NotificationPrimer } from "@/components/os/NotificationPrimer";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "
 import { dayKey, dayLabel, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { turnOnPush } from "@/lib/push";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
 import { sampleHome, useSampleData } from "@/lib/sample-data";
@@ -265,6 +267,16 @@ export default function HomeScreen() {
         }
       />
       <TabActionFab action={tabAction} />
+      {/* Asked once, and only once there is someone or something to be notified about. */}
+      <NotificationPrimer
+        when={!sample && !!data && (plans.length > 0 || data.me.friendCount > 0)}
+        symbol="bell.badge"
+        title="Know when friends make plans"
+        body="Cali can tell you when a friend invites you, replies to your plan or leaves a comment. You can turn this off in Settings."
+        onAnswer={(allowed) => {
+          if (allowed) void turnOnPush().catch(() => {});
+        }}
+      />
     </View>
   );
 }

@@ -35,6 +35,7 @@ import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicMemoriesRouteImport } from './routes/api/public/memories'
 import { Route as ApiPublicPeopleRouteImport } from './routes/api/public/people'
 import { Route as ApiPublicPlansRouteImport } from './routes/api/public/plans'
+import { Route as ApiPublicPushDevicesRouteImport } from './routes/api/public/push-devices'
 import { Route as ApiPublicReportsRouteImport } from './routes/api/public/reports'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as InviteEventTokenRouteImport } from './routes/invite/event/$token'
@@ -188,6 +189,11 @@ const ApiPublicPeopleRoute = ApiPublicPeopleRouteImport.update({
 const ApiPublicPlansRoute = ApiPublicPlansRouteImport.update({
   id: '/api/public/plans',
   path: '/api/public/plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPushDevicesRoute = ApiPublicPushDevicesRouteImport.update({
+  id: '/api/public/push-devices',
+  path: '/api/public/push-devices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicReportsRoute = ApiPublicReportsRouteImport.update({
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
+  '/api/public/push-devices': typeof ApiPublicPushDevicesRoute
   '/api/public/reports': typeof ApiPublicReportsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/invite/event/$token': typeof InviteEventTokenRoute
@@ -397,6 +404,7 @@ export interface FileRoutesByTo {
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
+  '/api/public/push-devices': typeof ApiPublicPushDevicesRoute
   '/api/public/reports': typeof ApiPublicReportsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/invite/event/$token': typeof InviteEventTokenRoute
@@ -450,6 +458,7 @@ export interface FileRoutesById {
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
+  '/api/public/push-devices': typeof ApiPublicPushDevicesRoute
   '/api/public/reports': typeof ApiPublicReportsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/invite/event/$token': typeof InviteEventTokenRoute
@@ -504,6 +513,7 @@ export interface FileRouteTypes {
     | '/api/public/memories'
     | '/api/public/people'
     | '/api/public/plans'
+    | '/api/public/push-devices'
     | '/api/public/reports'
     | '/api/public/version'
     | '/invite/event/$token'
@@ -556,6 +566,7 @@ export interface FileRouteTypes {
     | '/api/public/memories'
     | '/api/public/people'
     | '/api/public/plans'
+    | '/api/public/push-devices'
     | '/api/public/reports'
     | '/api/public/version'
     | '/invite/event/$token'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/api/public/memories'
     | '/api/public/people'
     | '/api/public/plans'
+    | '/api/public/push-devices'
     | '/api/public/reports'
     | '/api/public/version'
     | '/invite/event/$token'
@@ -661,6 +673,7 @@ export interface RootRouteChildren {
   ApiPublicMemoriesRoute: typeof ApiPublicMemoriesRoute
   ApiPublicPeopleRoute: typeof ApiPublicPeopleRouteWithChildren
   ApiPublicPlansRoute: typeof ApiPublicPlansRouteWithChildren
+  ApiPublicPushDevicesRoute: typeof ApiPublicPushDevicesRoute
   ApiPublicReportsRoute: typeof ApiPublicReportsRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   InviteEventTokenRoute: typeof InviteEventTokenRoute
@@ -855,6 +868,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/plans'
       fullPath: '/api/public/plans'
       preLoaderRoute: typeof ApiPublicPlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/push-devices': {
+      id: '/api/public/push-devices'
+      path: '/api/public/push-devices'
+      fullPath: '/api/public/push-devices'
+      preLoaderRoute: typeof ApiPublicPushDevicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/reports': {
@@ -1160,6 +1180,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMemoriesRoute: ApiPublicMemoriesRoute,
   ApiPublicPeopleRoute: ApiPublicPeopleRouteWithChildren,
   ApiPublicPlansRoute: ApiPublicPlansRouteWithChildren,
+  ApiPublicPushDevicesRoute: ApiPublicPushDevicesRoute,
   ApiPublicReportsRoute: ApiPublicReportsRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   InviteEventTokenRoute: InviteEventTokenRoute,

@@ -271,6 +271,7 @@ export interface GetMeOutput {
   inviteTo: string | null;
   weekStartsOnSunday: boolean;
   emailNotifications: boolean;
+  pushNotifications: boolean;
   friendCount: number;
   pendingFriendRequests: number;
   unreadActivity: number;
@@ -638,6 +639,18 @@ export function markActivityRead(): Promise<MarkActivityReadOutput> {
   return api.post<MarkActivityReadOutput>(`/api/public/activity`).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as MarkActivityReadOutput);
 }
 
+export interface RegisterPushDeviceInput {
+  token: string;
+  platform: "ios" | "android";
+}
+export interface RegisterPushDeviceOutput {
+  registered: boolean;
+}
+/** Lets this phone receive the caller's notifications. Answers false while they have push turned off. */
+export function registerPushDevice(input: RegisterPushDeviceInput): Promise<RegisterPushDeviceOutput> {
+  return api.post<RegisterPushDeviceOutput>(`/api/public/push-devices`, input);
+}
+
 export interface RemoveFriendInput {
   id: string;
 }
@@ -661,6 +674,17 @@ export interface RemoveFromGroupOutput {
 export function removeFromGroup(input: RemoveFromGroupInput): Promise<RemoveFromGroupOutput> {
   const { id, ...rest } = input;
   return api.delete<RemoveFromGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}/members` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface RemovePushDeviceInput {
+  token: string;
+}
+export interface RemovePushDeviceOutput {
+  removed: true | "__unknown__";
+}
+/** Stops this phone receiving the caller's notifications, as on sign-out. */
+export function removePushDevice(input: RemovePushDeviceInput): Promise<RemovePushDeviceOutput> {
+  return api.delete<RemovePushDeviceOutput>(`/api/public/push-devices` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"removed":{"enum":[true]}}}) as RemovePushDeviceOutput);
 }
 
 export interface ReportContentInput {
@@ -791,6 +815,7 @@ export interface UpdateMeInput {
   inviteTo?: string | null;
   weekStartsOnSunday?: boolean;
   emailNotifications?: boolean;
+  pushNotifications?: boolean;
 }
 export interface UpdateMeOutput {
   me: {
@@ -805,6 +830,7 @@ export interface UpdateMeOutput {
   inviteTo: string | null;
   weekStartsOnSunday: boolean;
   emailNotifications: boolean;
+  pushNotifications: boolean;
   friendCount: number;
   pendingFriendRequests: number;
   unreadActivity: number;

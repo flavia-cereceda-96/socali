@@ -12,6 +12,8 @@ import { useToast } from "@/components/ui/Toast";
 import { getMe, updateMe, type UpdateMeInput } from "@/lib/api.gen";
 import { setDarkMode, useDarkMode } from "@/lib/appearance";
 import { readable } from "@/lib/layout";
+import { useNotificationPermission } from "@/lib/os/notifications";
+import { forgetThisDevice, pushSupported, registerThisDevice } from "@/lib/push";
 import { signOut } from "@/lib/supabase-auth";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
@@ -23,6 +25,7 @@ export default function SettingsScreen() {
   const toast = useToast();
   const dark = useDarkMode();
   const [leaving, setLeaving] = useState(false);
+  const permission = useNotificationPermission();
   const { data, setData, failed, reload } = useLoad("settings", getMe);
 
   // The switch moves at once; it goes back if the change is not saved.
@@ -37,6 +40,32 @@ export default function SettingsScreen() {
       toast.show({ message: "That setting wasn't saved. Try again." });
     }
   };
+
+  const changePush = async (on: boolean) => {
+    if (!on) {
+      await change({ pushNotifications: false });
+      void forgetThisDevice();
+      return;
+    }
+    if (!pushSupported) {
+      toast.show({ message: "Push notifications work in the Cali app on your phone." });
+      return;
+    }
+    // The system asks only once; after a no, only the phone's own Settings can turn them back on.
+    const allowed = permission.allowed || (permission.state !== "denied" && (await permission.ask()));
+    if (!allowed) {
+      toast.show({
+        message: "Notifications are off for Cali on this phone.",
+        action: { label: "Open Settings", onPress: () => void permission.openSettings() },
+      });
+      return;
+    }
+    await change({ pushNotifications: true });
+    const added = await registerThisDevice().catch(() => false);
+    if (!added) toast.show({ message: "This phone couldn't be set up for notifications. Try again later." });
+  };
+  // On only when both halves are: the account's choice and this phone's permission.
+  const pushOn = (data?.pushNotifications ?? false) && permission.allowed;
 
   return (
     <ScrollView
@@ -53,6 +82,13 @@ export default function SettingsScreen() {
       <Row label="Edit profile" detail={data?.email} onPress={() => router.push("/edit-profile")} />
 
       <SectionTitle>Notifications</SectionTitle>
+      <Toggle
+        label="Push notifications"
+        detail="Invitations, replies and comments, on this phone"
+        value={pushOn}
+        disabled={!data}
+        onChange={(value) => void changePush(value)}
+      />
       <Toggle
         label="Email me about my plans"
         detail="Invitations, replies and comments"
@@ -86,6 +122,7 @@ export default function SettingsScreen() {
           disabled={leaving}
           onPress={async () => {
             setLeaving(true);
+            await forgetThisDevice();
             await signOut();
             router.replace("/");
           }}
