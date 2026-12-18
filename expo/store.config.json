@@ -1,0 +1,36 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Cali: Plans With Friends",
+        "subtitle": "Shared social calendar & polls",
+        "description": "Cali turns \"we should hang out sometime\" into real plans.\n\nStart a plan in seconds: say what you want to do, add a place and a few notes, then invite the friends you want along. Not sure about the day? Put up a date poll and let everyone vote. Not sure what to do? Let the group weigh in on that too.\n\nSee who's in at a glance. Each plan shows who is going, how many spots are left, and what still needs your reply, so nothing slips by.\n\nYour calendar keeps every plan in one place, day by day. Once the plan is over, it becomes a memory, with photos from the day and comments from everyone who came.\n\nWhat you can do:\n\nMake plans and invite friends\nVote on which day works\nSuggest and choose what to do\nCheck who is going\nChat in comments on each plan\nShare photos from the day\nLook back on past plans\nCreate groups of friends\nGet notifications when a plan needs you\n\nYou're in control, too. Block or report anyone who makes things uncomfortable, and delete your account whenever you like.\n\nDownload Cali and give your friends something to look forward to.",
+        "keywords": [
+          "group",
+          "event",
+          "invite",
+          "schedule",
+          "vote",
+          "hangout",
+          "organizer",
+          "meetup",
+          "party",
+          "rsvp",
+          "memories",
+          "photos"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Cali: Plans With Friends",
+        "shortDescription": "Make plans, vote on dates, and keep a shared social calendar with friends.",
+        "fullDescription": "Cali is a social calendar built for making plans with friends and actually following through on them.\n\nStart a plan in seconds. Write what you want to do, add a place and a few notes, then invite the friends you want to come along. If nobody can agree on a day, add a date poll and let everyone vote. If the group isn't sure what to do, they can weigh in on that as well.\n\nSee who's in at a glance. Every plan shows who is going and how many spots are left, and a dedicated section highlights the invitations that need your reply, so you never leave a friend waiting.\n\nYour calendar brings everything together. Check any day to see what's planned, or enjoy a free evening when nothing is on. The home screen keeps your upcoming plans and invitations close, so organizing a night out takes very little effort.\n\nAfter the event, the fun carries on. Add photos from the day, leave comments, and look back on past plans in your profile. Those get-togethers become memories you can revisit whenever you like.\n\nKey features:\n\n- Create plans with a place, notes, and a guest list\n- Date polls so the group can pick a day that works\n- Spot counts and attendance, so you know who is going\n- A shared calendar showing your plans by day\n- Groups of friends for quick invitations\n- Comments and photos on every plan\n- Past plans and memories saved to your profile\n- Notifications for invitations and replies\n\nCali also gives you control over your experience. You can block people, report problems, and delete your account from within the app.\n\nWhether it's brunch, a gig, a sunset hike, or a casual hangout, Cali helps you gather your friends and put it on the calendar. Download it and plan your next get-together today."
+      }
+    }
+  }
+}
