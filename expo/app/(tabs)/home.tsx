@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, RefreshControl, View } from "react-native";
+import { SymbolView } from "expo-symbols";
+import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { Faces } from "@/components/Avatar";
 import { PlanRow, type Plan } from "@/components/PlanRow";
@@ -10,22 +11,24 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getMe, listPlans, respondToPlan } from "@/lib/api.gen";
-import { setPendingFriendRequests } from "@/lib/badges";
+import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
 import { dayKey, dayLabel, timeLabel } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
-import { depth } from "@/lib/theme";
+import { symbolProps } from "@/lib/symbols";
+import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 
 /** The next plan the person is going to, as the purple sticker that leads the screen. */
 function NextPlan({ plan }: { plan: Plan }) {
   return (
-    <View
-      className="rounded-hero bg-grape p-margin"
+    <Pressable
+      className="rounded-hero bg-grape p-margin active:opacity-90"
       style={[depth.sticker, { transform: [{ rotate: "-1.5deg" }] }]}
-      accessible
+      onPress={() => router.push(`/plan/${plan.id}`)}
+      accessibilityRole="button"
       accessibilityLabel={`Next plan: ${plan.title}, ${plan.date ? dayLabel(plan.date) : "date to be decided"}`}
     >
       <View className="self-start rounded-full bg-mint-strong px-item py-inline">
@@ -43,17 +46,20 @@ function NextPlan({ plan }: { plan: Plan }) {
           <Text className="flex-1 font-strong text-[13px] text-white">{plan.goingCount} going</Text>
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 
 export default function HomeScreen() {
   const padding = useTabScreenPadding();
   const toast = useToast();
+  const colors = useThemeColors();
+  const unread = useUnreadActivity();
   const [refreshing, setRefreshing] = useState(false);
   const { data, setData, failed, loading, reload } = useLoad("home", async () => {
     const [me, plans] = await Promise.all([getMe(), listPlans({ from: dayKey(new Date()) })]);
     setPendingFriendRequests(me.pendingFriendRequests);
+    setUnreadActivity(me.unreadActivity);
     return { me, plans: plans.plans };
   });
 
@@ -89,9 +95,20 @@ export default function HomeScreen() {
 
   const header = (
     <View>
-      <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
-        {firstName ? `Hi, ${firstName}` : "Hi"}
-      </Text>
+      <View className="flex-row items-center gap-item">
+        <Text accessibilityRole="header" className="flex-1 font-display text-[28px] leading-[34px]" numberOfLines={1}>
+          {firstName ? `Hi, ${firstName}` : "Hi"}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : "Notifications"}
+          onPress={() => router.push("/activity")}
+          className="h-[44px] w-[44px] items-center justify-center rounded-full bg-secondary active:bg-muted"
+        >
+          <SymbolView {...symbolProps(unread > 0 ? "bell.badge" : "bell")} size={22} tintColor={colors.foreground} />
+          {unread > 0 ? <View className="absolute right-[9px] top-[9px] h-[10px] w-[10px] rounded-full bg-destructive" /> : null}
+        </Pressable>
+      </View>
       {loading && !data ? (
         <View className="mt-group">
           <View className="h-[168px] rounded-hero bg-muted" />

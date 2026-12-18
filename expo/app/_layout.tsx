@@ -134,6 +134,32 @@ export default function RootLayout() {
                         name="login"
                         options={{ ...plainHeader, title: "" }}
                       />
+                      <Stack.Screen name="signup" options={{ ...plainHeader, title: "" }} />
+                      <Stack.Screen name="forgot-password" options={{ ...plainHeader, title: "" }} />
+                      <Stack.Screen name="plan/[id]" options={{ ...plainHeader, title: "" }} />
+                      <Stack.Screen name="person/[id]" options={{ ...plainHeader, title: "" }} />
+                      <Stack.Screen name="group/[id]" options={{ ...plainHeader, title: "" }} />
+                      <Stack.Screen name="activity" options={{ ...plainHeader, title: "Notifications" }} />
+                      <Stack.Screen name="settings" options={{ ...plainHeader, title: "Settings" }} />
+                      <Stack.Screen name="blocked" options={{ ...plainHeader, title: "Blocked people" }} />
+                      <Stack.Screen name="legal" options={{ ...plainHeader, title: "Privacy and terms" }} />
+                      <Stack.Screen name="delete-account" options={{ ...plainHeader, title: "" }} />
+                      <Stack.Screen
+                        name="edit-profile"
+                        options={{ ...plainHeader, title: "Edit profile", presentation: "modal" }}
+                      />
+                      <Stack.Screen
+                        name="group/new"
+                        options={{ ...plainHeader, title: "New group", presentation: "modal" }}
+                      />
+                      <Stack.Screen
+                        name="report"
+                        options={{ ...plainHeader, title: "Report", presentation: "modal" }}
+                      />
+                      <Stack.Screen
+                        name="photo"
+                        options={{ ...plainHeader, title: "Photo", presentation: "modal" }}
+                      />
                       <Stack.Screen
                         name="create"
                         options={{

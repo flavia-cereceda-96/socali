@@ -199,8 +199,11 @@ export default function WelcomeScreen() {
         className="px-margin pt-item"
         style={[readable, { paddingBottom: insets.bottom + space.inset }]}
       >
-        <Button disabled={loading} onPress={() => router.push("/login")}>
-          Log in
+        <Button disabled={loading} onPress={() => router.push("/signup")}>
+          Create account
+        </Button>
+        <Button className="mt-stack" variant="tinted" disabled={loading} onPress={() => router.push("/login")}>
+          I already have an account
         </Button>
       </View>
     </View>

@@ -35,6 +35,96 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AddPlanCommentInput {
+  id: string;
+  text: string;
+}
+export interface AddPlanCommentOutput {
+  id: string;
+  author: {
+    userId: string;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+  };
+  text: string;
+  createdAt: string;
+  isMine: boolean;
+}
+/** Adds a comment to a plan and tells the other guests. */
+export function addPlanComment(input: AddPlanCommentInput): Promise<AddPlanCommentOutput> {
+  const { id, ...rest } = input;
+  return api.post<AddPlanCommentOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/comments`, rest);
+}
+
+export interface AddPlanPhotoInput {
+  id: string;
+  imageBase64: string;
+}
+export interface AddPlanPhotoOutput {
+  id: string;
+  url: string;
+  by: {
+    userId: string;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+  };
+  isMine: boolean;
+}
+/** Shares a JPEG, sent as base64, on a plan the caller is part of. */
+export function addPlanPhoto(input: AddPlanPhotoInput): Promise<AddPlanPhotoOutput> {
+  const { id, ...rest } = input;
+  return api.post<AddPlanPhotoOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/photos`, rest);
+}
+
+export interface BlockPersonInput {
+  userId: string;
+}
+export interface BlockPersonOutput {
+  ok: true | "__unknown__";
+}
+/** Blocks a person: their profile and everything they post is hidden from the caller. */
+export function blockPerson(input: BlockPersonInput): Promise<BlockPersonOutput> {
+  return api.post<BlockPersonOutput>(`/api/public/blocks`, input).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as BlockPersonOutput);
+}
+
+export interface ConfirmPlanDateInput {
+  id: string;
+  optionId: string;
+}
+export interface ConfirmPlanDateOutput {
+  id: string;
+  date: string;
+}
+/** Settles a plan on one of its proposed dates and tells the guests. */
+export function confirmPlanDate(input: ConfirmPlanDateInput): Promise<ConfirmPlanDateOutput> {
+  const { id, ...rest } = input;
+  return api.post<ConfirmPlanDateOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/confirm-date`, rest);
+}
+
+export interface CreateGroupInput {
+  name: string;
+  emoji?: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  memberIds: string[];
+}
+export interface CreateGroupOutput {
+  id: string;
+  name: string;
+  emoji: string;
+  description: string | null;
+  avatarUrl: string | null;
+  memberCount: number;
+}
+/** Creates a group and invites the chosen friends to it. */
+export function createGroup(input: CreateGroupInput): Promise<CreateGroupOutput> {
+  return api.post<CreateGroupOutput>(`/api/public/groups`, input);
+}
+
 export interface CreatePlanInput {
   title: string;
   emoji?: string;
@@ -71,6 +161,103 @@ export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
   return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}) as CreatePlanOutput);
 }
 
+export interface DeleteGroupInput {
+  id: string;
+}
+export interface DeleteGroupOutput {
+  id: string;
+}
+/** Deletes a group the caller created, for all its members. */
+export function deleteGroup(input: DeleteGroupInput): Promise<DeleteGroupOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface DeleteMyAccountInput {
+  confirmation: "DELETE";
+}
+export interface DeleteMyAccountOutput {
+  deleted: true | "__unknown__";
+}
+/** Permanently deletes the caller's account, plans, groups and photos. */
+export function deleteMyAccount(input: DeleteMyAccountInput): Promise<DeleteMyAccountOutput> {
+  return api.delete<DeleteMyAccountOutput>(`/api/public/me` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"deleted":{"enum":[true]}}}) as DeleteMyAccountOutput);
+}
+
+export interface DeletePlanInput {
+  id: string;
+}
+export interface DeletePlanOutput {
+  id: string;
+}
+/** Deletes a plan the caller organised, for everyone invited. */
+export function deletePlan(input: DeletePlanInput): Promise<DeletePlanOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeletePlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface DeletePlanCommentInput {
+  id: string;
+}
+export interface DeletePlanCommentOutput {
+  id: string;
+}
+/** Deletes one of the caller's own comments. */
+export function deletePlanComment(input: DeletePlanCommentInput): Promise<DeletePlanCommentOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeletePlanCommentOutput>(`/api/public/comments/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface DeletePlanPhotoInput {
+  id: string;
+}
+export interface DeletePlanPhotoOutput {
+  id: string;
+}
+/** Deletes one of the caller's own photos from a plan. */
+export function deletePlanPhoto(input: DeletePlanPhotoInput): Promise<DeletePlanPhotoOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeletePlanPhotoOutput>(`/api/public/photos/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetGroupInput {
+  id: string;
+}
+export interface GetGroupOutput {
+  group: {
+    id: string;
+    name: string;
+    emoji: string;
+    description: string | null;
+    avatarUrl: string | null;
+    memberCount: number;
+  };
+  members: {
+    person: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+    isAdmin: boolean;
+    isCreator: boolean;
+  }[];
+  invited: {
+    userId: string;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+  }[];
+  isCreator: boolean;
+  isAdmin: boolean;
+  isInvited: boolean;
+}
+/** One group with its members and the people still invited. */
+export function getGroup(input: GetGroupInput): Promise<GetGroupOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMeOutput {
   me: {
     userId: string;
@@ -78,14 +265,175 @@ export interface GetMeOutput {
     username: string;
     avatarUrl: string | null;
   };
+  displayName: string | null;
+  email: string;
   bio: string | null;
+  inviteTo: string | null;
   weekStartsOnSunday: boolean;
+  emailNotifications: boolean;
   friendCount: number;
   pendingFriendRequests: number;
+  unreadActivity: number;
 }
 /** The caller's own profile and what is waiting for them. */
 export function getMe(): Promise<GetMeOutput> {
   return api.get<GetMeOutput>(`/api/public/me`);
+}
+
+export interface GetPersonInput {
+  id: string;
+}
+export interface GetPersonOutput {
+  person: {
+    userId: string;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+  };
+  bio: string | null;
+  inviteTo: string | null;
+  relation: "self" | "friends" | "requested" | "incoming" | "none" | "__unknown__";
+  requestId: string | null;
+}
+/** Another person's profile and how the caller is connected to them. */
+export function getPerson(input: GetPersonInput): Promise<GetPersonOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetPersonOutput>(`/api/public/people/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"relation":{"enum":["self","friends","requested","incoming","none"]}}}) as GetPersonOutput);
+}
+
+export interface GetPlanInput {
+  id: string;
+}
+export interface GetPlanOutput {
+  plan: {
+    id: string;
+    title: string;
+    emoji: string;
+    date: string | null;
+    endDate: string | null;
+    time: string | null;
+    endTime: string | null;
+    location: string | null;
+    dateConfirmed: boolean;
+    isMine: boolean;
+    myStatus: "confirmed" | "declined" | "pending" | "__unknown__";
+    going: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    }[];
+    goingCount: number;
+  };
+  notes: string | null;
+  linkUrl: string | null;
+  organiser: {
+    userId: string;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+  };
+  canManage: boolean;
+  guests: {
+    person: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+    status: "confirmed" | "declined" | "pending" | "__unknown__";
+    role: "organiser" | "co-organiser" | "guest" | "__unknown__";
+  }[];
+  dateOptions: {
+    id: string;
+    date: string;
+    startTime: string | null;
+    endTime: string | null;
+    yesCount: number;
+    myVote: ("yes" | "no" | "__unknown__") | null;
+  }[];
+  ideas: {
+    id: string;
+    title: string;
+    link: string | null;
+    yesCount: number;
+    myVote: ("yes" | "no" | "__unknown__") | null;
+    chosen: boolean;
+  }[];
+}
+/** One plan with its guests, date poll and idea poll. */
+export function getPlan(input: GetPlanInput): Promise<GetPlanOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}}}}) as GetPlanOutput);
+}
+
+export interface InvitePeopleToPlanInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  userIds: string[];
+}
+export interface InvitePeopleToPlanOutput {
+  invited: number;
+}
+/** Invites more of the caller's friends to a plan they organise. */
+export function invitePeopleToPlan(input: InvitePeopleToPlanInput): Promise<InvitePeopleToPlanOutput> {
+  const { id, ...rest } = input;
+  return api.post<InvitePeopleToPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/invites`, rest);
+}
+
+export interface InviteToGroupInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  userIds: string[];
+}
+export interface InviteToGroupOutput {
+  invited: number;
+}
+/** Invites more of the caller's friends to a group they administer. */
+export function inviteToGroup(input: InviteToGroupInput): Promise<InviteToGroupOutput> {
+  const { id, ...rest } = input;
+  return api.post<InviteToGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}/members`, rest);
+}
+
+export interface ListActivityOutput {
+  items: {
+    id: string;
+    type: string;
+    isRead: boolean;
+    createdAt: string;
+    actor: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    } | null;
+    planId: string | null;
+    planTitle: string | null;
+    groupId: string | null;
+    groupName: string | null;
+    commentText: string | null;
+  }[];
+}
+/** The caller's latest notifications, newest first. */
+export function listActivity(): Promise<ListActivityOutput> {
+  return api.get<ListActivityOutput>(`/api/public/activity`);
+}
+
+export interface ListBlocksOutput {
+  blocks: {
+    id: string;
+    blockedAt: string;
+  }[];
+}
+/** The people the caller has blocked, newest first. Their profiles stay hidden, so only the date is given. */
+export function listBlocks(): Promise<ListBlocksOutput> {
+  return api.get<ListBlocksOutput>(`/api/public/blocks`);
 }
 
 export interface ListFriendsOutput {
@@ -108,6 +456,74 @@ export interface ListFriendsOutput {
 /** The caller's friends and the friend requests waiting for their answer. */
 export function listFriends(): Promise<ListFriendsOutput> {
   return api.get<ListFriendsOutput>(`/api/public/friends`);
+}
+
+export interface ListGroupsOutput {
+  groups: {
+    id: string;
+    name: string;
+    emoji: string;
+    description: string | null;
+    avatarUrl: string | null;
+    memberCount: number;
+  }[];
+  invitations: {
+    id: string;
+    name: string;
+    emoji: string;
+    description: string | null;
+    avatarUrl: string | null;
+    memberCount: number;
+  }[];
+}
+/** The groups the caller belongs to and the group invitations waiting for their answer. */
+export function listGroups(): Promise<ListGroupsOutput> {
+  return api.get<ListGroupsOutput>(`/api/public/groups`);
+}
+
+export interface ListPlanCommentsInput {
+  id: string;
+}
+export interface ListPlanCommentsOutput {
+  comments: {
+    id: string;
+    author: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+    text: string;
+    createdAt: string;
+    isMine: boolean;
+  }[];
+}
+/** The comments on a plan, oldest first. */
+export function listPlanComments(input: ListPlanCommentsInput): Promise<ListPlanCommentsOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListPlanCommentsOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/comments` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ListPlanPhotosInput {
+  id: string;
+}
+export interface ListPlanPhotosOutput {
+  photos: {
+    id: string;
+    url: string;
+    by: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+    isMine: boolean;
+  }[];
+}
+/** The photos guests shared on a plan, newest first. */
+export function listPlanPhotos(input: ListPlanPhotosInput): Promise<ListPlanPhotosOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListPlanPhotosOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/photos` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface ListPlansInput {
@@ -141,6 +557,54 @@ export function listPlans(input: ListPlansInput = {}): Promise<ListPlansOutput> 
   return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}}}}) as ListPlansOutput);
 }
 
+export interface MarkActivityReadOutput {
+  ok: true | "__unknown__";
+}
+/** Marks the caller's notifications as read; group invitations stay unread until answered. */
+export function markActivityRead(): Promise<MarkActivityReadOutput> {
+  return api.post<MarkActivityReadOutput>(`/api/public/activity`).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as MarkActivityReadOutput);
+}
+
+export interface RemoveFriendInput {
+  id: string;
+}
+export interface RemoveFriendOutput {
+  id: string;
+}
+/** Ends the friendship with a person, or withdraws a request the caller sent them. */
+export function removeFriend(input: RemoveFriendInput): Promise<RemoveFriendOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemoveFriendOutput>(`/api/public/people/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface RemoveFromGroupInput {
+  id: string;
+  userId: string;
+}
+export interface RemoveFromGroupOutput {
+  id: string;
+}
+/** Removes a member from a group; with the caller's own id, leaves the group. */
+export function removeFromGroup(input: RemoveFromGroupInput): Promise<RemoveFromGroupOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemoveFromGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}/members` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ReportContentInput {
+  contentType: "profile" | "event_comment" | "event_photo" | "event" | "group";
+  contentId: string;
+  authorId: string;
+  reason: "harassment" | "inappropriate" | "spam" | "other";
+  details?: string;
+}
+export interface ReportContentOutput {
+  ok: true | "__unknown__";
+}
+/** Reports a person or something they posted to the review team and hides it from the caller. */
+export function reportContent(input: ReportContentInput): Promise<ReportContentOutput> {
+  return api.post<ReportContentOutput>(`/api/public/reports`, input).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as ReportContentOutput);
+}
+
 export interface RespondToFriendRequestInput {
   id: string;
   accept: boolean;
@@ -153,6 +617,20 @@ export interface RespondToFriendRequestOutput {
 export function respondToFriendRequest(input: RespondToFriendRequestInput): Promise<RespondToFriendRequestOutput> {
   const { id, ...rest } = input;
   return api.post<RespondToFriendRequestOutput>(`/api/public/friend-requests/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface RespondToGroupInvitationInput {
+  id: string;
+  accept: boolean;
+}
+export interface RespondToGroupInvitationOutput {
+  id: string;
+  joined: boolean;
+}
+/** Joins a group the caller was invited to, or turns the invitation down. */
+export function respondToGroupInvitation(input: RespondToGroupInvitationInput): Promise<RespondToGroupInvitationOutput> {
+  const { id, ...rest } = input;
+  return api.post<RespondToGroupInvitationOutput>(`/api/public/groups/${encodeURIComponent(String(id))}/invitation`, rest);
 }
 
 export interface RespondToPlanInput {
@@ -194,4 +672,116 @@ export interface SendFriendRequestOutput {
 /** Asks another person to be friends. */
 export function sendFriendRequest(input: SendFriendRequestInput): Promise<SendFriendRequestOutput> {
   return api.post<SendFriendRequestOutput>(`/api/public/friends`, input);
+}
+
+export interface SetMyAvatarInput {
+  imageBase64: string;
+}
+export interface SetMyAvatarOutput {
+  avatarUrl: string;
+}
+/** Replaces the caller's profile photo with a JPEG sent as base64. */
+export function setMyAvatar(input: SetMyAvatarInput): Promise<SetMyAvatarOutput> {
+  return api.post<SetMyAvatarOutput>(`/api/public/me/avatar`, input);
+}
+
+export interface UnblockPersonInput {
+  id: string;
+}
+export interface UnblockPersonOutput {
+  id: string;
+}
+/** Lifts one of the caller's blocks. */
+export function unblockPerson(input: UnblockPersonInput): Promise<UnblockPersonOutput> {
+  const { id, ...rest } = input;
+  return api.delete<UnblockPersonOutput>(`/api/public/blocks/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface UpdateGroupInput {
+  id: string;
+  name?: string;
+  description?: string | null;
+}
+export interface UpdateGroupOutput {
+  id: string;
+}
+/** Renames a group or changes its description. */
+export function updateGroup(input: UpdateGroupInput): Promise<UpdateGroupOutput> {
+  const { id, ...rest } = input;
+  return api.patch<UpdateGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface UpdateMeInput {
+  displayName?: string | null;
+  username?: string;
+  bio?: string | null;
+  inviteTo?: string | null;
+  weekStartsOnSunday?: boolean;
+  emailNotifications?: boolean;
+}
+export interface UpdateMeOutput {
+  me: {
+    userId: string;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+  };
+  displayName: string | null;
+  email: string;
+  bio: string | null;
+  inviteTo: string | null;
+  weekStartsOnSunday: boolean;
+  emailNotifications: boolean;
+  friendCount: number;
+  pendingFriendRequests: number;
+  unreadActivity: number;
+}
+/** Changes the caller's profile and preferences; fields left out stay as they are. */
+export function updateMe(input: UpdateMeInput = {}): Promise<UpdateMeOutput> {
+  return api.patch<UpdateMeOutput>(`/api/public/me`, input);
+}
+
+export interface UpdatePlanInput {
+  id: string;
+  title?: string;
+  date?: string;
+  time?: string | null;
+  location?: string | null;
+  notes?: string | null;
+}
+export interface UpdatePlanOutput {
+  id: string;
+}
+/** Changes a plan's name, day, time, place or notes; fields left out stay as they are. */
+export function updatePlan(input: UpdatePlanInput): Promise<UpdatePlanOutput> {
+  const { id, ...rest } = input;
+  return api.patch<UpdatePlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface VoteOnPlanDateInput {
+  id: string;
+  vote: ("yes" | "no") | null;
+}
+export interface VoteOnPlanDateOutput {
+  id: string;
+  vote: ("yes" | "no" | "__unknown__") | null;
+}
+/** Sets or clears the caller's vote on one proposed date of a plan. */
+export function voteOnPlanDate(input: VoteOnPlanDateInput): Promise<VoteOnPlanDateOutput> {
+  const { id, ...rest } = input;
+  return api.post<VoteOnPlanDateOutput>(`/api/public/date-options/${encodeURIComponent(String(id))}/vote`, rest).then((data) => _knownEnums(data, {"props":{"vote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}) as VoteOnPlanDateOutput);
+}
+
+export interface VoteOnPlanIdeaInput {
+  id: string;
+  vote: ("yes" | "no") | null;
+}
+export interface VoteOnPlanIdeaOutput {
+  id: string;
+  vote: ("yes" | "no" | "__unknown__") | null;
+}
+/** Sets or clears the caller's vote on one idea for what to do on a plan. */
+export function voteOnPlanIdea(input: VoteOnPlanIdeaInput): Promise<VoteOnPlanIdeaOutput> {
+  const { id, ...rest } = input;
+  return api.post<VoteOnPlanIdeaOutput>(`/api/public/idea-options/${encodeURIComponent(String(id))}/vote`, rest).then((data) => _knownEnums(data, {"props":{"vote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}) as VoteOnPlanIdeaOutput);
 }

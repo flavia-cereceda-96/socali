@@ -1,0 +1,208 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod/v4";
+
+import { loadPeople, unknownPerson } from "@/lib/api-people.server";
+import { apiDelete, apiError, apiGet, apiHandlers, apiPatch } from "@/lib/api-route";
+import { Person } from "@/lib/api-schemas/person";
+import { Plan, RsvpStatus, toPlan, type EventRow } from "@/lib/api-schemas/plan";
+
+const Vote = z.enum(["yes", "no"]);
+const vote = (value: string | undefined): z.infer<typeof Vote> | null =>
+  value === "yes" || value === "no" ? value : null;
+const rsvp = (value: string): z.infer<typeof RsvpStatus> =>
+  value === "confirmed" || value === "declined" ? value : "pending";
+const hhmm = (value: string | null) => (value ? value.slice(0, 5) : null);
+
+const PlanDetail = z.object({
+  plan: Plan,
+  notes: z.string().nullable(),
+  linkUrl: z.string().nullable(),
+  organiser: Person,
+  // The organiser and co-organisers can edit the plan and invite people.
+  canManage: z.boolean(),
+  guests: z.array(z.object({ person: Person, status: RsvpStatus, role: z.enum(["organiser", "co-organiser", "guest"]) })),
+  dateOptions: z.array(
+    z.object({
+      id: z.uuid(),
+      date: z.string(),
+      startTime: z.string().nullable(),
+      endTime: z.string().nullable(),
+      yesCount: z.number().int(),
+      myVote: Vote.nullable(),
+    }),
+  ),
+  ideas: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      link: z.string().nullable(),
+      yesCount: z.number().int(),
+      myVote: Vote.nullable(),
+      chosen: z.boolean(),
+    }),
+  ),
+});
+
+export const Route = createFileRoute("/api/public/plans/$id")({
+  server: {
+    handlers: apiHandlers(
+      apiGet({
+        name: "getPlan",
+        summary: "One plan with its guests, date poll and idea poll.",
+        input: z.object({ id: z.uuid() }),
+        output: PlanDetail,
+        handler: async ({ input, supabase, userId }) => {
+          const { data: event, error } = await supabase
+            .from("events")
+            .select(
+              "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, confirmed_what_option_id",
+            )
+            .eq("id", input.id)
+            .maybeSingle();
+          if (error) throw error;
+          if (!event) throw apiError(404, "Plan not found");
+          const { data: participants, error: partError } = await supabase
+            .from("event_participants")
+            .select("user_id, status, role")
+            .eq("event_id", input.id);
+          if (partError) throw partError;
+          const parts = participants ?? [];
+          const mine = parts.find((p) => p.user_id === userId);
+          const isMine = event.created_by === userId;
+          const canManage = isMine || mine?.role === "co-admin";
+          const people = await loadPeople(supabase, [event.created_by, ...parts.map((p) => p.user_id)]);
+          const organiser = people.get(event.created_by) ?? unknownPerson(event.created_by);
+
+          const guests = [
+            { person: organiser, status: rsvp(event.creator_rsvp), role: "organiser" as const },
+            ...parts.flatMap((p) => {
+              const person = people.get(p.user_id);
+              if (!person || p.user_id === event.created_by) return [];
+              // Guests see who is going; who was invited and who declined is for the organisers.
+              if (!canManage && p.user_id !== userId && p.status !== "confirmed") return [];
+              return [
+                { person, status: rsvp(p.status), role: p.role === "co-admin" ? ("co-organiser" as const) : ("guest" as const) },
+              ];
+            }),
+          ];
+          const going = guests.filter((g) => g.status === "confirmed").map((g) => g.person);
+
+          let dateOptions: z.input<typeof PlanDetail>["dateOptions"] = [];
+          if (!event.date_confirmed) {
+            const { data: options, error: optionError } = await supabase
+              .from("event_date_options")
+              .select("id, proposed_date, start_time, end_time")
+              .eq("event_id", input.id)
+              .order("proposed_date", { ascending: true })
+              .order("id", { ascending: true });
+            if (optionError) throw optionError;
+            const ids = (options ?? []).map((o) => o.id);
+            const { data: votes, error: voteError } = ids.length
+              ? await supabase.from("event_date_votes").select("date_option_id, user_id, vote").in("date_option_id", ids)
+              : { data: [], error: null };
+            if (voteError) throw voteError;
+            dateOptions = (options ?? []).map((o) => {
+              const cast = (votes ?? []).filter((v) => v.date_option_id === o.id);
+              return {
+                id: o.id,
+                date: o.proposed_date,
+                startTime: hhmm(o.start_time),
+                endTime: hhmm(o.end_time),
+                yesCount: cast.filter((v) => v.vote === "yes").length,
+                myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
+              };
+            });
+          }
+
+          const { data: whatOptions, error: whatError } = await supabase
+            .from("event_what_options")
+            .select("id, title, link")
+            .eq("event_id", input.id)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true });
+          if (whatError) throw whatError;
+          const whatIds = (whatOptions ?? []).map((o) => o.id);
+          const { data: whatVotes, error: whatVoteError } = whatIds.length
+            ? await supabase.from("event_what_votes").select("what_option_id, user_id, vote").in("what_option_id", whatIds)
+            : { data: [], error: null };
+          if (whatVoteError) throw whatVoteError;
+          const ideas = (whatOptions ?? []).map((o) => {
+            const cast = (whatVotes ?? []).filter((v) => v.what_option_id === o.id);
+            return {
+              id: o.id,
+              title: o.title,
+              link: o.link,
+              yesCount: cast.filter((v) => v.vote === "yes").length,
+              myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
+              chosen: event.confirmed_what_option_id === o.id,
+            };
+          });
+
+          return {
+            plan: toPlan(event as EventRow, userId, mine?.status, going),
+            notes: event.notes,
+            linkUrl: event.link_url,
+            organiser,
+            canManage,
+            guests,
+            dateOptions,
+            ideas,
+          };
+        },
+      }),
+      apiPatch({
+        name: "updatePlan",
+        summary: "Changes a plan's name, day, time, place or notes; fields left out stay as they are.",
+        input: z.object({
+          id: z.uuid(),
+          title: z.string().trim().min(1).max(120).optional(),
+          date: z.iso.date().optional(),
+          time: z
+            .string()
+            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+            .nullable()
+            .optional(),
+          location: z.string().trim().max(200).nullable().optional(),
+          notes: z.string().trim().max(1000).nullable().optional(),
+        }),
+        output: z.object({ id: z.uuid() }),
+        handler: async ({ input, supabase }) => {
+          const changes = {
+            ...(input.title !== undefined ? { title: input.title } : {}),
+            ...(input.date !== undefined ? { date: input.date, date_confirmed: true } : {}),
+            ...(input.time !== undefined ? { time: input.time } : {}),
+            ...(input.location !== undefined ? { location: input.location || null } : {}),
+            ...(input.notes !== undefined ? { notes: input.notes || null } : {}),
+          };
+          if (Object.keys(changes).length === 0) return { id: input.id };
+          // Row-level security lets only the organisers change a plan.
+          const { data, error } = await supabase.from("events").update(changes).eq("id", input.id).select("id");
+          if (error) throw error;
+          if (!data || data.length === 0) throw apiError(403, "Only the organisers can change this plan");
+          return { id: input.id };
+        },
+      }),
+      apiDelete({
+        name: "deletePlan",
+        summary: "Deletes a plan the caller organised, for everyone invited.",
+        input: z.object({ id: z.uuid() }),
+        output: z.object({ id: z.uuid() }),
+        handler: async ({ input, supabase, userId }) => {
+          const { data: event, error: findError } = await supabase
+            .from("events")
+            .select("id, created_by")
+            .eq("id", input.id)
+            .maybeSingle();
+          if (findError) throw findError;
+          if (!event) throw apiError(404, "Plan not found");
+          if (event.created_by !== userId) throw apiError(403, "Only the organiser can delete this plan");
+          await supabase.from("event_what_options").delete().eq("event_id", input.id);
+          await supabase.from("event_invite_links").delete().eq("event_id", input.id);
+          const { error } = await supabase.from("events").delete().eq("id", input.id);
+          if (error) throw error;
+          return { id: input.id };
+        },
+      }),
+    ),
+  },
+});

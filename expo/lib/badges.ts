@@ -20,3 +20,23 @@ export function usePendingFriendRequests(): number {
     () => pendingFriendRequests,
   );
 }
+
+// Notifications not yet read, shown on Home's bell. Screens set it whenever they load it.
+let unreadActivity = 0;
+
+export function setUnreadActivity(count: number) {
+  if (count === unreadActivity) return;
+  unreadActivity = count;
+  listeners.forEach((listener) => listener());
+}
+
+export function useUnreadActivity(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => unreadActivity,
+    () => unreadActivity,
+  );
+}

@@ -1,25 +1,26 @@
-import { useState } from "react";
+import { router } from "expo-router";
 import { ScrollView, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
+import { Row } from "@/components/Row";
 import { LoadFailed } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { getMe } from "@/lib/api.gen";
-import { setPendingFriendRequests } from "@/lib/badges";
+import { setPendingFriendRequests, setUnreadActivity } from "@/lib/badges";
 import { readable } from "@/lib/layout";
-import { signOut } from "@/lib/supabase-auth";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { useLoad } from "@/lib/useLoad";
 
 export default function ProfileScreen() {
   const padding = useTabScreenPadding();
-  const [leaving, setLeaving] = useState(false);
   const { data, failed, loading, reload } = useLoad("profile", async () => {
     const me = await getMe();
     setPendingFriendRequests(me.pendingFriendRequests);
+    setUnreadActivity(me.unreadActivity);
     return me;
   });
+  const missing = data ? [!data.me.avatarUrl && "a photo", !data.bio && "a line about you"].filter(Boolean) : [];
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={[readable, padding, { paddingHorizontal: 20 }]}>
@@ -52,18 +53,24 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
-      <Button
-        className="mt-pause"
-        variant="tinted"
-        disabled={leaving}
-        onPress={async () => {
-          setLeaving(true);
-          await signOut();
-          setLeaving(false);
-        }}
-      >
-        {leaving ? "Signing out…" : "Sign out"}
-      </Button>
+      {missing.length > 0 ? (
+        <View className="mt-group rounded-card bg-mint p-inset">
+          <Text className="font-display text-[17px] leading-[22px] text-ink">Almost there!</Text>
+          <Text className="mt-inline text-[15px] leading-[20px] text-ink">
+            Add {missing.join(" and ")} so friends recognise you.
+          </Text>
+        </View>
+      ) : null}
+
+      <View className="mt-group gap-stack">
+        <Button onPress={() => router.push("/edit-profile")}>
+          {missing.length > 0 ? "Finish your profile" : "Edit profile"}
+        </Button>
+      </View>
+      <View className="mt-group">
+        <Row label="Notifications" onPress={() => router.push("/activity")} />
+        <Row label="Settings" onPress={() => router.push("/settings")} />
+      </View>
     </ScrollView>
   );
 }

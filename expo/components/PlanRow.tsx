@@ -1,4 +1,5 @@
-import { View } from "react-native";
+import { router } from "expo-router";
+import { Pressable, View } from "react-native";
 
 import { Faces } from "@/components/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -38,7 +39,12 @@ export function PlanRow({
   const when = !plan.date ? "Date to be decided" : plan.time ? timeLabel(plan.time) : "All day";
   return (
     <View className="py-stack">
-      <View className="flex-row items-center gap-item">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${plan.title}, ${when}`}
+        onPress={() => router.push(`/plan/${plan.id}`)}
+        className="flex-row items-center gap-item active:opacity-60"
+      >
         <DayBlock date={plan.date} />
         <View className="flex-1">
           <Text className="font-display text-[17px] leading-[22px]" numberOfLines={2}>
@@ -49,7 +55,7 @@ export function PlanRow({
           </Text>
         </View>
         <Faces people={plan.going} />
-      </View>
+      </Pressable>
       {onAnswer ? (
         <View className="mt-item flex-row gap-stack">
           <Button className="flex-1" onPress={() => onAnswer(plan, "confirmed")}>

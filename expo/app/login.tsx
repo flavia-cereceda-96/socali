@@ -93,6 +93,9 @@ export default function LoginScreen() {
         <Button className="mt-group" disabled={busy} onPress={() => void submit()}>
           {busy ? "Logging in…" : "Log in"}
         </Button>
+        <Button className="mt-stack" variant="ghost" onPress={() => router.push("/forgot-password")}>
+          Forgot your password?
+        </Button>
       </ScrollView>
     </KeyboardAvoidingView>
   );

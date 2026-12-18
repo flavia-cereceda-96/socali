@@ -1,8 +1,63 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { apiError, apiGet, apiHandlers } from "@/lib/api-route";
+import type { Database } from "@/integrations/supabase/types";
+import { apiDelete, apiError, apiGet, apiHandlers, apiPatch } from "@/lib/api-route";
 import { Person, toPerson } from "@/lib/api-schemas/person";
+
+const Me = z.object({
+  me: Person,
+  displayName: z.string().nullable(),
+  email: z.string(),
+  bio: z.string().nullable(),
+  inviteTo: z.string().nullable(),
+  weekStartsOnSunday: z.boolean(),
+  emailNotifications: z.boolean(),
+  friendCount: z.number().int(),
+  pendingFriendRequests: z.number().int(),
+  unreadActivity: z.number().int(),
+});
+
+async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promise<z.input<typeof Me>> {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, week_starts_on")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!profile) throw apiError(404, "Profile not found");
+  const { count: friendCount, error: friendError } = await supabase
+    .from("friends")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "accepted")
+    .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
+  if (friendError) throw friendError;
+  const { count: pending, error: pendingError } = await supabase
+    .from("friends")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending")
+    .eq("friend_id", userId);
+  if (pendingError) throw pendingError;
+  const { count: unread, error: unreadError } = await supabase
+    .from("activity_feed")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("is_read", false);
+  if (unreadError) throw unreadError;
+  return {
+    me: toPerson(profile),
+    displayName: profile.display_name,
+    email: profile.email,
+    bio: profile.bio,
+    inviteTo: profile.invite_to,
+    weekStartsOnSunday: profile.week_starts_on === "sunday",
+    emailNotifications: profile.email_notifications ?? false,
+    friendCount: friendCount ?? 0,
+    pendingFriendRequests: pending ?? 0,
+    unreadActivity: unread ?? 0,
+  };
+}
 
 export const Route = createFileRoute("/api/public/me")({
   server: {
@@ -10,40 +65,60 @@ export const Route = createFileRoute("/api/public/me")({
       apiGet({
         name: "getMe",
         summary: "The caller's own profile and what is waiting for them.",
-        output: z.object({
-          me: Person,
-          bio: z.string().nullable(),
-          weekStartsOnSunday: z.boolean(),
-          friendCount: z.number().int(),
-          pendingFriendRequests: z.number().int(),
+        output: Me,
+        handler: ({ supabase, userId }) => loadMe(supabase, userId),
+      }),
+      apiPatch({
+        name: "updateMe",
+        summary: "Changes the caller's profile and preferences; fields left out stay as they are.",
+        input: z.object({
+          displayName: z.string().trim().max(40).nullable().optional(),
+          username: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .min(2)
+            .max(30)
+            .regex(/^[a-z0-9_-]+$/)
+            .optional(),
+          bio: z.string().trim().max(200).nullable().optional(),
+          inviteTo: z.string().trim().max(200).nullable().optional(),
+          weekStartsOnSunday: z.boolean().optional(),
+          emailNotifications: z.boolean().optional(),
         }),
-        handler: async ({ supabase, userId }) => {
-          const { data: profile, error } = await supabase
-            .from("profiles")
-            .select("user_id, username, display_name, avatar_url, bio, week_starts_on")
-            .eq("user_id", userId)
-            .maybeSingle();
-          if (error) throw error;
-          if (!profile) throw apiError(404, "Profile not found");
-          const { count: friendCount, error: friendError } = await supabase
-            .from("friends")
-            .select("id", { count: "exact", head: true })
-            .eq("status", "accepted")
-            .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
-          if (friendError) throw friendError;
-          const { count: pending, error: pendingError } = await supabase
-            .from("friends")
-            .select("id", { count: "exact", head: true })
-            .eq("status", "pending")
-            .eq("friend_id", userId);
-          if (pendingError) throw pendingError;
-          return {
-            me: toPerson(profile),
-            bio: profile.bio,
-            weekStartsOnSunday: profile.week_starts_on === "sunday",
-            friendCount: friendCount ?? 0,
-            pendingFriendRequests: pending ?? 0,
+        output: Me,
+        handler: async ({ input, supabase, userId }) => {
+          const changes = {
+            ...(input.displayName !== undefined ? { display_name: input.displayName || null } : {}),
+            ...(input.username !== undefined ? { username: input.username } : {}),
+            ...(input.bio !== undefined ? { bio: input.bio || null } : {}),
+            ...(input.inviteTo !== undefined ? { invite_to: input.inviteTo || null } : {}),
+            ...(input.weekStartsOnSunday !== undefined
+              ? { week_starts_on: input.weekStartsOnSunday ? "sunday" : "monday" }
+              : {}),
+            ...(input.emailNotifications !== undefined ? { email_notifications: input.emailNotifications } : {}),
           };
+          if (Object.keys(changes).length > 0) {
+            const { error } = await supabase.from("profiles").update(changes).eq("user_id", userId);
+            if (error) throw error;
+          }
+          return loadMe(supabase, userId);
+        },
+      }),
+      apiDelete({
+        name: "deleteMyAccount",
+        summary: "Permanently deletes the caller's account, plans, groups and photos.",
+        input: z.object({ confirmation: z.literal("DELETE") }),
+        output: z.object({ deleted: z.literal(true) }),
+        handler: async ({ userId }) => {
+          const { purgeAccount } = await import("@/lib/deleteAccount.server");
+          try {
+            await purgeAccount(userId);
+          } catch (cause) {
+            console.error("deleteMyAccount failed", cause instanceof Error ? cause.message : cause);
+            throw apiError(500, "Your account could not be deleted");
+          }
+          return { deleted: true as const };
         },
       }),
     ),
