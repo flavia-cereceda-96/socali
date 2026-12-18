@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HeaderActions } from "@/components/native";
@@ -11,6 +12,8 @@ import { confirm } from "@/lib/confirm";
 
 export default function PhotoScreen() {
   const insets = useSafeAreaInsets();
+  // iPhone draws the screen under its see-through top bar, so a tall photo would start behind Back.
+  const header = useHeaderHeight();
   const toast = useToast();
   const params = useLocalSearchParams<{ id: string; url: string; authorId: string; name: string; mine?: string }>();
   const mine = params.mine === "1";
@@ -27,7 +30,7 @@ export default function PhotoScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
+    <View className="flex-1 bg-background" style={{ paddingTop: Platform.OS === "ios" ? header : 0, paddingBottom: insets.bottom }}>
       <HeaderActions
         actions={[
           mine
