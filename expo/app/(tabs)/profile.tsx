@@ -124,19 +124,18 @@ export default function ProfileScreen() {
   const sample = useSampleData();
   const { data, setData, failed, loading, reload } = useLoad(sample ? "profile-sample" : "profile", async () => {
     // Store screenshots: a made-up profile in place of the signed-in account.
-    if (sample) return { ...sampleProfile(), friends: sampleFriends().friends, catchUps: sampleCatchUps().people };
+    if (sample) return { ...sampleProfile(), friends: sampleFriends().friends };
     const today = dayKey(new Date());
-    const [me, history, friends, catchUps] = await Promise.all([
-      getMe(),
-      getMyPlanHistory({ today }),
-      listFriends(),
-      // The profile still opens when this one section can't be loaded; the section is then left out.
-      listFriendsToCatchUp({ today }).catch(() => null),
-    ]);
+    const [me, history, friends] = await Promise.all([getMe(), getMyPlanHistory({ today }), listFriends()]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);
-    return { ...me, history, friends: friends.friends, catchUps: catchUps?.people ?? null };
+    return { ...me, history, friends: friends.friends };
   });
+  // The slowest read, so the rest of the profile shows without waiting for it. The profile still opens when
+  // this one section can't be loaded; the section is then left out.
+  const { data: catchUps } = useLoad(sample ? "profile-catch-ups-sample" : "profile-catch-ups", async () =>
+    sample ? sampleCatchUps().people : (await listFriendsToCatchUp({ today: dayKey(new Date()) })).people,
+  );
   const missing = data ? [!data.me.avatarUrl && "a photo", !data.bio && "a line about you"].filter(Boolean) : [];
   const past = data?.history.pastPlans ?? [];
   const pastCount = data?.history.pastCount ?? 0;
@@ -252,14 +251,14 @@ export default function ProfileScreen() {
         </Button>
       ) : null}
 
-      {data.catchUps && data.friends.length > 0 ? (
+      {catchUps && data.friends.length > 0 ? (
         <>
           <SectionHeader title="Haven't seen in a while" />
-          {data.catchUps.length > 0 ? (
+          {catchUps.length > 0 ? (
             <Bleed>
               <Shelf
                 accessibilityLabel="Friends you haven't seen in a while"
-                data={data.catchUps}
+                data={catchUps}
                 keyExtractor={(item) => item.person.userId}
                 renderItem={(item) => <CatchUpCard item={item} />}
                 itemWidth={200}

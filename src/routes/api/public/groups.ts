@@ -20,18 +20,16 @@ export const Route = createFileRoute("/api/public/groups")({
           if (error) throw error;
           const ids = (memberships ?? []).map((m) => m.group_id);
           if (ids.length === 0) return { groups: [], invitations: [] };
-          const { data: rows, error: groupError } = await supabase
-            .from("groups")
-            .select("id, name, emoji, description, avatar_url, created_at")
-            .in("id", ids)
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: true });
+          const [{ data: rows, error: groupError }, { data: members, error: memberError }] = await Promise.all([
+            supabase
+              .from("groups")
+              .select("id, name, emoji, description, avatar_url, created_at")
+              .in("id", ids)
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: true }),
+            supabase.from("group_members").select("group_id").in("group_id", ids).eq("membership_status", "accepted"),
+          ]);
           if (groupError) throw groupError;
-          const { data: members, error: memberError } = await supabase
-            .from("group_members")
-            .select("group_id")
-            .in("group_id", ids)
-            .eq("membership_status", "accepted");
           if (memberError) throw memberError;
           const counts = new Map<string, number>();
           for (const m of members ?? []) counts.set(m.group_id, (counts.get(m.group_id) ?? 0) + 1);
