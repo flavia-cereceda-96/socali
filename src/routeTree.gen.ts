@@ -27,9 +27,16 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as EventIdRouteImport } from './routes/event/$id'
 import { Route as PeopleIndexRouteImport } from './routes/people/index'
 import { Route as PersonUserIdRouteImport } from './routes/person/$userId'
+import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicPeopleRouteImport } from './routes/api/public/people'
+import { Route as ApiPublicPlansRouteImport } from './routes/api/public/plans'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as InviteEventTokenRouteImport } from './routes/invite/event/$token'
 import { Route as PeopleGroupsIdRouteImport } from './routes/people/groups/$id'
 import { Route as PeopleGroupsNewRouteImport } from './routes/people/groups/new'
+import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/public/friend-requests.$id'
+import { Route as ApiPublicPlansIdRsvpRouteImport } from './routes/api/public/plans.$id.rsvp'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -121,6 +128,31 @@ const PersonUserIdRoute = PersonUserIdRouteImport.update({
   path: '/person/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFriendsRoute = ApiPublicFriendsRouteImport.update({
+  id: '/api/public/friends',
+  path: '/api/public/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPeopleRoute = ApiPublicPeopleRouteImport.update({
+  id: '/api/public/people',
+  path: '/api/public/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPlansRoute = ApiPublicPlansRouteImport.update({
+  id: '/api/public/plans',
+  path: '/api/public/plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteEventTokenRoute = InviteEventTokenRouteImport.update({
   id: '/invite/event/$token',
   path: '/invite/event/$token',
@@ -135,6 +167,17 @@ const PeopleGroupsNewRoute = PeopleGroupsNewRouteImport.update({
   id: '/people/groups/new',
   path: '/people/groups/new',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFriendRequestsIdRoute =
+  ApiPublicFriendRequestsIdRouteImport.update({
+    id: '/api/public/friend-requests/$id',
+    path: '/api/public/friend-requests/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicPlansIdRsvpRoute = ApiPublicPlansIdRsvpRouteImport.update({
+  id: '/$id/rsvp',
+  path: '/$id/rsvp',
+  getParentRoute: () => ApiPublicPlansRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -156,9 +199,16 @@ export interface FileRoutesByFullPath {
   '/event/$id': typeof EventIdRoute
   '/person/$userId': typeof PersonUserIdRoute
   '/people/': typeof PeopleIndexRoute
+  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/people': typeof ApiPublicPeopleRoute
+  '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/invite/event/$token': typeof InviteEventTokenRoute
   '/people/groups/$id': typeof PeopleGroupsIdRoute
   '/people/groups/new': typeof PeopleGroupsNewRoute
+  '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -179,9 +229,16 @@ export interface FileRoutesByTo {
   '/event/$id': typeof EventIdRoute
   '/person/$userId': typeof PersonUserIdRoute
   '/people': typeof PeopleIndexRoute
+  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/people': typeof ApiPublicPeopleRoute
+  '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/invite/event/$token': typeof InviteEventTokenRoute
   '/people/groups/$id': typeof PeopleGroupsIdRoute
   '/people/groups/new': typeof PeopleGroupsNewRoute
+  '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -203,9 +260,16 @@ export interface FileRoutesById {
   '/event/$id': typeof EventIdRoute
   '/person/$userId': typeof PersonUserIdRoute
   '/people/': typeof PeopleIndexRoute
+  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/people': typeof ApiPublicPeopleRoute
+  '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/invite/event/$token': typeof InviteEventTokenRoute
   '/people/groups/$id': typeof PeopleGroupsIdRoute
   '/people/groups/new': typeof PeopleGroupsNewRoute
+  '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -228,9 +292,16 @@ export interface FileRouteTypes {
     | '/event/$id'
     | '/person/$userId'
     | '/people/'
+    | '/api/public/friends'
+    | '/api/public/me'
+    | '/api/public/people'
+    | '/api/public/plans'
+    | '/api/public/version'
     | '/invite/event/$token'
     | '/people/groups/$id'
     | '/people/groups/new'
+    | '/api/public/friend-requests/$id'
+    | '/api/public/plans/$id/rsvp'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -251,9 +322,16 @@ export interface FileRouteTypes {
     | '/event/$id'
     | '/person/$userId'
     | '/people'
+    | '/api/public/friends'
+    | '/api/public/me'
+    | '/api/public/people'
+    | '/api/public/plans'
+    | '/api/public/version'
     | '/invite/event/$token'
     | '/people/groups/$id'
     | '/people/groups/new'
+    | '/api/public/friend-requests/$id'
+    | '/api/public/plans/$id/rsvp'
   id:
     | '__root__'
     | '/'
@@ -274,9 +352,16 @@ export interface FileRouteTypes {
     | '/event/$id'
     | '/person/$userId'
     | '/people/'
+    | '/api/public/friends'
+    | '/api/public/me'
+    | '/api/public/people'
+    | '/api/public/plans'
+    | '/api/public/version'
     | '/invite/event/$token'
     | '/people/groups/$id'
     | '/people/groups/new'
+    | '/api/public/friend-requests/$id'
+    | '/api/public/plans/$id/rsvp'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -298,9 +383,15 @@ export interface RootRouteChildren {
   EventIdRoute: typeof EventIdRoute
   PersonUserIdRoute: typeof PersonUserIdRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
+  ApiPublicFriendsRoute: typeof ApiPublicFriendsRoute
+  ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicPeopleRoute: typeof ApiPublicPeopleRoute
+  ApiPublicPlansRoute: typeof ApiPublicPlansRouteWithChildren
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   InviteEventTokenRoute: typeof InviteEventTokenRoute
   PeopleGroupsIdRoute: typeof PeopleGroupsIdRoute
   PeopleGroupsNewRoute: typeof PeopleGroupsNewRoute
+  ApiPublicFriendRequestsIdRoute: typeof ApiPublicFriendRequestsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -431,6 +522,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PersonUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/friends': {
+      id: '/api/public/friends'
+      path: '/api/public/friends'
+      fullPath: '/api/public/friends'
+      preLoaderRoute: typeof ApiPublicFriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/people': {
+      id: '/api/public/people'
+      path: '/api/public/people'
+      fullPath: '/api/public/people'
+      preLoaderRoute: typeof ApiPublicPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/plans': {
+      id: '/api/public/plans'
+      path: '/api/public/plans'
+      fullPath: '/api/public/plans'
+      preLoaderRoute: typeof ApiPublicPlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/event/$token': {
       id: '/invite/event/$token'
       path: '/invite/event/$token'
@@ -452,8 +578,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PeopleGroupsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/friend-requests/$id': {
+      id: '/api/public/friend-requests/$id'
+      path: '/api/public/friend-requests/$id'
+      fullPath: '/api/public/friend-requests/$id'
+      preLoaderRoute: typeof ApiPublicFriendRequestsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/plans/$id/rsvp': {
+      id: '/api/public/plans/$id/rsvp'
+      path: '/$id/rsvp'
+      fullPath: '/api/public/plans/$id/rsvp'
+      preLoaderRoute: typeof ApiPublicPlansIdRsvpRouteImport
+      parentRoute: typeof ApiPublicPlansRoute
+    }
   }
 }
+
+interface ApiPublicPlansRouteChildren {
+  ApiPublicPlansIdRsvpRoute: typeof ApiPublicPlansIdRsvpRoute
+}
+
+const ApiPublicPlansRouteChildren: ApiPublicPlansRouteChildren = {
+  ApiPublicPlansIdRsvpRoute: ApiPublicPlansIdRsvpRoute,
+}
+
+const ApiPublicPlansRouteWithChildren = ApiPublicPlansRoute._addFileChildren(
+  ApiPublicPlansRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -474,9 +626,15 @@ const rootRouteChildren: RootRouteChildren = {
   EventIdRoute: EventIdRoute,
   PersonUserIdRoute: PersonUserIdRoute,
   PeopleIndexRoute: PeopleIndexRoute,
+  ApiPublicFriendsRoute: ApiPublicFriendsRoute,
+  ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicPeopleRoute: ApiPublicPeopleRoute,
+  ApiPublicPlansRoute: ApiPublicPlansRouteWithChildren,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   InviteEventTokenRoute: InviteEventTokenRoute,
   PeopleGroupsIdRoute: PeopleGroupsIdRoute,
   PeopleGroupsNewRoute: PeopleGroupsNewRoute,
+  ApiPublicFriendRequestsIdRoute: ApiPublicFriendRequestsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,65 @@
+import { View } from "react-native";
+
+import { Faces } from "@/components/Avatar";
+import { Button } from "@/components/ui/Button";
+import { Text } from "@/components/ui/Text";
+import type { ListPlansOutput } from "@/lib/api.gen";
+import { dayNumber, dayTag, timeLabel } from "@/lib/dates";
+
+export type Plan = ListPlansOutput["plans"][number];
+
+/** The day a plan falls on, as a small mint sticker. */
+function DayBlock({ date }: { date: string | null }) {
+  return (
+    <View
+      className="min-h-[56px] w-[52px] items-center justify-center rounded-control bg-mint"
+      accessibilityLabel={date ? undefined : "Date not set yet"}
+    >
+      {date ? (
+        <>
+          <Text className="font-display text-[11px] tracking-widest text-ink">{dayTag(date)}</Text>
+          <Text className="font-display text-[22px] leading-[26px] text-ink">{dayNumber(date)}</Text>
+        </>
+      ) : (
+        <Text className="font-display text-[22px] leading-[26px] text-ink">?</Text>
+      )}
+    </View>
+  );
+}
+
+/** One plan in a list. With `onAnswer`, an invitation that still needs a reply shows its two answers. */
+export function PlanRow({
+  plan,
+  onAnswer,
+}: {
+  plan: Plan;
+  onAnswer?: (plan: Plan, status: "confirmed" | "declined") => void;
+}) {
+  const when = !plan.date ? "Date to be decided" : plan.time ? timeLabel(plan.time) : "All day";
+  return (
+    <View className="py-stack">
+      <View className="flex-row items-center gap-item">
+        <DayBlock date={plan.date} />
+        <View className="flex-1">
+          <Text className="font-display text-[17px] leading-[22px]" numberOfLines={2}>
+            {plan.title}
+          </Text>
+          <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+            {when}
+          </Text>
+        </View>
+        <Faces people={plan.going} />
+      </View>
+      {onAnswer ? (
+        <View className="mt-item flex-row gap-stack">
+          <Button className="flex-1" onPress={() => onAnswer(plan, "confirmed")}>
+            Going
+          </Button>
+          <Button className="flex-1" variant="tinted" onPress={() => onAnswer(plan, "declined")}>
+            Can't go
+          </Button>
+        </View>
+      ) : null}
+    </View>
+  );
+}

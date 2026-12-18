@@ -1,7 +1,12 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
-import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, useFonts } from "@expo-google-fonts/dm-sans";
+import {
+  DMSans_400Regular,
+  DMSans_500Medium,
+  DMSans_700Bold,
+  useFonts,
+} from "@expo-google-fonts/dm-sans";
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -10,20 +15,26 @@ import { useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LovableApiGate } from "../components/lovable-api-gate";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
-import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
+import {
+  isEmbeddedWeb,
+  LovablePreviewSafeArea,
+} from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
-  documentElement: { classList: { toggle(token: string, force?: boolean): void } };
+  documentElement: {
+    classList: { toggle(token: string, force?: boolean): void };
+  };
 };
 
 const userInterfaceStyle = Constants.expoConfig?.userInterfaceStyle ?? "light";
@@ -32,7 +43,11 @@ const userInterfaceStyle = Constants.expoConfig?.userInterfaceStyle ?? "light";
 // Resolved from existing routes: an anchor naming a missing route throws on launch.
 const homeRoutes =
   __DEV__ && isEmbeddedWeb
-    ? require.context("./", true, /^\.\/(?:(?:\([^/]+\)\/)?index|\([^/]+\)\/_layout)\.[jt]sx?$/)
+    ? require.context(
+        "./",
+        true,
+        /^\.\/(?:(?:\([^/]+\)\/)?index|\([^/]+\)\/_layout)\.[jt]sx?$/,
+      )
     : null;
 
 /** Returns the route name of the app's home screen, or undefined when there is no single one. */
@@ -46,7 +61,9 @@ function findHomeRoute(routeFiles: string[]): string | undefined {
   const group = groups[0];
   // Expo Router splits an array group such as "(home,search)" into routes named per member.
   if (group?.includes(",")) return undefined;
-  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`)) ? group : `${group}/index`;
+  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`))
+    ? group
+    : `${group}/index`;
 }
 
 export const unstable_settings = {
@@ -58,12 +75,18 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
-  const [fontsReady, fontsFailed] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold });
+  const [fontsReady, fontsFailed] = useFonts({
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_700Bold,
+  });
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
     if (Platform.OS !== "web") return;
-    colorScheme.set(userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle);
+    colorScheme.set(
+      userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle,
+    );
   }, []);
 
   useLayoutEffect(() => {
@@ -71,6 +94,17 @@ export default function RootLayout() {
     if (Platform.OS !== "web") return;
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
+
+  // Screens with a bar: the web preview needs the ground's colour set by hand, the phones use their own.
+  const plainHeader = {
+    headerShown: true,
+    headerShadowVisible: false,
+    headerBackTitle: "Back",
+    headerStyle:
+      Platform.OS === "web"
+        ? { backgroundColor: palette[scheme].background }
+        : undefined,
+  };
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
   // The fonts ship with the app; if they fail to load the system face stands in.
@@ -88,14 +122,29 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style="auto" />
-                <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
-                </ExpandHost>
+                <LovableApiGate>
+                  <ExpandHost>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        ...platformStackOptions,
+                      }}
+                    >
+                      <Stack.Screen
+                        name="login"
+                        options={{ ...plainHeader, title: "" }}
+                      />
+                      <Stack.Screen
+                        name="create"
+                        options={{
+                          ...plainHeader,
+                          title: "New plan",
+                          presentation: "modal",
+                        }}
+                      />
+                    </Stack>
+                  </ExpandHost>
+                </LovableApiGate>
                 <ToastHost />
               </ThemeProvider>
             </LovableSimulatorGuard>
