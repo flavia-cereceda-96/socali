@@ -39,6 +39,7 @@ import { readable } from "@/lib/layout";
 import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
+import { sampleFriends, samplePlan, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
 import { cn } from "@/lib/utils";
 
@@ -109,7 +110,10 @@ export default function PlanScreen() {
   const [uploading, setUploading] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
-  const { data, setData, failed, loading, reload } = useLoad(`plan-${id}`, async () => {
+  const sample = useSampleData();
+  const { data, setData, failed, loading, reload } = useLoad(`plan-${id}${sample ? "-sample" : ""}`, async () => {
+    // Store screenshots: a made-up plan in place of a real one.
+    if (sample) return samplePlan(id);
     const [detail, comments, photos] = await Promise.all([
       getPlan({ id }),
       listPlanComments({ id }),
@@ -117,7 +121,7 @@ export default function PlanScreen() {
     ]);
     return { ...detail, comments: comments.comments, photos: photos.photos };
   });
-  const { data: friends } = useLoad(`plan-friends-${id}`, listFriends);
+  const { data: friends } = useLoad(`plan-friends-${id}${sample ? "-sample" : ""}`, async () => (sample ? sampleFriends() : listFriends()));
 
   const failedToast = () => toast.show({ message: "That didn't go through. Try again." });
   const plan = data?.plan;

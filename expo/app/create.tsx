@@ -14,6 +14,7 @@ import { dayKey, parseDay } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
+import { sampleFriends, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,7 +33,11 @@ export default function CreatePlanScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const { data: friends } = useLoad("create-friends", listFriends);
+  const sample = useSampleData();
+  // Store screenshots: made-up friends in place of the signed-in account's.
+  const { data: friends } = useLoad(sample ? "create-friends-sample" : "create-friends", async () =>
+    sample ? sampleFriends() : listFriends(),
+  );
 
   // Editing starts from the plan as it is saved.
   const [loaded, setLoaded] = useState(!editing);

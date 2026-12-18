@@ -1,13 +1,24 @@
+import { Asset } from "expo-asset";
 import { useGlobalSearchParams } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 
-import type { GetMeOutput, ListMemoriesOutput, ListPlansOutput } from "./api.gen";
+import type {
+  GetMeOutput,
+  GetMyPlanHistoryOutput,
+  GetPlanOutput,
+  ListFriendsOutput,
+  ListGroupsOutput,
+  ListMemoriesOutput,
+  ListPlanCommentsOutput,
+  ListPlanPhotosOutput,
+  ListPlansOutput,
+} from "./api.gen";
 import { addDays, dayKey } from "./dates";
 
 /**
  * Sample-data mode, for store screenshots: a link with `lovable-sample-data=1` turns it on and
- * `lovable-sample-data=0` turns it off. While on, Home shows the made-up records below in place of the signed-in
- * account. Held in memory only, so restarting the app turns it off; nothing is written anywhere.
+ * `lovable-sample-data=0` turns it off. While on, screens show the made-up people and plans below in place of the
+ * signed-in account. Held in memory only, so restarting the app turns it off; nothing is written anywhere.
  */
 let on = false;
 const listeners = new Set<() => void>();
@@ -38,105 +49,215 @@ export function useSampleData(): boolean {
   return stored;
 }
 
-type Person = ListPlansOutput["plans"][number]["going"][number];
+type Plan = ListPlansOutput["plans"][number];
+type Person = Plan["going"][number];
 
-const person = (id: string, name: string, username: string): Person => ({
+// Generated pictures of invented people and outings; none shows a real person.
+const picture = (file: number) => Asset.fromModule(file).uri;
+
+const person = (id: string, name: string, username: string, photo: number): Person => ({
   userId: `sample-${id}`,
   name,
   username,
-  avatarUrl: null,
+  avatarUrl: picture(photo),
 });
 
-const MAYA = person("maya", "Maya Lindqvist", "maya");
-const THEO = person("theo", "Theo Marchetti", "theo");
-const PRIYA = person("priya", "Priya Raman", "priya");
-const JONAS = person("jonas", "Jonas Okafor", "jonas");
-const ELISE = person("elise", "Elise Fontaine", "elise");
-const NOAH = person("noah", "Noah Castellan", "noah");
+const MAYA = person("maya", "Maya Lindqvist", "maya", require("../assets/sample/maya.jpg"));
+const THEO = person("theo", "Theo Marchetti", "theo", require("../assets/sample/theo.jpg"));
+const PRIYA = person("priya", "Priya Raman", "priya", require("../assets/sample/priya.jpg"));
+const JONAS = person("jonas", "Jonas Okafor", "jonas", require("../assets/sample/jonas.jpg"));
+const ELISE = person("elise", "Elise Fontaine", "elise", require("../assets/sample/elise.jpg"));
+const NOAH = person("noah", "Noah Castellan", "noah", require("../assets/sample/noah.jpg"));
+const FRIENDS = [THEO, PRIYA, JONAS, ELISE, NOAH];
 
-/** What Home shows in sample-data mode. Days are counted from `now` so the screen always looks current. */
-export function sampleHome(now: Date = new Date()): {
-  me: GetMeOutput;
-  plans: ListPlansOutput["plans"];
-  memories: ListMemoriesOutput["memories"];
-  earlier: ListPlansOutput["plans"];
-} {
+const PHOTOS: Record<string, number[]> = {
+  "sample-picnic": [
+    require("../assets/sample/picnic-1.jpg"),
+    require("../assets/sample/picnic-2.jpg"),
+    require("../assets/sample/picnic-3.jpg"),
+  ],
+  "sample-gig": [
+    require("../assets/sample/gig-1.jpg"),
+    require("../assets/sample/gig-2.jpg"),
+    require("../assets/sample/gig-3.jpg"),
+  ],
+  "sample-sunset": [require("../assets/sample/hike-1.jpg")],
+};
+// How many photos each memory says it has; the cards show the first few.
+const PHOTO_COUNTS: Record<string, number> = { "sample-picnic": 8, "sample-gig": 5, "sample-sunset": 1 };
+
+const plan = (
+  id: string,
+  title: string,
+  date: string,
+  time: string,
+  location: string,
+  going: Person[],
+  extra: Partial<Plan> = {},
+): Plan => ({
+  id: `sample-${id}`,
+  title,
+  emoji: "",
+  date,
+  endDate: null,
+  time,
+  endTime: null,
+  location,
+  dateConfirmed: true,
+  isMine: false,
+  myStatus: "confirmed",
+  going,
+  goingCount: going.length,
+  ...extra,
+});
+
+/** Every sample plan, with days counted from `now` so the screens always look current. */
+function samplePlans(now: Date) {
   // Kept inside one month where possible, so "Coming up this month" has plans under it.
   const lastOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const left = lastOfMonth - now.getDate();
   const inDays = (days: number) => dayKey(addDays(now, Math.min(days, Math.max(left, 0))));
   const nextMonth = (day: number) => dayKey(new Date(now.getFullYear(), now.getMonth() + 1, day));
-
-  const plan = (
-    id: string,
-    title: string,
-    date: string,
-    time: string,
-    location: string,
-    going: Person[],
-    extra: Partial<ListPlansOutput["plans"][number]> = {},
-  ): ListPlansOutput["plans"][number] => ({
-    id: `sample-${id}`,
-    title,
-    emoji: "",
-    date,
-    endDate: null,
-    time,
-    endTime: null,
-    location,
-    dateConfirmed: true,
-    isMine: false,
-    myStatus: "confirmed",
-    going,
-    goingCount: going.length,
-    ...extra,
-  });
-
-  // Earlier this month and today: only the calendar shows these, Home starts from the next plan.
-  const thisMonth = (day: number) => dayKey(new Date(now.getFullYear(), now.getMonth(), Math.min(day, lastOfMonth)));
+  const ago = (days: number) => dayKey(addDays(now, -days));
   const today = dayKey(now);
-  const earlier = [
-    plan("ramen", "Ramen lunch", today, "12:30", "15 Juniper Street", [MAYA, PRIYA], { isMine: true }),
-    plan("games", "Board game night", today, "19:30", "Elise's place", [MAYA, ELISE, THEO, NOAH, JONAS]),
-    plan("run", "Morning run club", thisMonth(3), "07:30", "Rosewood Park", [MAYA, JONAS]),
-    plan("gig", "Gig night", thisMonth(8), "21:00", "33 Lantern Street", [MAYA, THEO, NOAH]),
-    plan("bake", "Cookie bake-off", thisMonth(12), "14:00", "7 Orchard Row", [MAYA, PRIYA, ELISE]),
-  ].filter((p, i) => i < 2 || (p.date ?? "") < today);
 
-  return {
-    earlier,
-    me: {
-      me: MAYA,
-      displayName: "Maya",
-      email: "maya@example.com",
-      bio: "Always up for brunch.",
-      inviteTo: null,
-      weekStartsOnSunday: false,
-      emailNotifications: true,
-      friendCount: 18,
-      pendingFriendRequests: 0,
-      unreadActivity: 2,
-    },
-    plans: [
-      plan("brunch", "Sunday brunch at the canal", inDays(2), "11:00", "12 Canal Street", [MAYA, THEO, PRIYA, JONAS, ELISE], {
-        isMine: true,
-      }),
-      plan("film", "Outdoor film night", inDays(4), "20:30", "Rosewood Park", [THEO, NOAH, PRIYA], { myStatus: "pending" }),
-      plan("climb", "Climbing after work", inDays(5), "18:30", "48 Foundry Lane", [MAYA, JONAS, NOAH]),
-      plan("supper", "Supper club: dumplings", inDays(8), "19:00", "7 Orchard Row", [MAYA, PRIYA, ELISE, THEO], { isMine: true }),
-      plan("market", "Winter market wander", inDays(11), "15:00", "Harbour Square", [MAYA, ELISE, JONAS, NOAH, THEO, PRIYA]),
-      plan("hike", "New Year's morning hike", nextMonth(1), "09:00", "Miller's Ridge trailhead", [MAYA, THEO, JONAS]),
-      plan("quiz", "Pub quiz rematch", nextMonth(9), "19:30", "21 Lantern Street", [MAYA, NOAH, ELISE, PRIYA]),
-    ],
-    memories: [],
-  };
+  const upcoming = [
+    plan("brunch", "Sunday brunch at the canal", inDays(2), "11:00", "12 Canal Street", [MAYA, THEO, PRIYA, JONAS, ELISE], {
+      isMine: true,
+    }),
+    plan("film", "Outdoor film night", inDays(4), "20:30", "Rosewood Park", [THEO, NOAH, PRIYA], { myStatus: "pending" }),
+    plan("climb", "Climbing after work", inDays(5), "18:30", "48 Foundry Lane", [JONAS, NOAH, MAYA]),
+    plan("supper", "Supper club: dumplings", inDays(8), "19:00", "7 Orchard Row", [PRIYA, ELISE, THEO, MAYA], { isMine: true }),
+    plan("market", "Winter market wander", inDays(11), "15:00", "Harbour Square", [ELISE, JONAS, NOAH, MAYA, THEO, PRIYA]),
+    plan("hike", "New Year's morning hike", nextMonth(1), "09:00", "Miller's Ridge trailhead", [THEO, JONAS, MAYA]),
+    plan("quiz", "Pub quiz rematch", nextMonth(9), "19:30", "21 Lantern Street", [NOAH, ELISE, PRIYA, MAYA]),
+  ];
+  // Today's plans: only the calendar shows these, Home starts from the next plan.
+  const todays = [
+    plan("ramen", "Ramen lunch", today, "12:30", "15 Juniper Street", [PRIYA, MAYA], { isMine: true }),
+    plan("games", "Board game night", today, "19:30", "Elise's place", [ELISE, THEO, NOAH, JONAS, MAYA]),
+  ];
+  const past = [
+    plan("picnic", "Picnic in Rosewood Park", ago(6), "16:00", "Rosewood Park", [THEO, PRIYA, JONAS, ELISE, MAYA], { isMine: true }),
+    plan("bake", "Cookie bake-off", ago(10), "14:00", "7 Orchard Row", [PRIYA, ELISE, MAYA]),
+    plan("gig", "Gig night", ago(15), "21:00", "33 Lantern Street", [THEO, NOAH, PRIYA, MAYA]),
+    plan("run", "Morning run club", ago(20), "07:30", "Rosewood Park", [JONAS, MAYA]),
+    plan("sunset", "Sunset hike", ago(34), "17:00", "Miller's Ridge trailhead", [JONAS, THEO, ELISE, NOAH, PRIYA, MAYA]),
+    plan("museum", "Museum late opening", ago(41), "19:00", "9 Gallery Row", [ELISE, NOAH, MAYA]),
+  ];
+  return { upcoming, todays, past };
+}
+
+const ME: GetMeOutput = {
+  me: MAYA,
+  displayName: "Maya",
+  email: "maya@example.com",
+  bio: "Always up for brunch, a hike or a gig.",
+  inviteTo: null,
+  weekStartsOnSunday: false,
+  emailNotifications: true,
+  friendCount: FRIENDS.length,
+  pendingFriendRequests: 0,
+  unreadActivity: 2,
+};
+
+/** What Home shows in sample-data mode. */
+export function sampleHome(now: Date = new Date()): {
+  me: GetMeOutput;
+  plans: Plan[];
+  memories: ListMemoriesOutput["memories"];
+} {
+  const { upcoming, past } = samplePlans(now);
+  const memories = past
+    .filter((p) => PHOTOS[p.id])
+    .map((p) => ({
+      planId: p.id,
+      title: p.title,
+      date: p.date ?? "",
+      photoCount: PHOTO_COUNTS[p.id] ?? 0,
+      photos: (PHOTOS[p.id] ?? []).map((file, i) => ({ id: `${p.id}-photo-${i}`, url: picture(file) })),
+    }));
+  return { me: ME, plans: upcoming, memories };
 }
 
 /** What Calendar shows in sample-data mode for the days `from` to `to`. */
 export function sampleCalendar(from: string, to: string, now: Date = new Date()) {
-  const { me, plans, earlier } = sampleHome(now);
+  const { upcoming, todays, past } = samplePlans(now);
   return {
-    weekStartsOnSunday: me.weekStartsOnSunday,
-    plans: [...earlier, ...plans].filter((p) => p.date !== null && p.date >= from && p.date <= to),
+    weekStartsOnSunday: ME.weekStartsOnSunday,
+    plans: [...past, ...todays, ...upcoming].filter((p) => p.date !== null && p.date >= from && p.date <= to),
+  };
+}
+
+/** What Profile shows in sample-data mode. */
+export function sampleProfile(now: Date = new Date()): GetMeOutput & { history: GetMyPlanHistoryOutput } {
+  const { upcoming, todays, past } = samplePlans(now);
+  return {
+    ...ME,
+    history: { upcomingCount: upcoming.length + todays.length, pastCount: past.length, pastPlans: past, nextOffset: null },
+  };
+}
+
+export function sampleFriends(): ListFriendsOutput {
+  return { friends: FRIENDS, requests: [] };
+}
+
+export function sampleGroups(): ListGroupsOutput {
+  return {
+    groups: [
+      { id: "sample-group-brunch", name: "Brunch club", emoji: "", description: null, avatarUrl: null, memberCount: 5 },
+      { id: "sample-group-climb", name: "Climbing crew", emoji: "", description: null, avatarUrl: null, memberCount: 4 },
+    ],
+    invitations: [],
+  };
+}
+
+/** What a plan's details show in sample-data mode; an unknown id opens the brunch. */
+export function samplePlan(
+  id: string,
+  now: Date = new Date(),
+): GetPlanOutput & { comments: ListPlanCommentsOutput["comments"]; photos: ListPlanPhotosOutput["photos"] } {
+  const { upcoming, todays, past } = samplePlans(now);
+  const all = [...upcoming, ...todays, ...past];
+  const found = all.find((p) => p.id === id) ?? all[0];
+  if (!found) throw new Error("No sample plans");
+  const organiser = found.isMine ? MAYA : (found.going[0] ?? MAYA);
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const comment = (n: number, author: Person, text: string, minutes: number) => ({
+    id: `${found.id}-comment-${n}`,
+    author,
+    text,
+    createdAt: minutesAgo(minutes),
+    isMine: author === MAYA,
+  });
+  return {
+    plan: found,
+    notes: "Table booked for six by the window. Bring an appetite!",
+    linkUrl: null,
+    organiser,
+    canManage: found.isMine,
+    guests: [
+      ...found.going.map((p) => ({
+        person: p,
+        status: "confirmed" as const,
+        role: p === organiser ? ("organiser" as const) : ("guest" as const),
+      })),
+      ...FRIENDS.filter((p) => !found.going.includes(p))
+        .slice(0, 1)
+        .map((p) => ({ person: p, status: "pending" as const, role: "guest" as const })),
+    ],
+    dateOptions: [],
+    ideas: [],
+    comments: [
+      comment(1, THEO, "I'm in. I'll bring the good coffee beans.", 190),
+      comment(2, PRIYA, "Can we get the corner table again?", 95),
+      comment(3, MAYA, "Already booked it!", 40),
+    ],
+    photos: (PHOTOS[found.id] ?? []).map((file, i) => ({
+      id: `${found.id}-photo-${i}`,
+      url: picture(file),
+      by: found.going[i % found.going.length] ?? MAYA,
+      isMine: false,
+    })),
   };
 }

@@ -77,3 +77,5 @@
 - [x] Phone app opens in light mode by default, with a Dark mode switch in Settings (asked 20:19)
 - [x] First App Store screenshot (Home with sample plans) in expo/assets/app-store/
 - [x] Second App Store screenshot (a different screen, sample content) as screenshot-2.png (asked 20:21)
+- [x] App Store screenshots: profile pictures for sample people and AI photos for Memories (asked 20:23)
+- [x] App Store screenshot set: welcome, home, calendar, new plan, plan details, profile, friends (asked 20:25)

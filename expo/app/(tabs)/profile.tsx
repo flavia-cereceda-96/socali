@@ -13,6 +13,7 @@ import { setPendingFriendRequests, setUnreadActivity } from "@/lib/badges";
 import { dayKey } from "@/lib/dates";
 import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
+import { sampleProfile, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
 
 /** One number about the person, as a paper sticker. */
@@ -28,7 +29,10 @@ function Stat({ value, label, paper }: { value: number; label: string; paper: st
 export default function ProfileScreen() {
   const padding = useTabScreenPadding();
   const [loadingMore, setLoadingMore] = useState(false);
-  const { data, setData, failed, loading, reload } = useLoad("profile", async () => {
+  const sample = useSampleData();
+  const { data, setData, failed, loading, reload } = useLoad(sample ? "profile-sample" : "profile", async () => {
+    // Store screenshots: a made-up profile in place of the signed-in account.
+    if (sample) return sampleProfile();
     const [me, history] = await Promise.all([getMe(), getMyPlanHistory({ today: dayKey(new Date()) })]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);

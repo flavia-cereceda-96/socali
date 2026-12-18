@@ -22,6 +22,7 @@ import {
 import { setPendingFriendRequests } from "@/lib/badges";
 import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
+import { sampleFriends, sampleGroups, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
 
 type Person = ListFriendsOutput["friends"][number];
@@ -67,13 +68,16 @@ export default function FriendsScreen() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Person[] | null>(null);
   const [asked, setAsked] = useState<string[]>([]);
-  const { data, setData, failed, loading, reload } = useLoad("friends", async () => {
+  const sample = useSampleData();
+  const { data, setData, failed, loading, reload } = useLoad(sample ? "friends-sample" : "friends", async () => {
+    // Store screenshots: made-up friends in place of the signed-in account's.
+    if (sample) return sampleFriends();
     const next = await listFriends();
     setPendingFriendRequests(next.requests.length);
     return next;
   });
 
-  const groups = useLoad("groups", listGroups);
+  const groups = useLoad(sample ? "groups-sample" : "groups", async () => (sample ? sampleGroups() : listGroups()));
 
   const answerGroup = async (group: Group, accept: boolean) => {
     const before = groups.data;
