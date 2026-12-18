@@ -1022,6 +1022,208 @@
       }
     },
     {
+      "name": "getMyPlanHistory",
+      "method": "GET",
+      "path": "/api/public/me/history",
+      "file": "src/routes/api/public/me.history.ts",
+      "summary": "How many plans the caller has coming up and how many they went to, with one page of the past ones, most recent first. `today` is the caller's local day.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "today"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "upcomingCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pastCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pastPlans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "emoji": {
+                  "type": "string"
+                },
+                "date": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "endDate": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "time": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "endTime": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "location": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dateConfirmed": {
+                  "type": "boolean"
+                },
+                "isMine": {
+                  "type": "boolean"
+                },
+                "myStatus": {
+                  "type": "string",
+                  "enum": [
+                    "confirmed",
+                    "declined",
+                    "pending"
+                  ]
+                },
+                "going": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "userId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "username": {
+                        "type": "string"
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "userId",
+                      "name",
+                      "username",
+                      "avatarUrl"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "goingCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "emoji",
+                "date",
+                "endDate",
+                "time",
+                "endTime",
+                "location",
+                "dateConfirmed",
+                "isMine",
+                "myStatus",
+                "going",
+                "goingCount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "upcomingCount",
+          "pastCount",
+          "pastPlans",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getPerson",
       "method": "GET",
       "path": "/api/public/people/$id",
@@ -2065,6 +2267,91 @@
         "required": [
           "groups",
           "invitations"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMemories",
+      "method": "GET",
+      "path": "/api/public/memories",
+      "file": "src/routes/api/public/memories.ts",
+      "summary": "Past plans the caller went to that have photos, most recent first, each with a few of its photos. `today` is the caller's local day.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "today"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "memories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "planId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                },
+                "photoCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "photos": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "planId",
+                "title",
+                "date",
+                "photoCount",
+                "photos"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "memories"
         ],
         "additionalProperties": false
       }
@@ -3358,9 +3645,11 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
+    "src/lib/api-plans.server.ts": "sha256:7c7c579e7dd2e400a0f456551c3477829bc629107c8e3b8175aed106bc455873",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/group.ts": "sha256:92b8d8cf90384f97f7280e22005bfab0594a265dfaead728a0b4b05883930301",
     "src/lib/api-schemas/person.ts": "sha256:f4f44199613b25db0144751933fb81c87a70469c41f952f1bb6b7f39226543ae",
+    "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
@@ -3377,7 +3666,9 @@
     "src/routes/api/public/groups.ts": "sha256:c4300a9f8f79500ac130470d674d923936999d2da2e4e71f0c0e27a34bd84608",
     "src/routes/api/public/idea-options.$id.vote.ts": "sha256:b3b687de3414fe4fc1a9499a93b1db68d724afb8e955c23e2cc80d1012df9dd0",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
+    "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
     "src/routes/api/public/me.ts": "sha256:0093348f8b79c7f52df760e608502ce4c8cdbd3d8b8ef9adee9e901257c056b8",
+    "src/routes/api/public/memories.ts": "sha256:0326497cb8d5932589f04d95cda4e30e2afedafb22810fb068c6daabebb033b3",
     "src/routes/api/public/people.$id.ts": "sha256:57d72671a0534939b1af6df95dd6882e01509a04ecf986de89958b2fa355c1d3",
     "src/routes/api/public/people.ts": "sha256:e00bfa0eb35744745e9a7610f5851f93ca9c493567d46952b422ce5a0d578f1d",
     "src/routes/api/public/photos.$id.ts": "sha256:89a8414c2dd3d70840f1033fa219f5d22b4fd211d1e5fef4278b6dcdbf587abe",
@@ -3387,7 +3678,7 @@
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:e2d4a20eebe6de1e8e9cfad5e87fd13db1b23776d84c44e0e26c82dba9bc4f4d",
     "src/routes/api/public/plans.$id.ts": "sha256:13a15e77b842cfaaf679dc030e96c0451cd946c88b193a4ebec89dfb08831867",
-    "src/routes/api/public/plans.ts": "sha256:1e774e17bfd0f4235ef938d46401c5d59cccee298a10905f18e810f0d48f2be2",
+    "src/routes/api/public/plans.ts": "sha256:e20f1cecfa4ad5a468f2d347a724c183ea679d2519e8157fd144445507576aca",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }

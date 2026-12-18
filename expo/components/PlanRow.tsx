@@ -5,7 +5,7 @@ import { Faces } from "@/components/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import type { ListPlansOutput } from "@/lib/api.gen";
-import { dayNumber, dayTag, timeLabel } from "@/lib/dates";
+import { dayNumber, dayTag, pastDayLabel, timeLabel } from "@/lib/dates";
 
 export type Plan = ListPlansOutput["plans"][number];
 
@@ -28,15 +28,26 @@ function DayBlock({ date }: { date: string | null }) {
   );
 }
 
-/** One plan in a list. With `onAnswer`, an invitation that still needs a reply shows its two answers. */
+/**
+ * One plan in a list. With `onAnswer`, an invitation that still needs a reply shows its two answers; with `past`,
+ * the line under the title is the full date, year included.
+ */
 export function PlanRow({
   plan,
   onAnswer,
+  past,
 }: {
   plan: Plan;
+  past?: boolean;
   onAnswer?: (plan: Plan, status: "confirmed" | "declined") => void;
 }) {
-  const when = !plan.date ? "Date to be decided" : plan.time ? timeLabel(plan.time) : "All day";
+  const when = !plan.date
+    ? "Date to be decided"
+    : past
+      ? pastDayLabel(plan.date)
+      : plan.time
+        ? timeLabel(plan.time)
+        : "All day";
   return (
     <View className="py-stack">
       <Pressable

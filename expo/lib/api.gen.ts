@@ -280,6 +280,40 @@ export function getMe(): Promise<GetMeOutput> {
   return api.get<GetMeOutput>(`/api/public/me`);
 }
 
+export interface GetMyPlanHistoryInput {
+  today: string;
+  offset?: number;
+}
+export interface GetMyPlanHistoryOutput {
+  upcomingCount: number;
+  pastCount: number;
+  pastPlans: {
+    id: string;
+    title: string;
+    emoji: string;
+    date: string | null;
+    endDate: string | null;
+    time: string | null;
+    endTime: string | null;
+    location: string | null;
+    dateConfirmed: boolean;
+    isMine: boolean;
+    myStatus: "confirmed" | "declined" | "pending" | "__unknown__";
+    going: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    }[];
+    goingCount: number;
+  }[];
+  nextOffset: number | null;
+}
+/** How many plans the caller has coming up and how many they went to, with one page of the past ones, most recent first. `today` is the caller's local day. */
+export function getMyPlanHistory(input: GetMyPlanHistoryInput): Promise<GetMyPlanHistoryOutput> {
+  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}}}}) as GetMyPlanHistoryOutput);
+}
+
 export interface GetPersonInput {
   id: string;
 }
@@ -479,6 +513,26 @@ export interface ListGroupsOutput {
 /** The groups the caller belongs to and the group invitations waiting for their answer. */
 export function listGroups(): Promise<ListGroupsOutput> {
   return api.get<ListGroupsOutput>(`/api/public/groups`);
+}
+
+export interface ListMemoriesInput {
+  today: string;
+}
+export interface ListMemoriesOutput {
+  memories: {
+    planId: string;
+    title: string;
+    date: string;
+    photoCount: number;
+    photos: {
+      id: string;
+      url: string;
+    }[];
+  }[];
+}
+/** Past plans the caller went to that have photos, most recent first, each with a few of its photos. `today` is the caller's local day. */
+export function listMemories(input: ListMemoriesInput): Promise<ListMemoriesOutput> {
+  return api.get<ListMemoriesOutput>(`/api/public/memories` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListPlanCommentsInput {

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
-import { toPerson, type PersonRow } from "@/lib/api-schemas/person";
+import { buildPlans } from "@/lib/api-plans.server";
+import { toPerson } from "@/lib/api-schemas/person";
 import { EVENT_COLUMNS, Plan, toPlan, type EventRow } from "@/lib/api-schemas/plan";
 
 const MAX_PLANS = 100;
@@ -29,47 +30,7 @@ export const Route = createFileRoute("/api/public/plans")({
             .order("id", { ascending: true })
             .limit(MAX_PLANS);
           if (error) throw error;
-          const rows = (events ?? []) as EventRow[];
-          if (rows.length === 0) return { plans: [] };
-
-          const { data: participants, error: partError } = await supabase
-            .from("event_participants")
-            .select("event_id, user_id, status")
-            .in(
-              "event_id",
-              rows.map((e) => e.id),
-            );
-          if (partError) throw partError;
-
-          const personIds = new Set<string>();
-          for (const e of rows) if (e.creator_rsvp === "confirmed") personIds.add(e.created_by);
-          for (const p of participants ?? []) if (p.status === "confirmed") personIds.add(p.user_id);
-          const people = new Map<string, PersonRow>();
-          if (personIds.size > 0) {
-            const { data: profiles, error: profileError } = await supabase
-              .from("profiles")
-              .select("user_id, username, display_name, avatar_url")
-              .in("user_id", [...personIds]);
-            if (profileError) throw profileError;
-            for (const p of profiles ?? []) people.set(p.user_id, p);
-          }
-
-          const plans = rows.flatMap((e) => {
-            const mine = (participants ?? []).filter((p) => p.event_id === e.id);
-            const myStatus = mine.find((p) => p.user_id === userId)?.status;
-            // A declined invitation stays out of the caller's lists.
-            if (e.created_by !== userId && myStatus === "declined") return [];
-            const goingIds = [
-              ...(e.creator_rsvp === "confirmed" ? [e.created_by] : []),
-              ...mine.filter((p) => p.status === "confirmed").map((p) => p.user_id),
-            ];
-            const going = [...new Set(goingIds)].flatMap((id) => {
-              const person = people.get(id);
-              return person ? [toPerson(person)] : [];
-            });
-            return [toPlan(e, userId, myStatus, going)];
-          });
-          return { plans };
+          return { plans: await buildPlans(supabase, userId, (events ?? []) as EventRow[]) };
         },
       }),
       apiPost({

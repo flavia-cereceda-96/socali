@@ -73,3 +73,26 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
 }
+
+/**
+ * Splits dated plans, soonest first, into this calendar month and the one after it. Plans further out are left
+ * out; one that began earlier and is still running counts as this month.
+ */
+export function splitByMonth<T extends { date: string | null }>(
+  plans: T[],
+  today: Date = new Date(),
+): { thisMonth: T[]; nextMonth: T[]; nextMonthName: string } {
+  const startOfNext = dayKey(new Date(today.getFullYear(), today.getMonth() + 1, 1));
+  const startOfAfter = dayKey(new Date(today.getFullYear(), today.getMonth() + 2, 1));
+  return {
+    thisMonth: plans.filter((p) => p.date !== null && p.date < startOfNext),
+    nextMonth: plans.filter((p) => p.date !== null && p.date >= startOfNext && p.date < startOfAfter),
+    nextMonthName: MONTHS_LONG[(today.getMonth() + 1) % 12] ?? "",
+  };
+}
+
+/** "26 Nov 2026" for a day in the past. */
+export function pastDayLabel(key: string): string {
+  const d = parseDay(key);
+  return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
+}

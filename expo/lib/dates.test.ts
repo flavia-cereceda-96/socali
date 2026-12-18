@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { dayKey, dayLabel, dayTag, parseDay, planDays } from "./dates";
+import { dayKey, dayLabel, dayTag, parseDay, planDays, splitByMonth } from "./dates";
 
 test("a day key round-trips through a local date", () => {
   expect(dayKey(parseDay("2026-12-20"))).toBe("2026-12-20");
@@ -24,4 +24,15 @@ test("a day beyond the coming week is tagged with its month, so two Saturdays ar
   expect(dayTag("2026-12-20", today)).toBe("SUN");
   expect(dayTag("2026-12-26", today)).toBe("DEC");
   expect(dayTag("2027-01-23", today)).toBe("JAN");
+});
+
+test("coming up shows this month and one more month, nothing further out", () => {
+  const today = new Date(2026, 11, 18);
+  const plans = ["2026-12-15", "2026-12-18", "2026-12-31", "2027-01-01", "2027-01-31", "2027-02-01", null].map(
+    (date) => ({ date }),
+  );
+  const split = splitByMonth(plans, today);
+  expect(split.thisMonth.map((p) => p.date)).toEqual(["2026-12-15", "2026-12-18", "2026-12-31"]);
+  expect(split.nextMonth.map((p) => p.date)).toEqual(["2027-01-01", "2027-01-31"]);
+  expect(split.nextMonthName).toBe("January");
 });

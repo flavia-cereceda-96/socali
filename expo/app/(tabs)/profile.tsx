@@ -1,29 +1,60 @@
 import { router } from "expo-router";
-import { ScrollView, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, FlatList, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
+import { PlanRow } from "@/components/PlanRow";
 import { Row } from "@/components/Row";
 import { LoadFailed } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getMe } from "@/lib/api.gen";
+import { getMe, getMyPlanHistory } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity } from "@/lib/badges";
+import { dayKey } from "@/lib/dates";
 import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { useLoad } from "@/lib/useLoad";
 
+/** One number about the person, as a paper sticker. */
+function Stat({ value, label, paper }: { value: number; label: string; paper: string }) {
+  return (
+    <View className={`min-h-[72px] flex-1 items-center justify-center rounded-card px-stack py-item ${paper}`} accessible>
+      <Text className="font-display text-[24px] leading-[30px] text-ink">{value}</Text>
+      <Text className="text-center text-[13px] leading-[18px] text-ink">{label}</Text>
+    </View>
+  );
+}
+
 export default function ProfileScreen() {
   const padding = useTabScreenPadding();
-  const { data, failed, loading, reload } = useLoad("profile", async () => {
-    const me = await getMe();
+  const [loadingMore, setLoadingMore] = useState(false);
+  const { data, setData, failed, loading, reload } = useLoad("profile", async () => {
+    const [me, history] = await Promise.all([getMe(), getMyPlanHistory({ today: dayKey(new Date()) })]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);
-    return me;
+    return { ...me, history };
   });
   const missing = data ? [!data.me.avatarUrl && "a photo", !data.bio && "a line about you"].filter(Boolean) : [];
 
-  return (
-    <ScrollView className="flex-1 bg-background" contentContainerStyle={[readable, padding, { paddingHorizontal: 20 }]}>
+  const more = async () => {
+    const offset = data?.history.nextOffset;
+    if (!data || offset == null || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await getMyPlanHistory({ today: dayKey(new Date()), offset });
+      setData({
+        ...data,
+        history: { ...page, pastPlans: [...data.history.pastPlans, ...page.pastPlans] },
+      });
+    } catch {
+      // The list keeps what it has; scrolling again retries.
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const header = (
+    <View>
       <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
         Profile
       </Text>
@@ -47,9 +78,14 @@ export default function ProfileScreen() {
             </Text>
           ) : null}
           {data.bio ? <Text className="mt-item text-center text-[17px] leading-[22px]">{data.bio}</Text> : null}
-          <Text className="mt-item text-center text-[13px] leading-[18px] text-muted-foreground">
-            {data.friendCount === 1 ? "1 friend" : `${data.friendCount} friends`}
-          </Text>
+        </View>
+      ) : null}
+
+      {data ? (
+        <View className="mt-group flex-row gap-stack">
+          <Stat value={data.friendCount} label={data.friendCount === 1 ? "Friend" : "Friends"} paper="bg-lilac" />
+          <Stat value={data.history.upcomingCount} label="Coming up" paper="bg-mint" />
+          <Stat value={data.history.pastCount} label={data.history.pastCount === 1 ? "Past plan" : "Past plans"} paper="bg-peach" />
         </View>
       ) : null}
 
@@ -71,6 +107,31 @@ export default function ProfileScreen() {
         <Row label="Notifications" onPress={() => router.push("/activity")} />
         <Row label="Settings" onPress={() => router.push("/settings")} />
       </View>
-    </ScrollView>
+
+      {data ? (
+        <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
+          Past plans
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <FlatList
+      className="flex-1 bg-background"
+      data={data?.history.pastPlans ?? []}
+      keyExtractor={(plan) => plan.id}
+      renderItem={({ item }) => <PlanRow plan={item} past />}
+      ListHeaderComponent={header}
+      ListEmptyComponent={
+        data ? (
+          <Text className="text-[17px] leading-[22px] text-muted-foreground">Plans you went to will show up here.</Text>
+        ) : undefined
+      }
+      ListFooterComponent={loadingMore ? <ActivityIndicator className="my-inset" /> : undefined}
+      onEndReached={() => void more()}
+      onEndReachedThreshold={0.5}
+      contentContainerStyle={[readable, padding, { paddingHorizontal: 20 }]}
+    />
   );
 }

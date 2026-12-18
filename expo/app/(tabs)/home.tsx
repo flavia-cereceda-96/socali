@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { SymbolView } from "expo-symbols";
@@ -10,9 +11,9 @@ import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { getMe, listPlans, respondToPlan } from "@/lib/api.gen";
+import { getMe, listMemories, listPlans, respondToPlan, type ListMemoriesOutput } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
-import { dayKey, dayLabel, timeLabel } from "@/lib/dates";
+import { dayKey, dayLabel, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
@@ -50,6 +51,48 @@ function NextPlan({ plan }: { plan: Plan }) {
   );
 }
 
+type Memory = ListMemoriesOutput["memories"][number];
+type HomeRow =
+  | { kind: "heading"; key: string; title: string }
+  | { kind: "note"; key: string; text: string }
+  | { kind: "plan"; key: string; plan: Plan };
+
+/** A past plan as a strip of its photos; tapping it opens the plan. */
+function MemoryCard({ memory }: { memory: Memory }) {
+  const colors = useThemeColors();
+  const extra = memory.photoCount - memory.photos.length;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${memory.title}, ${pastDayLabel(memory.date)}, ${memory.photoCount === 1 ? "1 photo" : `${memory.photoCount} photos`}`}
+      onPress={() => router.push(`/plan/${memory.planId}`)}
+      className="mb-inset active:opacity-80"
+    >
+      <View className="flex-row gap-inline overflow-hidden rounded-card">
+        {memory.photos.map((photo, i) => (
+          <View key={photo.id} className="flex-1">
+            <Image
+              source={{ uri: photo.url }}
+              contentFit="cover"
+              transition={200}
+              style={{ width: "100%", aspectRatio: memory.photos.length === 1 ? 16 / 9 : 1, backgroundColor: colors.muted }}
+            />
+            {extra > 0 && i === memory.photos.length - 1 ? (
+              <View className="absolute bottom-[8px] right-[8px] rounded-full bg-ink px-item py-inline">
+                <Text className="font-strong text-[13px] leading-[18px] text-white">+{extra}</Text>
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      <Text className="mt-stack font-display text-[17px] leading-[22px]" numberOfLines={1}>
+        {memory.title}
+      </Text>
+      <Text className="text-[13px] leading-[18px] text-muted-foreground">{pastDayLabel(memory.date)}</Text>
+    </Pressable>
+  );
+}
+
 export default function HomeScreen() {
   const padding = useTabScreenPadding();
   const toast = useToast();
@@ -57,10 +100,16 @@ export default function HomeScreen() {
   const unread = useUnreadActivity();
   const [refreshing, setRefreshing] = useState(false);
   const { data, setData, failed, loading, reload } = useLoad("home", async () => {
-    const [me, plans] = await Promise.all([getMe(), listPlans({ from: dayKey(new Date()) })]);
+    const today = dayKey(new Date());
+    const [me, plans, memories] = await Promise.all([
+      getMe(),
+      listPlans({ from: today }),
+      // Memories are an extra: Home still shows the plans when they cannot be loaded.
+      listMemories({ today }).catch(() => ({ memories: [] })),
+    ]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);
-    return { me, plans: plans.plans };
+    return { me, plans: plans.plans, memories: memories.memories };
   });
 
   const plans = data?.plans ?? [];
@@ -68,6 +117,26 @@ export default function HomeScreen() {
   const coming = plans.filter((p) => !waiting.includes(p));
   const next = coming.find((p) => p.myStatus === "confirmed");
   const later = coming.filter((p) => p !== next);
+  const { thisMonth, nextMonth, nextMonthName } = splitByMonth(later);
+  const undated = later.filter((p) => !p.date);
+  const memories = data?.memories ?? [];
+
+  const rows: HomeRow[] = [];
+  if (data && plans.length > 0) {
+    rows.push({ kind: "heading", key: "h-this", title: "Coming up this month" });
+    if (thisMonth.length === 0) {
+      rows.push({ kind: "note", key: "n-this", text: next ? "Nothing else planned this month." : "Nothing planned this month yet." });
+    }
+    for (const plan of thisMonth) rows.push({ kind: "plan", key: plan.id, plan });
+    if (nextMonth.length > 0) {
+      rows.push({ kind: "heading", key: "h-next", title: nextMonthName });
+      for (const plan of nextMonth) rows.push({ kind: "plan", key: plan.id, plan });
+    }
+    if (undated.length > 0) {
+      rows.push({ kind: "heading", key: "h-undated", title: "Date to be decided" });
+      for (const plan of undated) rows.push({ kind: "plan", key: plan.id, plan });
+    }
+  }
 
   const answer = async (plan: Plan, status: "confirmed" | "declined") => {
     const before = data;
@@ -135,11 +204,6 @@ export default function HomeScreen() {
           </View>
         </View>
       ) : null}
-      {later.length > 0 ? (
-        <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-          Coming up
-        </Text>
-      ) : null}
     </View>
   );
 
@@ -153,14 +217,37 @@ export default function HomeScreen() {
       </View>
     ) : undefined;
 
+  const footer =
+    memories.length > 0 ? (
+      <View className="mt-group">
+        <Text accessibilityRole="header" className="mb-item font-display text-[17px] leading-[22px]">
+          Memories
+        </Text>
+        {memories.map((memory) => (
+          <MemoryCard key={memory.planId} memory={memory} />
+        ))}
+      </View>
+    ) : undefined;
+
   return (
     <View className="flex-1 bg-background">
       <FlatList
-        data={later}
-        keyExtractor={(plan) => plan.id}
-        renderItem={({ item }) => <PlanRow plan={item} />}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        renderItem={({ item }) =>
+          item.kind === "plan" ? (
+            <PlanRow plan={item.plan} />
+          ) : item.kind === "heading" ? (
+            <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
+              {item.title}
+            </Text>
+          ) : (
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">{item.text}</Text>
+          )
+        }
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
+        ListFooterComponent={footer}
         contentContainerStyle={[readable, padding, { paddingHorizontal: 20 }]}
         refreshControl={
           <RefreshControl

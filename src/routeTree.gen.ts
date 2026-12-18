@@ -32,6 +32,7 @@ import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
 import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
 import { Route as ApiPublicGroupsRouteImport } from './routes/api/public/groups'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicMemoriesRouteImport } from './routes/api/public/memories'
 import { Route as ApiPublicPeopleRouteImport } from './routes/api/public/people'
 import { Route as ApiPublicPlansRouteImport } from './routes/api/public/plans'
 import { Route as ApiPublicReportsRouteImport } from './routes/api/public/reports'
@@ -44,6 +45,7 @@ import { Route as ApiPublicCommentsIdRouteImport } from './routes/api/public/com
 import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/public/friend-requests.$id'
 import { Route as ApiPublicGroupsIdRouteImport } from './routes/api/public/groups.$id'
 import { Route as ApiPublicMeAvatarRouteImport } from './routes/api/public/me.avatar'
+import { Route as ApiPublicMeHistoryRouteImport } from './routes/api/public/me.history'
 import { Route as ApiPublicPeopleIdRouteImport } from './routes/api/public/people.$id'
 import { Route as ApiPublicPhotosIdRouteImport } from './routes/api/public/photos.$id'
 import { Route as ApiPublicPlansIdRouteImport } from './routes/api/public/plans.$id'
@@ -172,6 +174,11 @@ const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
   path: '/api/public/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMemoriesRoute = ApiPublicMemoriesRouteImport.update({
+  id: '/api/public/memories',
+  path: '/api/public/memories',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPeopleRoute = ApiPublicPeopleRouteImport.update({
   id: '/api/public/people',
   path: '/api/public/people',
@@ -231,6 +238,11 @@ const ApiPublicGroupsIdRoute = ApiPublicGroupsIdRouteImport.update({
 const ApiPublicMeAvatarRoute = ApiPublicMeAvatarRouteImport.update({
   id: '/avatar',
   path: '/avatar',
+  getParentRoute: () => ApiPublicMeRoute,
+} as any)
+const ApiPublicMeHistoryRoute = ApiPublicMeHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
   getParentRoute: () => ApiPublicMeRoute,
 } as any)
 const ApiPublicPeopleIdRoute = ApiPublicPeopleIdRouteImport.update({
@@ -324,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/api/public/friends': typeof ApiPublicFriendsRoute
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
   '/api/public/reports': typeof ApiPublicReportsRoute
@@ -336,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
+  '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
   '/api/public/photos/$id': typeof ApiPublicPhotosIdRoute
   '/api/public/plans/$id': typeof ApiPublicPlansIdRouteWithChildren
@@ -373,6 +387,7 @@ export interface FileRoutesByTo {
   '/api/public/friends': typeof ApiPublicFriendsRoute
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
   '/api/public/reports': typeof ApiPublicReportsRoute
@@ -385,6 +400,7 @@ export interface FileRoutesByTo {
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
+  '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
   '/api/public/photos/$id': typeof ApiPublicPhotosIdRoute
   '/api/public/plans/$id': typeof ApiPublicPlansIdRouteWithChildren
@@ -423,6 +439,7 @@ export interface FileRoutesById {
   '/api/public/friends': typeof ApiPublicFriendsRoute
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
   '/api/public/reports': typeof ApiPublicReportsRoute
@@ -435,6 +452,7 @@ export interface FileRoutesById {
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
+  '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
   '/api/public/photos/$id': typeof ApiPublicPhotosIdRoute
   '/api/public/plans/$id': typeof ApiPublicPlansIdRouteWithChildren
@@ -474,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/public/friends'
     | '/api/public/groups'
     | '/api/public/me'
+    | '/api/public/memories'
     | '/api/public/people'
     | '/api/public/plans'
     | '/api/public/reports'
@@ -486,6 +505,7 @@ export interface FileRouteTypes {
     | '/api/public/friend-requests/$id'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
+    | '/api/public/me/history'
     | '/api/public/people/$id'
     | '/api/public/photos/$id'
     | '/api/public/plans/$id'
@@ -523,6 +543,7 @@ export interface FileRouteTypes {
     | '/api/public/friends'
     | '/api/public/groups'
     | '/api/public/me'
+    | '/api/public/memories'
     | '/api/public/people'
     | '/api/public/plans'
     | '/api/public/reports'
@@ -535,6 +556,7 @@ export interface FileRouteTypes {
     | '/api/public/friend-requests/$id'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
+    | '/api/public/me/history'
     | '/api/public/people/$id'
     | '/api/public/photos/$id'
     | '/api/public/plans/$id'
@@ -572,6 +594,7 @@ export interface FileRouteTypes {
     | '/api/public/friends'
     | '/api/public/groups'
     | '/api/public/me'
+    | '/api/public/memories'
     | '/api/public/people'
     | '/api/public/plans'
     | '/api/public/reports'
@@ -584,6 +607,7 @@ export interface FileRouteTypes {
     | '/api/public/friend-requests/$id'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
+    | '/api/public/me/history'
     | '/api/public/people/$id'
     | '/api/public/photos/$id'
     | '/api/public/plans/$id'
@@ -622,6 +646,7 @@ export interface RootRouteChildren {
   ApiPublicFriendsRoute: typeof ApiPublicFriendsRoute
   ApiPublicGroupsRoute: typeof ApiPublicGroupsRouteWithChildren
   ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
+  ApiPublicMemoriesRoute: typeof ApiPublicMemoriesRoute
   ApiPublicPeopleRoute: typeof ApiPublicPeopleRouteWithChildren
   ApiPublicPlansRoute: typeof ApiPublicPlansRouteWithChildren
   ApiPublicReportsRoute: typeof ApiPublicReportsRoute
@@ -799,6 +824,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/memories': {
+      id: '/api/public/memories'
+      path: '/api/public/memories'
+      fullPath: '/api/public/memories'
+      preLoaderRoute: typeof ApiPublicMemoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/people': {
       id: '/api/public/people'
       path: '/api/public/people'
@@ -881,6 +913,13 @@ declare module '@tanstack/react-router' {
       path: '/avatar'
       fullPath: '/api/public/me/avatar'
       preLoaderRoute: typeof ApiPublicMeAvatarRouteImport
+      parentRoute: typeof ApiPublicMeRoute
+    }
+    '/api/public/me/history': {
+      id: '/api/public/me/history'
+      path: '/history'
+      fullPath: '/api/public/me/history'
+      preLoaderRoute: typeof ApiPublicMeHistoryRouteImport
       parentRoute: typeof ApiPublicMeRoute
     }
     '/api/public/people/$id': {
@@ -1009,10 +1048,12 @@ const ApiPublicGroupsRouteWithChildren = ApiPublicGroupsRoute._addFileChildren(
 
 interface ApiPublicMeRouteChildren {
   ApiPublicMeAvatarRoute: typeof ApiPublicMeAvatarRoute
+  ApiPublicMeHistoryRoute: typeof ApiPublicMeHistoryRoute
 }
 
 const ApiPublicMeRouteChildren: ApiPublicMeRouteChildren = {
   ApiPublicMeAvatarRoute: ApiPublicMeAvatarRoute,
+  ApiPublicMeHistoryRoute: ApiPublicMeHistoryRoute,
 }
 
 const ApiPublicMeRouteWithChildren = ApiPublicMeRoute._addFileChildren(
@@ -1086,6 +1127,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFriendsRoute: ApiPublicFriendsRoute,
   ApiPublicGroupsRoute: ApiPublicGroupsRouteWithChildren,
   ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
+  ApiPublicMemoriesRoute: ApiPublicMemoriesRoute,
   ApiPublicPeopleRoute: ApiPublicPeopleRouteWithChildren,
   ApiPublicPlansRoute: ApiPublicPlansRouteWithChildren,
   ApiPublicReportsRoute: ApiPublicReportsRoute,
