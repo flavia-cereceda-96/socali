@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
-      "bundleIdentifier": "com.cali.app"
+      "bundleIdentifier": "com.socialcali.mobile"
     },
     "web": {
       "bundler": "metro",
