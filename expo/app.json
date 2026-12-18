@@ -2,7 +2,7 @@
   "expo": {
     "name": "Cali",
     "slug": "p437aa7d002a1413ba0ad9ce0f8a8fbfe",
-    "version": "1.0.0",
+    "version": "1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
