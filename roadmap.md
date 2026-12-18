@@ -70,7 +70,7 @@
 - [x] Phone app screens: Home (next plan, replies needed, coming up), Calendar (month with plan dots), New plan (day, time, place, invite friends), Friends (list, requests, search and add), Profile (sign out)
 - [x] Phone app: create an account (username, bio and photo, email code), forgot password, and delete account
 - [x] Phone app: plan detail (guests, comments, photos, polls), groups, edit profile and settings, notifications, privacy policy screen
-- [ ] Publish the web app so installed phone builds can reach the new plans, friends and profile data
+- [x] Publish the web app so installed phone builds can reach the new plans, friends and profile data (live site answers the phone's requests since 22:05 on 18 Dec)
 - [ ] Store listing text and a first check on an iPhone
 - [x] Connect the App Store Connect account and link it to this project
 - [ ] Create the app record for com.socialcali.mobile in App Store Connect (none exists yet), then upload a first build to TestFlight from Publish → App Store — waits on the user
@@ -80,3 +80,5 @@
 - [x] App Store screenshots: profile pictures for sample people and AI photos for Memories (asked 20:23)
 - [x] App Store screenshot set: welcome, home, calendar, new plan, plan details, profile, friends (asked 20:25)
 - [x] Profile: friends carousel, past plans capped at 5 with Show all, and a "Haven't seen in a while" carousel with Suggest a plan (asked 20:31)
+- [x] TestFlight feedback: Home, Calendar, Friends and Profile no longer draw under the iPhone's clock and battery (checked on the iPhone simulator)
+- [ ] Upload the fixed version to TestFlight from Publish → App Store → Upload to TestFlight — waits on the user

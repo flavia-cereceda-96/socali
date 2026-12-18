@@ -249,6 +249,7 @@ export default function HomeScreen() {
             <Text className="text-[17px] leading-[22px] text-muted-foreground">{item.text}</Text>
           )
         }
+        contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}

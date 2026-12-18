@@ -277,6 +277,7 @@ export default function ProfileScreen() {
 
   return (
     <FlatList
+      contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       data={showAll ? past : past.slice(0, PAST_PREVIEW)}
       keyExtractor={(plan) => plan.id}

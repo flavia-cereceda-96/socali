@@ -6,8 +6,10 @@ import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { space } from "./theme";
 
 /**
- * Padding for a tab screen's scroll content. iPhone's tab bar insets the scroll view itself; Android needs the
- * status bar inset, and Quick view also clears its floating bar.
+ * Padding for a tab screen's scroll content. On iPhone the screen's list sets
+ * `contentInsetAdjustmentBehavior="automatic"`, which clears the status bar and the tab bar, so no inset is added
+ * here; without that prop the content draws under the clock. Android needs the status bar inset, and Quick view
+ * also clears its floating bar.
  */
 export function useTabScreenPadding() {
   const insets = useSafeAreaInsets();

@@ -235,6 +235,7 @@ export default function FriendsScreen() {
       className="bg-background"
     >
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={rows}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"

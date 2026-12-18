@@ -64,6 +64,7 @@ export default function CalendarScreen() {
   return (
     <View className="flex-1 bg-background">
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={dayPlans}
         keyExtractor={(plan) => plan.id}
         renderItem={({ item }) => <PlanRow plan={item} />}
