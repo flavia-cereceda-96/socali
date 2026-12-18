@@ -105,6 +105,7 @@ export default function SignUpScreen() {
       className="bg-background"
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           readable,

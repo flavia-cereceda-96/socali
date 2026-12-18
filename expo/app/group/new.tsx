@@ -50,6 +50,7 @@ export default function NewGroupScreen() {
       className="bg-background"
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           readable,

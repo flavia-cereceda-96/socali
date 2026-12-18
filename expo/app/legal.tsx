@@ -58,6 +58,7 @@ export default function LegalScreen() {
 
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       contentContainerStyle={[
         readable,

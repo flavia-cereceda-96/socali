@@ -76,6 +76,7 @@ export default function ForgotPasswordScreen() {
       className="bg-background"
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           readable,

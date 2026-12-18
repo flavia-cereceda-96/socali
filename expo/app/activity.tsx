@@ -90,6 +90,7 @@ export default function ActivityScreen() {
 
   return (
     <FlatList
+      contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       data={data?.items ?? []}
       keyExtractor={(item) => item.id}

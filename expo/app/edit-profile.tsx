@@ -94,6 +94,7 @@ export default function EditProfileScreen() {
       className="bg-background"
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           readable,

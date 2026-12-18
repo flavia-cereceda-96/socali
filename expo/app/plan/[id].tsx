@@ -484,6 +484,7 @@ export default function PlanScreen() {
       className="bg-background"
     >
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={data?.comments ?? []}
         keyExtractor={(comment) => comment.id}
         keyboardShouldPersistTaps="handled"

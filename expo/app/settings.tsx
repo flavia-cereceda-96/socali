@@ -40,6 +40,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       contentContainerStyle={[
         readable,

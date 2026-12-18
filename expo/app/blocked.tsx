@@ -32,6 +32,7 @@ export default function BlockedScreen() {
 
   return (
     <FlatList
+      contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       data={data?.blocks ?? []}
       keyExtractor={(block) => block.id}

@@ -44,6 +44,7 @@ export default function LoginScreen() {
       className="bg-background"
     >
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           readable,

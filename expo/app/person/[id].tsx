@@ -58,6 +58,7 @@ export default function PersonScreen() {
   const relation = data?.relation;
   return (
     <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       contentContainerStyle={[
         readable,

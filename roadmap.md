@@ -81,4 +81,6 @@
 - [x] App Store screenshot set: welcome, home, calendar, new plan, plan details, profile, friends (asked 20:25)
 - [x] Profile: friends carousel, past plans capped at 5 with Show all, and a "Haven't seen in a while" carousel with Suggest a plan (asked 20:31)
 - [x] TestFlight feedback: Home, Calendar, Friends and Profile no longer draw under the iPhone's clock and battery (checked on the iPhone simulator)
+- [x] TestFlight feedback 22:18 and 22:20: plan details and every other screen with a Back bar start below the bar, and Profile's last cards clear the bottom bar (checked on the iPhone simulator)
+- [ ] TestFlight feedback 22:18: plan details "a bit slow to load" — not looked into yet
 - [ ] Upload the fixed version to TestFlight from Publish → App Store → Upload to TestFlight — waits on the user
