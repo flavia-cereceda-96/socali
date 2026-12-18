@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { FriendChips } from "@/components/FriendChips";
-import { createPlan, getPlan, listFriends, updatePlan } from "@/lib/api.gen";
+import { InvitePicker } from "@/components/InvitePicker";
+import { createPlan, getGroup, getPlan, listFriends, listGroups, updatePlan } from "@/lib/api.gen";
 import { dayKey, parseDay } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
-import { sampleFriends, useSampleData } from "@/lib/sample-data";
+import { sampleFriends, sampleGroupMemberIds, sampleGroups, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,6 +39,11 @@ export default function CreatePlanScreen() {
   const { data: friends } = useLoad(sample ? "create-friends-sample" : "create-friends", async () =>
     sample ? sampleFriends() : listFriends(),
   );
+  const { data: groups } = useLoad(sample ? "create-groups-sample" : "create-groups", async () =>
+    sample ? sampleGroups() : listGroups(),
+  );
+  const groupMemberIds = async (id: string) =>
+    sample ? sampleGroupMemberIds(id) : (await getGroup({ id })).members.map((member) => member.person.userId);
 
   // Editing starts from the plan as it is saved.
   const [loaded, setLoaded] = useState(!editing);
@@ -167,7 +172,13 @@ export default function CreatePlanScreen() {
         ) : friends && friends.friends.length > 0 ? (
           <View className="mt-group">
             <Text className="mb-stack font-strong text-[13px] leading-[18px]">Invite friends</Text>
-            <FriendChips friends={friends.friends} chosen={invited} onChange={setInvited} />
+            <InvitePicker
+              friends={friends.friends}
+              groups={groups?.groups ?? []}
+              chosen={invited}
+              onChange={setInvited}
+              groupMemberIds={groupMemberIds}
+            />
           </View>
         ) : null}
 

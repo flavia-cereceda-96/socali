@@ -224,6 +224,12 @@ export function sampleGroups(): ListGroupsOutput {
   };
 }
 
+/** The friends in a sample group, for picking a whole group in New plan. */
+export function sampleGroupMemberIds(id: string): string[] {
+  const members = id === "sample-group-climb" ? [THEO, JONAS, NOAH] : [THEO, PRIYA, ELISE, JONAS];
+  return members.map((member) => member.userId);
+}
+
 /** What a plan's details show in sample-data mode; an unknown id opens the brunch. */
 export function samplePlan(
   id: string,
