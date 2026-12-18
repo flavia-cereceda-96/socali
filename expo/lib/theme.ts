@@ -13,37 +13,55 @@ export const hairline = StyleSheet.hairlineWidth;
 // Hex mirror of the RGB channels in global.css — change a token in both places.
 export const palette = {
   light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
-    card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
+    background: "#ffffff",
+    foreground: "#1f1640",
+    card: "#f4f2fa",
+    cardForeground: "#1f1640",
+    primary: "#5b34e8",
     primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
+    secondary: "#f4f2fa",
+    secondaryForeground: "#1f1640",
+    muted: "#f4f2fa",
+    mutedForeground: "#5e5873",
+    destructive: "#b3261e",
     destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
+    border: "#ece8f5",
+    input: "#f4f2fa",
   },
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
+    background: "#120c29",
+    foreground: "#f4f2fa",
+    card: "#1f1640",
+    cardForeground: "#f4f2fa",
+    primary: "#a792ff",
+    primaryForeground: "#120c29",
+    secondary: "#2a2050",
+    secondaryForeground: "#f4f2fa",
+    muted: "#2a2050",
+    mutedForeground: "#b3acc9",
+    destructive: "#ff7a70",
+    destructiveForeground: "#120c29",
+    border: "#332a5c",
+    input: "#2a2050",
   },
+} as const;
+
+// Cali's idea: plans are paper stickers on a white door; they stick, tilt a little, and carry faces.
+// Sticker papers keep their colour in both appearances, with ink lettering on them.
+export const sticker = {
+  ink: "#1f1640",
+  purple: "#5b34e8",
+  mint: "#c9f7dd",
+  mintStrong: "#6feba0",
+  lime: "#d4f06a",
+  peach: "#ffd6cc",
+  lilac: "#ebe5ff",
+  white: "#ffffff",
+} as const;
+
+// Depth under a sticker: one soft, low shadow.
+export const depth = {
+  sticker: { boxShadow: "0 10px 24px rgba(31, 22, 64, 0.16)" },
 } as const;
 
 export type ColorScheme = keyof typeof palette;

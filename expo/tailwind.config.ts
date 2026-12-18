@@ -24,7 +24,15 @@ export default {
         destructive: { DEFAULT: semantic("destructive"), foreground: semantic("destructive-foreground") },
         border: semantic("border"),
         input: semantic("input"),
+        // Sticker papers: fixed in both appearances, always with ink lettering.
+        ink: "#1f1640",
+        mint: { DEFAULT: "#c9f7dd", strong: "#6feba0", ink: "#24503a" },
+        lime: "#d4f06a",
+        peach: "#ffd6cc",
+        lilac: "#ebe5ff",
+        grape: "#5b34e8",
       },
+      fontFamily: { sans: ["DMSans_400Regular"], strong: ["DMSans_500Medium"], display: ["DMSans_700Bold"] },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.
       spacing: { inline: "4px", stack: "8px", item: "12px", inset: "16px", margin: "20px", group: "32px", pause: "48px", hero: "96px" },
       borderWidth: { hairline: hairlineWidth() },
