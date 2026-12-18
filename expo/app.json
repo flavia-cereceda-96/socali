@@ -29,7 +29,15 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cali opens your photo library so you can choose a profile photo and share photos on your plans.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "android": {
       "package": "com.cali.app"

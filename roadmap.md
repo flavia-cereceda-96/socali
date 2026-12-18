@@ -68,9 +68,9 @@
 - [x] Add the native phone app to this project (app ID com.cali.app, Cali's colours, font, icon and welcome screen)
 - [x] Phone app log in with the same accounts as the web app, and the bottom bar: Home, Calendar, Friends, Profile and New plan
 - [x] Phone app screens: Home (next plan, replies needed, coming up), Calendar (month with plan dots), New plan (day, time, place, invite friends), Friends (list, requests, search and add), Profile (sign out)
-- [ ] Phone app: create an account (username, bio and photo, email code), forgot password, and delete account
-- [ ] Phone app: plan detail (guests, comments, photos, polls), groups, edit profile and settings, notifications, privacy policy screen
+- [x] Phone app: create an account (username, bio and photo, email code), forgot password, and delete account
+- [x] Phone app: plan detail (guests, comments, photos, polls), groups, edit profile and settings, notifications, privacy policy screen
 - [ ] Publish the web app so installed phone builds can reach the new plans, friends and profile data
 - [ ] Store listing text and a first check on an iPhone
-- [ ] Connect the App Store Connect account and link it to this project (user asked 19:51) — waits on the user completing the connect card
-- [ ] Connect the Apple Developer account and upload a first build to TestFlight — needs the user's App Store Connect API key in Publish
+- [x] Connect the App Store Connect account and link it to this project
+- [ ] Create the app record for com.cali.app in App Store Connect (none exists yet), then upload a first build to TestFlight from Publish → App Store — waits on the user

@@ -1,0 +1,529 @@
+import { Image } from "expo-image";
+import * as Linking from "expo-linking";
+import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useState } from "react";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Avatar } from "@/components/Avatar";
+import { FriendChips } from "@/components/FriendChips";
+import { HeaderActions } from "@/components/native";
+import { PersonLine } from "@/components/PersonLine";
+import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
+import {
+  addPlanComment,
+  addPlanPhoto,
+  confirmPlanDate,
+  deletePlan,
+  deletePlanComment,
+  getPlan,
+  invitePeopleToPlan,
+  listFriends,
+  listPlanComments,
+  listPlanPhotos,
+  respondToPlan,
+  voteOnPlanDate,
+  voteOnPlanIdea,
+  type GetPlanOutput,
+  type ListPlanCommentsOutput,
+} from "@/lib/api.gen";
+import { confirm } from "@/lib/confirm";
+import { dayLabel, timeAgo, timeLabel } from "@/lib/dates";
+import { success, tick } from "@/lib/haptics";
+import { readable } from "@/lib/layout";
+import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
+import { symbolProps } from "@/lib/symbols";
+import { space, useThemeColors } from "@/lib/theme";
+import { useLoad } from "@/lib/useLoad";
+import { cn } from "@/lib/utils";
+
+type Comment = ListPlanCommentsOutput["comments"][number];
+type Guest = GetPlanOutput["guests"][number];
+
+const STATUS: Record<string, string> = { confirmed: "Going", declined: "Can't go", pending: "Invited" };
+
+function guestNote(guest: Guest): string {
+  const status = STATUS[guest.status] ?? "Invited";
+  return guest.role === "organiser" ? `Organiser · ${status}` : guest.role === "co-organiser" ? `Co-organiser · ${status}` : status;
+}
+
+/** One line of a poll: what is proposed, how many said yes, and the person's own yes. */
+function PollLine({
+  title,
+  detail,
+  yesCount,
+  mine,
+  chosen,
+  onVote,
+  onPick,
+}: {
+  title: string;
+  detail?: string | undefined;
+  yesCount: number;
+  mine: boolean;
+  chosen?: boolean;
+  onVote: () => void;
+  onPick?: (() => void) | undefined;
+}) {
+  return (
+    <View className="min-h-[52px] flex-row items-center gap-item py-stack">
+      <View className="flex-1">
+        <Text className="font-display text-[17px] leading-[22px]">{title}</Text>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">
+          {chosen ? "Chosen" : [detail, yesCount === 1 ? "1 yes" : `${yesCount} yes`].filter(Boolean).join(", ")}
+        </Text>
+      </View>
+      {onPick ? (
+        <Button variant="ghost" onPress={onPick}>
+          Pick
+        </Button>
+      ) : null}
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: mine }}
+        accessibilityLabel={`Works for me: ${title}`}
+        onPress={onVote}
+        className={cn(
+          "min-h-[44px] min-w-[64px] items-center justify-center rounded-full px-inset",
+          mine ? "bg-primary" : "bg-secondary active:bg-muted",
+        )}
+      >
+        <Text className={cn("font-strong text-[15px]", mine && "text-primary-foreground")}>{mine ? "Voted yes" : "Yes"}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export default function PlanScreen() {
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const colors = useThemeColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const { data, setData, failed, loading, reload } = useLoad(`plan-${id}`, async () => {
+    const [detail, comments, photos] = await Promise.all([
+      getPlan({ id }),
+      listPlanComments({ id }),
+      listPlanPhotos({ id }),
+    ]);
+    return { ...detail, comments: comments.comments, photos: photos.photos };
+  });
+  const { data: friends } = useLoad(`plan-friends-${id}`, listFriends);
+
+  const failedToast = () => toast.show({ message: "That didn't go through. Try again." });
+  const plan = data?.plan;
+
+  const answer = async (status: "confirmed" | "declined") => {
+    if (!data || !plan || plan.myStatus === status) return;
+    const before = data;
+    tick();
+    setData({ ...data, plan: { ...plan, myStatus: status } });
+    try {
+      await respondToPlan({ id, status });
+      if (status === "confirmed") success();
+      await reload();
+    } catch {
+      setData(before);
+      failedToast();
+    }
+  };
+
+  const voteDate = async (optionId: string) => {
+    if (!data) return;
+    const before = data;
+    tick();
+    setData({
+      ...data,
+      dateOptions: data.dateOptions.map((o) =>
+        o.id === optionId
+          ? { ...o, myVote: o.myVote === "yes" ? null : "yes", yesCount: o.yesCount + (o.myVote === "yes" ? -1 : 1) }
+          : o,
+      ),
+    });
+    const current = before.dateOptions.find((o) => o.id === optionId);
+    try {
+      await voteOnPlanDate({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
+    } catch {
+      setData(before);
+      failedToast();
+    }
+  };
+
+  const voteIdea = async (optionId: string) => {
+    if (!data) return;
+    const before = data;
+    tick();
+    setData({
+      ...data,
+      ideas: data.ideas.map((o) =>
+        o.id === optionId
+          ? { ...o, myVote: o.myVote === "yes" ? null : "yes", yesCount: o.yesCount + (o.myVote === "yes" ? -1 : 1) }
+          : o,
+      ),
+    });
+    const current = before.ideas.find((o) => o.id === optionId);
+    try {
+      await voteOnPlanIdea({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
+    } catch {
+      setData(before);
+      failedToast();
+    }
+  };
+
+  const pickDate = async (optionId: string, label: string) => {
+    if (!(await confirm(`Set the date to ${label}?`, "Everyone invited is told the date.", "Set date"))) return;
+    try {
+      await confirmPlanDate({ id, optionId });
+      success();
+      toast.show({ message: "Date set" });
+      await reload();
+    } catch {
+      failedToast();
+    }
+  };
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || !data) return;
+    setSending(true);
+    try {
+      const comment = await addPlanComment({ id, text });
+      setDraft("");
+      setData({ ...data, comments: [...data.comments, comment] });
+    } catch {
+      toast.show({ message: "Your comment wasn't sent. Try again." });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const commentAction = async (comment: Comment) => {
+    if (!data) return;
+    if (!comment.isMine) {
+      router.push({
+        pathname: "/report",
+        params: { type: "event_comment", id: comment.id, authorId: comment.author.userId, name: comment.author.name },
+      });
+      return;
+    }
+    if (!(await confirm("Delete your comment?", "It's removed for everyone on the plan.", "Delete"))) return;
+    const before = data;
+    setData({ ...data, comments: data.comments.filter((c) => c.id !== comment.id) });
+    try {
+      await deletePlanComment({ id: comment.id });
+    } catch {
+      setData(before);
+      failedToast();
+    }
+  };
+
+  const addPhoto = async () => {
+    if (!data) return;
+    setUploading(true);
+    try {
+      const picked = await pickPhoto(1280);
+      if (!picked) return;
+      const photo = await addPlanPhoto({ id, imageBase64: picked.base64 });
+      setData({ ...data, photos: [photo, ...data.photos] });
+      toast.show({ message: "Photo shared" });
+    } catch {
+      toast.show({ message: "Your photo wasn't shared. Try another one." });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const invite = async () => {
+    try {
+      await invitePeopleToPlan({ id, userIds: chosen });
+      toast.show({ message: chosen.length === 1 ? "Invitation sent" : "Invitations sent" });
+      setChosen([]);
+      setInviting(false);
+      await reload();
+    } catch {
+      failedToast();
+    }
+  };
+
+  const remove = async () => {
+    if (!plan) return;
+    if (!(await confirm(`Delete ${plan.title}?`, "The plan is removed for everyone invited. This can't be undone.", "Delete"))) return;
+    try {
+      await deletePlan({ id });
+      toast.show({ message: "Plan deleted" });
+      router.back();
+    } catch {
+      failedToast();
+    }
+  };
+
+  const onPlan = new Set(data?.guests.map((g) => g.person.userId) ?? []);
+  const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
+  const when = !plan?.date
+    ? "Date to be decided"
+    : [dayLabel(plan.date), plan.time ? timeLabel(plan.time) : null, plan.endTime ? `to ${timeLabel(plan.endTime)}` : null]
+        .filter(Boolean)
+        .join(", ");
+
+  const menu = data
+    ? [
+        ...(data.canManage
+          ? [{ label: "Edit plan", icon: "pencil" as const, onPress: () => router.push({ pathname: "/create", params: { id } }) }]
+          : []),
+        ...(plan?.isMine
+          ? [{ label: "Delete plan", icon: "trash" as const, destructive: true, onPress: () => void remove() }]
+          : [
+              {
+                label: "Report plan",
+                icon: "flag" as const,
+                onPress: () =>
+                  router.push({
+                    pathname: "/report",
+                    params: { type: "event", id, authorId: data.organiser.userId, name: data.organiser.name },
+                  }),
+              },
+            ]),
+      ]
+    : [];
+
+  const header = (
+    <View>
+      {menu.length > 0 ? <HeaderActions actions={[{ icon: "ellipsis.circle", label: "More", menu }]} /> : null}
+      {loading && !data ? (
+        <View>
+          <View className="h-[34px] w-3/4 rounded-full bg-muted" />
+          <View className="mb-group mt-item h-[18px] w-1/2 rounded-full bg-muted" />
+          <RowsSkeleton />
+        </View>
+      ) : null}
+      {failed && !data ? <LoadFailed what="this plan" onRetry={() => void reload()} /> : null}
+
+      {data && plan ? (
+        <View>
+          <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
+            {plan.title}
+          </Text>
+          <Text className="mt-stack text-[17px] leading-[22px]">{when}</Text>
+          {plan.location ? (
+            <Text className="mt-inline text-[17px] leading-[22px] text-muted-foreground">{plan.location}</Text>
+          ) : null}
+          {data.notes ? <Text className="mt-item text-[17px] leading-[22px]">{data.notes}</Text> : null}
+          {data.linkUrl ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(data.linkUrl ?? "")}
+              className="min-h-[44px] justify-center active:opacity-60"
+            >
+              <Text className="text-[17px] leading-[22px] text-primary" numberOfLines={1}>
+                {data.linkUrl}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          <View className="mt-group flex-row gap-stack" accessibilityRole="radiogroup" accessibilityLabel="Are you going?">
+            {(["confirmed", "declined"] as const).map((status) => {
+              const on = plan.myStatus === status;
+              return (
+                <Pressable
+                  key={status}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => void answer(status)}
+                  className={cn(
+                    "min-h-[48px] flex-1 items-center justify-center rounded-control px-inset",
+                    on ? "bg-primary" : "bg-primary/15 active:bg-primary/20",
+                  )}
+                >
+                  <Text className={cn("font-display text-[17px]", on ? "text-primary-foreground" : "text-primary")}>
+                    {status === "confirmed" ? (on ? "You're going" : "Going") : "Can't go"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {data.dateOptions.length > 0 ? (
+            <View className="mt-group">
+              <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
+                Which day works?
+              </Text>
+              {data.dateOptions.map((option) => {
+                const label = dayLabel(option.date);
+                return (
+                  <PollLine
+                    key={option.id}
+                    title={label}
+                    detail={option.startTime ? timeLabel(option.startTime) : undefined}
+                    yesCount={option.yesCount}
+                    mine={option.myVote === "yes"}
+                    onVote={() => void voteDate(option.id)}
+                    onPick={data.canManage ? () => void pickDate(option.id, label) : undefined}
+                  />
+                );
+              })}
+            </View>
+          ) : null}
+
+          {data.ideas.length > 0 ? (
+            <View className="mt-group">
+              <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
+                What should we do?
+              </Text>
+              {data.ideas.map((idea) => (
+                <PollLine
+                  key={idea.id}
+                  title={idea.title}
+                  yesCount={idea.yesCount}
+                  mine={idea.myVote === "yes"}
+                  chosen={idea.chosen}
+                  onVote={() => void voteIdea(idea.id)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
+            Who's in
+          </Text>
+          {data.guests.map((guest) => (
+            <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest)} />
+          ))}
+          {data.canManage && inviting ? (
+            <View className="mt-item">
+              {invitable.length === 0 ? (
+                <Text className="text-[17px] leading-[22px] text-muted-foreground">All your friends are already invited.</Text>
+              ) : (
+                <FriendChips friends={invitable} chosen={chosen} onChange={setChosen} />
+              )}
+              <View className="mt-inset flex-row gap-stack">
+                <Button className="flex-1" variant="tinted" onPress={() => setInviting(false)}>
+                  Cancel
+                </Button>
+                <Button className="flex-1" disabled={chosen.length === 0} onPress={() => void invite()}>
+                  Send invitations
+                </Button>
+              </View>
+            </View>
+          ) : data.canManage ? (
+            <Button className="mt-item" variant="tinted" onPress={() => setInviting(true)}>
+              Invite friends
+            </Button>
+          ) : null}
+
+          <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
+            Photos
+          </Text>
+          {data.photos.length > 0 ? (
+            <FlatList
+              horizontal
+              data={data.photos}
+              keyExtractor={(photo) => photo.id}
+              showsHorizontalScrollIndicator={false}
+              ItemSeparatorComponent={() => <View style={{ width: space.stack }} />}
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Photo shared by ${item.by.name}`}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/photo",
+                      params: { id: item.id, url: item.url, authorId: item.by.userId, name: item.by.name, mine: item.isMine ? "1" : "0" },
+                    })
+                  }
+                  className="active:opacity-80"
+                >
+                  <Image
+                    source={{ uri: item.url }}
+                    contentFit="cover"
+                    transition={200}
+                    style={{ width: 120, height: 120, borderRadius: 14, backgroundColor: colors.muted }}
+                  />
+                </Pressable>
+              )}
+            />
+          ) : (
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">Photos from the day will show up here.</Text>
+          )}
+          {photoPickingAvailable ? (
+            <Button className="mt-item" variant="tinted" disabled={uploading} onPress={() => void addPhoto()}>
+              {uploading ? "Sharing…" : "Add a photo"}
+            </Button>
+          ) : (
+            <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">Update Cali to add photos here.</Text>
+          )}
+
+          <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
+            Comments
+          </Text>
+          {data.comments.length === 0 ? (
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">Say something to get it going.</Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 96 : 0}
+      className="bg-background"
+    >
+      <FlatList
+        data={data?.comments ?? []}
+        keyExtractor={(comment) => comment.id}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={header}
+        contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: space.group }]}
+        renderItem={({ item }) => (
+          <View className="flex-row items-start gap-item py-stack">
+            <Avatar person={item.author} size={36} />
+            <View className="flex-1">
+              <Text className="text-[13px] leading-[18px] text-muted-foreground">
+                {item.author.name}, {timeAgo(item.createdAt)}
+              </Text>
+              <Text className="text-[17px] leading-[22px]">{item.text}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.isMine ? "Delete your comment" : `Report ${item.author.name}'s comment`}
+              onPress={() => void commentAction(item)}
+              className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
+            >
+              <SymbolView {...symbolProps(item.isMine ? "trash" : "flag")} size={18} tintColor={colors.mutedForeground} />
+            </Pressable>
+          </View>
+        )}
+      />
+      {data ? (
+        <View
+          className="flex-row items-end gap-stack bg-background px-margin pt-stack"
+          style={{ paddingBottom: insets.bottom + space.stack }}
+        >
+          <Input
+            className="max-h-[120px] flex-1"
+            value={draft}
+            onChangeText={setDraft}
+            accessibilityLabel="Add a comment"
+            placeholder="Add a comment"
+            multiline
+            maxLength={1000}
+          />
+          <Button disabled={sending || !draft.trim()} onPress={() => void send()}>
+            {sending ? "Sending…" : "Send"}
+          </Button>
+        </View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
