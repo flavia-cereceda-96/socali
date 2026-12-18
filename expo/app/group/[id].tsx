@@ -26,6 +26,7 @@ import {
 import { confirm } from "@/lib/confirm";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { sampleFriends, sampleGroup, sampleProfile, useSampleData } from "@/lib/sample-data";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 
@@ -41,7 +42,9 @@ export default function GroupScreen() {
   const [about, setAbout] = useState("");
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const { data, failed, loading, reload } = useLoad(`group-${id}`, async () => {
+  const sample = useSampleData();
+  const { data, failed, loading, reload } = useLoad(`group-${id}${sample ? "-sample" : ""}`, async () => {
+    if (sample) return { ...sampleGroup(id), myId: sampleProfile().me.userId, friends: sampleFriends().friends };
     const [group, me, friends] = await Promise.all([getGroup({ id }), getMe(), listFriends()]);
     return { ...group, myId: me.me.userId, friends: friends.friends };
   });

@@ -3,6 +3,7 @@ import { useGlobalSearchParams } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 
 import type {
+  GetGroupOutput,
   GetMeOutput,
   GetMyPlanHistoryOutput,
   GetPlanOutput,
@@ -217,10 +218,33 @@ export function sampleCatchUps(now: Date = new Date()): ListFriendsToCatchUpOutp
 export function sampleGroups(): ListGroupsOutput {
   return {
     groups: [
-      { id: "sample-group-brunch", name: "Brunch club", emoji: "", description: null, avatarUrl: null, memberCount: 5 },
-      { id: "sample-group-climb", name: "Climbing crew", emoji: "", description: null, avatarUrl: null, memberCount: 4 },
+      { id: "sample-group-brunch", name: "Brunch club", emoji: "🥞", description: null, avatarUrl: null, memberCount: 5 },
+      { id: "sample-group-climb", name: "Climbing crew", emoji: "🧗", description: null, avatarUrl: null, memberCount: 4 },
     ],
     invitations: [],
+  };
+}
+
+/** What a group's page shows in sample-data mode; an unknown id opens the brunch club. */
+export function sampleGroup(id: string): GetGroupOutput {
+  const groups = sampleGroups().groups;
+  const group = groups.find((g) => g.id === id) ?? groups[0];
+  if (!group) throw new Error("No sample groups");
+  const climbing = group.id === "sample-group-climb";
+  const others = climbing ? [MAYA, JONAS, NOAH] : [PRIYA, MAYA, ELISE, JONAS];
+  return {
+    group: {
+      ...group,
+      description: climbing ? "Tuesday nights at the wall, weekends outdoors." : "Sunday regulars. Always hunting for a new spot.",
+    },
+    members: [
+      { person: THEO, isAdmin: true, isCreator: true },
+      ...others.map((p, i) => ({ person: p, isAdmin: i === 0, isCreator: false })),
+    ],
+    invited: [],
+    isCreator: false,
+    isAdmin: false,
+    isInvited: false,
   };
 }
 
