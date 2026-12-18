@@ -32,5 +32,13 @@
         "fullDescription": "Cali is a social calendar built for making plans with friends and actually following through on them.\n\nStart a plan in seconds. Write what you want to do, add a place and a few notes, then invite the friends you want to come along. If nobody can agree on a day, add a date poll and let everyone vote. If the group isn't sure what to do, they can weigh in on that as well.\n\nSee who's in at a glance. Every plan shows who is going and how many spots are left, and a dedicated section highlights the invitations that need your reply, so you never leave a friend waiting.\n\nYour calendar brings everything together. Check any day to see what's planned, or enjoy a free evening when nothing is on. The home screen keeps your upcoming plans and invitations close, so organizing a night out takes very little effort.\n\nAfter the event, the fun carries on. Add photos from the day, leave comments, and look back on past plans in your profile. Those get-togethers become memories you can revisit whenever you like.\n\nKey features:\n\n- Create plans with a place, notes, and a guest list\n- Date polls so the group can pick a day that works\n- Spot counts and attendance, so you know who is going\n- A shared calendar showing your plans by day\n- Groups of friends for quick invitations\n- Comments and photos on every plan\n- Past plans and memories saved to your profile\n- Notifications for invitations and replies\n\nCali also gives you control over your experience. You can block people, report problems, and delete your account from within the app.\n\nWhether it's brunch, a gig, a sunset hike, or a casual hangout, Cali helps you gather your friends and put it on the calendar. Download it and plan your next get-together today."
       }
     }
+  },
+  "lovable": {
+    "appleAppRecord": {
+      "projectId": "437aa7d0-02a1-413b-a0ad-9ce0f8a8fbfe",
+      "bundleId": "com.socialcali.mobile",
+      "ascAppId": "6849320126",
+      "firstPushedAt": "2026-12-18T21:05:40Z"
+    }
   }
 }
