@@ -52,25 +52,60 @@ export const Route = createFileRoute("/api/public/plans/$id")({
         input: z.object({ id: z.uuid() }),
         output: PlanDetail,
         handler: async ({ input, supabase, userId }) => {
-          const { data: event, error } = await supabase
-            .from("events")
-            .select(
-              "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, confirmed_what_option_id",
-            )
-            .eq("id", input.id)
-            .maybeSingle();
-          if (error) throw error;
+          // The reads that need only the plan's id go out together; each round trip to the database costs about
+          // the same, so one after another they made the plan slow to open.
+          const [eventRead, participantRead, optionRead, whatRead] = await Promise.all([
+            supabase
+              .from("events")
+              .select(
+                "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, confirmed_what_option_id",
+              )
+              .eq("id", input.id)
+              .maybeSingle(),
+            supabase.from("event_participants").select("user_id, status, role").eq("event_id", input.id),
+            supabase
+              .from("event_date_options")
+              .select("id, proposed_date, start_time, end_time")
+              .eq("event_id", input.id)
+              .order("proposed_date", { ascending: true })
+              .order("id", { ascending: true }),
+            supabase
+              .from("event_what_options")
+              .select("id, title, link")
+              .eq("event_id", input.id)
+              .order("created_at", { ascending: true })
+              .order("id", { ascending: true }),
+          ]);
+          const event = eventRead.data;
+          if (eventRead.error) throw eventRead.error;
           if (!event) throw apiError(404, "Plan not found");
-          const { data: participants, error: partError } = await supabase
-            .from("event_participants")
-            .select("user_id, status, role")
-            .eq("event_id", input.id);
-          if (partError) throw partError;
-          const parts = participants ?? [];
+          if (participantRead.error) throw participantRead.error;
+          if (whatRead.error) throw whatRead.error;
+          // The date poll only shows while the day is still open.
+          if (!event.date_confirmed && optionRead.error) throw optionRead.error;
+          const parts = participantRead.data ?? [];
+          const options = event.date_confirmed ? [] : (optionRead.data ?? []);
+          const whatOptions = whatRead.data ?? [];
+          const optionIds = options.map((o) => o.id);
+          const whatIds = whatOptions.map((o) => o.id);
+
+          const [people, voteRead, whatVoteRead] = await Promise.all([
+            loadPeople(supabase, [event.created_by, ...parts.map((p) => p.user_id)]),
+            optionIds.length
+              ? supabase.from("event_date_votes").select("date_option_id, user_id, vote").in("date_option_id", optionIds)
+              : { data: [], error: null },
+            whatIds.length
+              ? supabase.from("event_what_votes").select("what_option_id, user_id, vote").in("what_option_id", whatIds)
+              : { data: [], error: null },
+          ]);
+          if (voteRead.error) throw voteRead.error;
+          if (whatVoteRead.error) throw whatVoteRead.error;
+          const votes = voteRead.data ?? [];
+          const whatVotes = whatVoteRead.data ?? [];
+
           const mine = parts.find((p) => p.user_id === userId);
           const isMine = event.created_by === userId;
           const canManage = isMine || mine?.role === "co-admin";
-          const people = await loadPeople(supabase, [event.created_by, ...parts.map((p) => p.user_id)]);
           const organiser = people.get(event.created_by) ?? unknownPerson(event.created_by);
 
           const guests = [
@@ -87,47 +122,20 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           ];
           const going = guests.filter((g) => g.status === "confirmed").map((g) => g.person);
 
-          let dateOptions: z.input<typeof PlanDetail>["dateOptions"] = [];
-          if (!event.date_confirmed) {
-            const { data: options, error: optionError } = await supabase
-              .from("event_date_options")
-              .select("id, proposed_date, start_time, end_time")
-              .eq("event_id", input.id)
-              .order("proposed_date", { ascending: true })
-              .order("id", { ascending: true });
-            if (optionError) throw optionError;
-            const ids = (options ?? []).map((o) => o.id);
-            const { data: votes, error: voteError } = ids.length
-              ? await supabase.from("event_date_votes").select("date_option_id, user_id, vote").in("date_option_id", ids)
-              : { data: [], error: null };
-            if (voteError) throw voteError;
-            dateOptions = (options ?? []).map((o) => {
-              const cast = (votes ?? []).filter((v) => v.date_option_id === o.id);
-              return {
-                id: o.id,
-                date: o.proposed_date,
-                startTime: hhmm(o.start_time),
-                endTime: hhmm(o.end_time),
-                yesCount: cast.filter((v) => v.vote === "yes").length,
-                myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
-              };
-            });
-          }
+          const dateOptions: z.input<typeof PlanDetail>["dateOptions"] = options.map((o) => {
+            const cast = votes.filter((v) => v.date_option_id === o.id);
+            return {
+              id: o.id,
+              date: o.proposed_date,
+              startTime: hhmm(o.start_time),
+              endTime: hhmm(o.end_time),
+              yesCount: cast.filter((v) => v.vote === "yes").length,
+              myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
+            };
+          });
 
-          const { data: whatOptions, error: whatError } = await supabase
-            .from("event_what_options")
-            .select("id, title, link")
-            .eq("event_id", input.id)
-            .order("created_at", { ascending: true })
-            .order("id", { ascending: true });
-          if (whatError) throw whatError;
-          const whatIds = (whatOptions ?? []).map((o) => o.id);
-          const { data: whatVotes, error: whatVoteError } = whatIds.length
-            ? await supabase.from("event_what_votes").select("what_option_id, user_id, vote").in("what_option_id", whatIds)
-            : { data: [], error: null };
-          if (whatVoteError) throw whatVoteError;
-          const ideas = (whatOptions ?? []).map((o) => {
-            const cast = (whatVotes ?? []).filter((v) => v.what_option_id === o.id);
+          const ideas = whatOptions.map((o) => {
+            const cast = whatVotes.filter((v) => v.what_option_id === o.id);
             return {
               id: o.id,
               title: o.title,

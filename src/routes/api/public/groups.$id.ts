@@ -23,17 +23,16 @@ export const Route = createFileRoute("/api/public/groups/$id")({
           isInvited: z.boolean(),
         }),
         handler: async ({ input, supabase, userId }) => {
-          const { data: group, error } = await supabase
-            .from("groups")
-            .select("id, name, emoji, description, avatar_url, created_by")
-            .eq("id", input.id)
-            .maybeSingle();
+          const [{ data: group, error }, { data: rows, error: memberError }] = await Promise.all([
+            supabase
+              .from("groups")
+              .select("id, name, emoji, description, avatar_url, created_by")
+              .eq("id", input.id)
+              .maybeSingle(),
+            supabase.from("group_members").select("user_id, membership_status, role").eq("group_id", input.id),
+          ]);
           if (error) throw error;
           if (!group) throw apiError(404, "Group not found");
-          const { data: rows, error: memberError } = await supabase
-            .from("group_members")
-            .select("user_id, membership_status, role")
-            .eq("group_id", input.id);
           if (memberError) throw memberError;
           const people = await loadPeople(
             supabase,

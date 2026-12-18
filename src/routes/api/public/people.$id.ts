@@ -20,20 +20,22 @@ export const Route = createFileRoute("/api/public/people/$id")({
           requestId: z.uuid().nullable(),
         }),
         handler: async ({ input, supabase, userId }) => {
-          const { data: profile, error } = await supabase
-            .from("profiles")
-            .select("user_id, username, display_name, avatar_url, bio, invite_to")
-            .eq("user_id", input.id)
-            .maybeSingle();
+          const [{ data: profile, error }, { data: links, error: linkError }] = await Promise.all([
+            supabase
+              .from("profiles")
+              .select("user_id, username, display_name, avatar_url, bio, invite_to")
+              .eq("user_id", input.id)
+              .maybeSingle(),
+            supabase
+              .from("friends")
+              .select("id, status, user_id")
+              .in("status", ["accepted", "pending"])
+              .or(
+                `and(user_id.eq.${userId},friend_id.eq.${input.id}),and(user_id.eq.${input.id},friend_id.eq.${userId})`,
+              ),
+          ]);
           if (error) throw error;
           if (!profile) throw apiError(404, "Person not found");
-          const { data: links, error: linkError } = await supabase
-            .from("friends")
-            .select("id, status, user_id")
-            .in("status", ["accepted", "pending"])
-            .or(
-              `and(user_id.eq.${userId},friend_id.eq.${input.id}),and(user_id.eq.${input.id},friend_id.eq.${userId})`,
-            );
           if (linkError) throw linkError;
           const rows = links ?? [];
           const incoming = rows.find((r) => r.status === "pending" && r.user_id === input.id);

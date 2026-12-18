@@ -105,16 +105,15 @@ export default function HomeScreen() {
     // Store screenshots: made-up plans in place of the signed-in account.
     if (sample) return sampleHome();
     const today = dayKey(new Date());
-    const [me, plans, memories] = await Promise.all([
-      getMe(),
-      listPlans({ from: today }),
-      // Memories are an extra: Home still shows the plans when they cannot be loaded.
-      listMemories({ today }).catch(() => ({ memories: [] })),
-    ]);
+    const [me, plans] = await Promise.all([getMe(), listPlans({ from: today })]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);
-    return { me, plans: plans.plans, memories: memories.memories };
+    return { me, plans: plans.plans };
   });
+  // Memories are an extra and the slowest read, so the plans show without waiting for them.
+  const { data: memoryData, reload: reloadMemories } = useLoad(sample ? "home-memories-sample" : "home-memories", async () =>
+    sample ? sampleHome().memories : (await listMemories({ today: dayKey(new Date()) })).memories,
+  );
 
   const plans = data?.plans ?? [];
   const waiting = plans.filter((p) => !p.isMine && p.myStatus === "pending");
@@ -123,7 +122,7 @@ export default function HomeScreen() {
   const later = coming.filter((p) => p !== next);
   const { thisMonth, nextMonth, nextMonthName } = splitByMonth(later);
   const undated = later.filter((p) => !p.date);
-  const memories = data?.memories ?? [];
+  const memories = memoryData ?? [];
 
   const rows: HomeRow[] = [];
   if (data && plans.length > 0) {
@@ -259,7 +258,7 @@ export default function HomeScreen() {
             refreshing={refreshing}
             onRefresh={async () => {
               setRefreshing(true);
-              await reload();
+              await Promise.all([reload(), reloadMemories()]);
               setRefreshing(false);
             }}
           />

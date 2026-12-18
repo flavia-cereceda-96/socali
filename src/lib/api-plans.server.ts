@@ -54,29 +54,37 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
 
 /** Every dated plan the caller made or answered, split into coming up and past as of `today`. */
 export async function planHistory(supabase: Client, userId: string, today: string) {
-  const rows: PlanDayRow[] = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { data, error } = await supabase
-      .from("events")
-      .select("id, date, end_date, created_by, creator_rsvp")
-      .not("date", "is", null)
-      .order("id", { ascending: true })
-      .range(page * PAGE, page * PAGE + PAGE - 1);
-    if (error) throw error;
-    rows.push(...(data ?? []));
-    if ((data ?? []).length < PAGE) break;
-  }
-  const answers = new Map<string, string>();
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { data, error } = await supabase
-      .from("event_participants")
-      .select("event_id, status")
-      .eq("user_id", userId)
-      .order("event_id", { ascending: true })
-      .range(page * PAGE, page * PAGE + PAGE - 1);
-    if (error) throw error;
-    for (const p of data ?? []) answers.set(p.event_id, p.status);
-    if ((data ?? []).length < PAGE) break;
-  }
+  // The two lists do not depend on each other, so they are read side by side.
+  const readDays = async () => {
+    const rows: PlanDayRow[] = [];
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { data, error } = await supabase
+        .from("events")
+        .select("id, date, end_date, created_by, creator_rsvp")
+        .not("date", "is", null)
+        .order("id", { ascending: true })
+        .range(page * PAGE, page * PAGE + PAGE - 1);
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if ((data ?? []).length < PAGE) break;
+    }
+    return rows;
+  };
+  const readAnswers = async () => {
+    const answers = new Map<string, string>();
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { data, error } = await supabase
+        .from("event_participants")
+        .select("event_id, status")
+        .eq("user_id", userId)
+        .order("event_id", { ascending: true })
+        .range(page * PAGE, page * PAGE + PAGE - 1);
+      if (error) throw error;
+      for (const p of data ?? []) answers.set(p.event_id, p.status);
+      if ((data ?? []).length < PAGE) break;
+    }
+    return answers;
+  };
+  const [rows, answers] = await Promise.all([readDays(), readAnswers()]);
   return splitPlanHistory(rows, answers, userId, today);
 }

@@ -42,14 +42,14 @@ export const Route = createFileRoute("/api/public/activity")({
           const ids = (pick: (row: (typeof rows)[number]) => string | null) => [
             ...new Set(rows.flatMap((r) => (pick(r) ? [pick(r) as string] : []))),
           ];
-          const people = await loadPeople(
-            supabase,
-            ids((r) => r.source_user_id),
-          );
           const eventIds = ids((r) => r.event_id);
           const groupIds = ids((r) => r.group_id);
           const commentIds = ids((r) => r.comment_id);
-          const [events, groups, comments] = await Promise.all([
+          const [people, events, groups, comments] = await Promise.all([
+            loadPeople(
+              supabase,
+              ids((r) => r.source_user_id),
+            ),
             eventIds.length ? supabase.from("events").select("id, title").in("id", eventIds) : { data: [], error: null },
             groupIds.length ? supabase.from("groups").select("id, name").in("id", groupIds) : { data: [], error: null },
             commentIds.length

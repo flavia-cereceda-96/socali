@@ -20,31 +20,34 @@ const Me = z.object({
 });
 
 async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promise<z.input<typeof Me>> {
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, week_starts_on")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) throw error;
+  // One round trip's wait for all four, not four: Home and Calendar both open with this.
+  const [profileRead, friendRead, pendingRead, unreadRead] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, week_starts_on")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("friends")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "accepted")
+      .or(`user_id.eq.${userId},friend_id.eq.${userId}`),
+    supabase.from("friends").select("id", { count: "exact", head: true }).eq("status", "pending").eq("friend_id", userId),
+    supabase
+      .from("activity_feed")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("is_read", false),
+  ]);
+  const profile = profileRead.data;
+  if (profileRead.error) throw profileRead.error;
   if (!profile) throw apiError(404, "Profile not found");
-  const { count: friendCount, error: friendError } = await supabase
-    .from("friends")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "accepted")
-    .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
-  if (friendError) throw friendError;
-  const { count: pending, error: pendingError } = await supabase
-    .from("friends")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "pending")
-    .eq("friend_id", userId);
-  if (pendingError) throw pendingError;
-  const { count: unread, error: unreadError } = await supabase
-    .from("activity_feed")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("is_read", false);
-  if (unreadError) throw unreadError;
+  if (friendRead.error) throw friendRead.error;
+  if (pendingRead.error) throw pendingRead.error;
+  if (unreadRead.error) throw unreadRead.error;
+  const friendCount = friendRead.count;
+  const pending = pendingRead.count;
+  const unread = unreadRead.count;
   return {
     me: toPerson(profile),
     displayName: profile.display_name,
