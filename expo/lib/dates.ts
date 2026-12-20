@@ -56,13 +56,25 @@ export function dayTag(key: string, today: Date = new Date()): string {
 export const dayNumber = (key: string) => String(parseDay(key).getDate());
 export const monthTitle = (year: number, month: number) => `${names().monthsLong[month] ?? ""} ${year}`;
 
+/** "Sat 20 Dec" in the app's language. */
+function shortDate(key: string): string {
+  const d = parseDay(key);
+  const weekday = names().weekdays[d.getDay()] ?? "";
+  return `${weekday.charAt(0)}${weekday.slice(1).toLowerCase()} ${d.getDate()} ${names().months[d.getMonth()] ?? ""}`;
+}
+
 /** "Sat 20 Dec", or "Today" and "Tomorrow" for those days. */
 export function dayLabel(key: string, today: Date = new Date()): string {
   if (key === dayKey(today)) return t("Today");
   if (key === dayKey(addDays(today, 1))) return t("Tomorrow");
-  const d = parseDay(key);
-  const weekday = names().weekdays[d.getDay()] ?? "";
-  return `${weekday.charAt(0)}${weekday.slice(1).toLowerCase()} ${d.getDate()} ${names().months[d.getMonth()] ?? ""}`;
+  return shortDate(key);
+}
+
+/** Like dayLabel, but today and tomorrow keep their date: "Today · Sun 20 Dec". */
+export function datedDayLabel(key: string, today: Date = new Date()): string {
+  const label = dayLabel(key, today);
+  const date = shortDate(key);
+  return label === date ? date : `${label} · ${date}`;
 }
 
 /** "16:30" as the device writes a time of day. */

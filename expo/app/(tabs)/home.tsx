@@ -15,7 +15,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getMe, listMemories, listPlans, respondToPlan, type ListMemoriesOutput } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
-import { dayKey, dayLabel, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
+import { datedDayLabel, dayKey, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { turnOnPush } from "@/lib/push";
@@ -27,20 +27,20 @@ import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 import { syncLanguageWithAccount, useT } from "@/lib/i18n";
 
-/** The next plan the person is going to, as the purple sticker that leads the screen. */
+/** The next plan the person is going to, as the forest green card that leads the screen, date included. */
 function NextPlan({ plan }: { plan: Plan }) {
   const t = useT();
   return (
     <Pressable
-      className="rounded-hero bg-grape p-margin active:opacity-90"
-      style={[depth.sticker, { transform: [{ rotate: "-1.5deg" }] }]}
+      className="rounded-hero bg-forest p-margin active:opacity-90"
+      style={depth.sticker}
       onPress={() => router.push(`/plan/${plan.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={t("Next plan: {title}, {day}", { title: plan.title, day: plan.date ? dayLabel(plan.date) : t("date to be decided") })}
+      accessibilityLabel={t("Next plan: {title}, {day}", { title: plan.title, day: plan.date ? datedDayLabel(plan.date) : t("date to be decided") })}
     >
       <View className="self-start rounded-full bg-mint-strong px-item py-inline">
         <Text className="font-display text-[11px] tracking-widest text-ink">
-          {plan.date ? dayLabel(plan.date).toUpperCase() : t("DATE TO BE DECIDED")}
+          {plan.date ? datedDayLabel(plan.date).toUpperCase() : t("DATE TO BE DECIDED")}
         </Text>
       </View>
       <Text className="mt-item font-display text-[28px] leading-[34px] text-white" numberOfLines={3}>

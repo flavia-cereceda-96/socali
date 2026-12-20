@@ -31,6 +31,7 @@ export default {
         peach: "#ffd6cc",
         lilac: "#ebe5ff",
         grape: "#5b34e8",
+        forest: "#2f5d47",
       },
       fontFamily: { sans: ["DMSans_400Regular"], strong: ["DMSans_500Medium"], display: ["DMSans_700Bold"] },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.

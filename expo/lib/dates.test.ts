@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { dayKey, dayLabel, dayTag, lastSeenLabel, parseDay, planDays, splitByMonth } from "./dates";
+import { datedDayLabel, dayKey, dayLabel, dayTag, lastSeenLabel, parseDay, planDays, splitByMonth } from "./dates";
 
 test("a day key round-trips through a local date", () => {
   expect(dayKey(parseDay("2026-12-20"))).toBe("2026-12-20");
@@ -17,6 +17,13 @@ test("today and tomorrow are named", () => {
   expect(dayLabel("2026-12-18", today)).toBe("Today");
   expect(dayLabel("2026-12-19", today)).toBe("Tomorrow");
   expect(dayLabel("2026-12-20", today)).toBe("Sun 20 Dec");
+});
+
+test("the next plan card names today and tomorrow together with their date", () => {
+  const today = new Date(2026, 11, 20);
+  expect(datedDayLabel("2026-12-20", today)).toBe("Today · Sun 20 Dec");
+  expect(datedDayLabel("2026-12-21", today)).toBe("Tomorrow · Mon 21 Dec");
+  expect(datedDayLabel("2026-12-26", today)).toBe("Sat 26 Dec");
 });
 
 test("a day beyond the coming week is tagged with its month, so two Saturdays are not confused", () => {
