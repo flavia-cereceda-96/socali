@@ -1,8 +1,9 @@
 import { SymbolView } from "expo-symbols";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { dayKey, monthTitle, weekdayLetters, weekdayNames } from "@/lib/dates";
+import { dayKey, monthNames, monthTitle, weekdayLetters, weekdayNames } from "@/lib/dates";
 import { tick } from "@/lib/haptics";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -18,7 +19,8 @@ export function addMonths({ year, month }: YearMonth, by: number): YearMonth {
 }
 
 /**
- * A month of days to pick from, past and future alike; days with plans carry a dot. With `friendDots`, a row under
+ * A month of days to pick from, past and future alike; days with plans carry a dot. Tapping the month's title swaps
+ * the days for a year and its twelve months, to jump straight to any month. With `friendDots`, a row under
  * each day holds one dot per friend who is busy that day.
  */
 export function MonthView({
@@ -46,6 +48,9 @@ export function MonthView({
   const colors = useThemeColors();
   const first = weekStartsOnSunday ? 0 : 1;
   const today = dayKey(new Date());
+  const now = new Date();
+  // The month chooser: closed, or open on the year whose months are listed.
+  const [choosingYear, setChoosingYear] = useState<number | null>(null);
   const lead = (new Date(month.year, month.month, 1).getDay() - first + 7) % 7;
   const count = new Date(month.year, month.month + 1, 0).getDate();
   const cells: (Date | null)[] = [
@@ -61,7 +66,8 @@ export function MonthView({
       accessibilityLabel={label}
       onPress={() => {
         tick();
-        onMonthChange(addMonths(month, by));
+        if (choosingYear !== null) setChoosingYear(choosingYear + by);
+        else onMonthChange(addMonths(month, by));
       }}
       className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full active:bg-secondary"
     >
@@ -72,12 +78,67 @@ export function MonthView({
   return (
     <View>
       <View className="flex-row items-center">
-        <Text accessibilityRole="header" className="flex-1 font-display text-[22px] leading-[28px]">
-          {monthTitle(month.year, month.month)}
-        </Text>
-        {arrow("chevron.left", t("Previous month"), -1)}
-        {arrow("chevron.right", t("Next month"), 1)}
+        <View className="flex-1 flex-row">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: choosingYear !== null }}
+            accessibilityLabel={`${monthTitle(month.year, month.month)}. ${t("Choose a month")}`}
+            onPress={() => {
+              tick();
+              setChoosingYear(choosingYear === null ? month.year : null);
+            }}
+            className="min-h-[44px] flex-row items-center gap-inline active:opacity-60"
+          >
+            <Text className="font-display text-[22px] leading-[28px]">
+              {choosingYear === null ? monthTitle(month.year, month.month) : String(choosingYear)}
+            </Text>
+            <SymbolView
+              {...symbolProps(choosingYear === null ? "chevron.down" : "chevron.up")}
+              size={16}
+              tintColor={colors.foreground}
+            />
+          </Pressable>
+        </View>
+        {arrow("chevron.left", choosingYear === null ? t("Previous month") : t("Previous year"), -1)}
+        {arrow("chevron.right", choosingYear === null ? t("Next month") : t("Next year"), 1)}
       </View>
+      {choosingYear !== null ? (
+        <View className="mt-stack flex-row flex-wrap">
+          {monthNames().map((name, index) => {
+            const shown = choosingYear === month.year && index === month.month;
+            const current = choosingYear === now.getFullYear() && index === now.getMonth();
+            return (
+              <View key={index} className="w-1/3 p-inline">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: shown }}
+                  accessibilityLabel={monthTitle(choosingYear, index)}
+                  onPress={() => {
+                    tick();
+                    onMonthChange({ year: choosingYear, month: index });
+                    setChoosingYear(null);
+                  }}
+                  className={cn(
+                    "min-h-[48px] items-center justify-center rounded-control active:opacity-60",
+                    shown ? "bg-primary" : "bg-secondary",
+                  )}
+                >
+                  <Text
+                    className={cn(
+                      "text-[17px] leading-[22px]",
+                      current && "font-display text-primary",
+                      shown && "font-display text-primary-foreground",
+                    )}
+                  >
+                    {name}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ) : (
+        <>
       <View className="mt-stack flex-row">
         {weekdayLetters().map((_, i) => (
           <View key={i} className="flex-1 items-center" accessibilityLabel={weekdayNames()[(first + i) % 7]}>
@@ -143,6 +204,8 @@ export function MonthView({
           })}
         </View>
       ))}
+        </>
+      )}
     </View>
   );
 }

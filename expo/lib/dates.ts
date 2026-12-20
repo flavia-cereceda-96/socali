@@ -45,6 +45,8 @@ const names = () => NAMES[getLanguage()];
 /** Weekday names and their one-letter headings in the app's language, Sunday first. */
 export const weekdayNames = () => names().weekdaysLong;
 export const weekdayLetters = () => names().letters;
+/** Short month names in the app's language, January first. */
+export const monthNames = () => names().months;
 
 export const weekdayTag = (key: string) => names().weekdays[parseDay(key).getDay()] ?? "";
 /** The small line over a day number: the weekday within the coming week, the month beyond it. */
