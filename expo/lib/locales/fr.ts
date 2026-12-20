@@ -391,6 +391,8 @@ export const fr: Record<string, string> = {
   "Retry": "Réessayer",
   "Continue": "Continuer",
   "Choose your language": "Choisissez votre langue",
+  "Choose your colors": "Choisissez vos couleurs",
+  "They color your plans and their dates. You can change them later in Settings.": "Elles colorent vos plans et leurs dates. Vous pourrez les modifier plus tard dans Réglages.",
   "You can change it later in Settings.": "Vous pourrez la modifier plus tard dans Réglages.",
   "Close": "Fermer",
   "Today": "Aujourd'hui",

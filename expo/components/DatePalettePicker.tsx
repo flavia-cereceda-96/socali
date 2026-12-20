@@ -29,6 +29,7 @@ export function DatePalettePicker() {
           key={name}
           accessibilityRole="radio"
           accessibilityState={{ checked: name === chosen }}
+          aria-checked={name === chosen}
           accessibilityLabel={t(LABELS[name])}
           onPress={() => {
             tick();

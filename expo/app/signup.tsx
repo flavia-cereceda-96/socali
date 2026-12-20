@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DatePalettePicker } from "@/components/DatePalettePicker";
 import { Field } from "@/components/Field";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
@@ -19,7 +20,7 @@ type Problems = { username?: string; email?: string; password?: string; code?: s
 export default function SignUpScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<"language" | "details" | "code">("language");
+  const [step, setStep] = useState<"language" | "colors" | "details" | "code">("language");
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -131,10 +132,28 @@ export default function SignUpScreen() {
               onPress={() => {
                 // Keeps the language shown, even an untouched one, so the new account is saved with it.
                 setLanguage(getLanguage(), false);
-                setStep("details");
+                setStep("colors");
               }}
             >
               {t("Continue")}
+            </Button>
+          </>
+        ) : step === "colors" ? (
+          <>
+            <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
+              {t("Choose your colors")}
+            </Text>
+            <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
+              {t("They color your plans and their dates. You can change them later in Settings.")}
+            </Text>
+            <View className="mt-inset">
+              <DatePalettePicker />
+            </View>
+            <Button className="mt-group" onPress={() => setStep("details")}>
+              {t("Continue")}
+            </Button>
+            <Button className="mt-stack" variant="ghost" onPress={() => setStep("language")}>
+              {t("Back")}
             </Button>
           </>
         ) : step === "details" ? (

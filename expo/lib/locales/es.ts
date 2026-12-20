@@ -391,6 +391,8 @@ export const es: Record<string, string> = {
   "Retry": "Reintentar",
   "Continue": "Continuar",
   "Choose your language": "Elige tu idioma",
+  "Choose your colors": "Elige tus colores",
+  "They color your plans and their dates. You can change them later in Settings.": "Dan color a tus planes y sus fechas. Puedes cambiarlos más tarde en Ajustes.",
   "You can change it later in Settings.": "Puedes cambiarlo más tarde en Ajustes.",
   "Close": "Cerrar",
   "Today": "Hoy",
