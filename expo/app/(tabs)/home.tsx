@@ -6,6 +6,7 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { Faces } from "@/components/Avatar";
 import { PlanRow, type Plan } from "@/components/PlanRow";
+import { useDatePalette } from "@/lib/date-palette";
 import { dayPapers } from "@/lib/day-colors";
 import { NotificationPrimer } from "@/components/os/NotificationPrimer";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
@@ -27,12 +28,12 @@ import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 import { syncLanguageWithAccount, useT } from "@/lib/i18n";
 
-/** The next plan the person is going to, as the forest green card that leads the screen, date included. */
+/** The next plan the person is going to, as the purple card that leads the screen, date included. */
 function NextPlan({ plan }: { plan: Plan }) {
   const t = useT();
   return (
     <Pressable
-      className="rounded-hero bg-forest p-margin active:opacity-90"
+      className="rounded-hero bg-grape p-margin active:opacity-90"
       style={depth.sticker}
       onPress={() => router.push(`/plan/${plan.id}`)}
       accessibilityRole="button"
@@ -102,6 +103,7 @@ function MemoryCard({ memory }: { memory: Memory }) {
 
 export default function HomeScreen() {
   const t = useT();
+  const palette = useDatePalette();
   const padding = useTabScreenPadding();
   const toast = useToast();
   const colors = useThemeColors();
@@ -133,7 +135,7 @@ export default function HomeScreen() {
   const undated = later.filter((p) => !p.date);
   const memories = memoryData ?? [];
   // One colour per day across the whole screen: the same day matches in every section.
-  const papers = dayPapers(plans);
+  const papers = dayPapers(plans, palette);
 
   const rows: HomeRow[] = [];
   if (data && plans.length > 0) {

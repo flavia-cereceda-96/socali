@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DatePalettePicker } from "@/components/DatePalettePicker";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Toggle } from "@/components/native";
 import { Row, SectionTitle } from "@/components/Row";
@@ -110,6 +111,9 @@ export default function SettingsScreen() {
 
       <SectionTitle>{t("Appearance")}</SectionTitle>
       <Toggle label={t("Dark mode")} value={dark} onChange={setDarkMode} />
+
+      <SectionTitle>{t("Date colors")}</SectionTitle>
+      <DatePalettePicker />
 
       <SectionTitle>{t("Language")}</SectionTitle>
       <LanguagePicker signedIn />

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { dayColorSlots, dayPapers } from "./day-colors";
+import { DATE_PALETTES, DATE_PALETTE_NAMES, datePaletteFor, dayColorSlots, dayPapers } from "./day-colors";
 
 test("plans on the same day share a colour", () => {
   const slots = dayColorSlots(["2026-12-20", "2026-12-26", "2026-12-26"]);
@@ -21,4 +21,20 @@ test("a fifth day reuses the first colour, never its neighbour's", () => {
 
 test("plans without a day take no colour", () => {
   expect(dayColorSlots([null, undefined])).toEqual({});
+});
+
+test("the chosen palette colours the dates, and same days still match", () => {
+  const plans = [{ date: "2026-12-20" }, { date: "2026-12-26" }, { date: "2026-12-26" }];
+  for (const name of DATE_PALETTE_NAMES) {
+    const papers = dayPapers(plans, name);
+    expect(papers["2026-12-20"]).toBe(DATE_PALETTES[name][0]);
+    expect(papers["2026-12-26"]).toBe(DATE_PALETTES[name][1]);
+  }
+  expect(dayPapers(plans, "blues")["2026-12-20"]).not.toBe(dayPapers(plans, "greys")["2026-12-20"]);
+});
+
+test("dates stay classic until a palette is picked", () => {
+  expect(datePaletteFor(null)).toBe("classic");
+  expect(datePaletteFor("purple")).toBe("classic");
+  expect(datePaletteFor("greys")).toBe("greys");
 });

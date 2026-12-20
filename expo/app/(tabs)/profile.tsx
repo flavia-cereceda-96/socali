@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { PlanRow } from "@/components/PlanRow";
+import { useDatePalette } from "@/lib/date-palette";
 import { dayPapers } from "@/lib/day-colors";
 import { Row } from "@/components/Row";
 import { LoadFailed } from "@/components/ScreenStates";
@@ -122,6 +123,7 @@ function CatchUpCard({ item }: { item: CatchUp }) {
 
 export default function ProfileScreen() {
   const t = useT();
+  const palette = useDatePalette();
   const padding = useTabScreenPadding();
   const [loadingMore, setLoadingMore] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -142,7 +144,7 @@ export default function ProfileScreen() {
   );
   const missing = data ? [!data.me.avatarUrl && t("a photo"), !data.bio && t("a line about you")].filter(Boolean) : [];
   const past = data?.history.pastPlans ?? [];
-  const papers = dayPapers(past);
+  const papers = dayPapers(past, palette);
   const pastCount = data?.history.pastCount ?? 0;
 
   const more = async () => {

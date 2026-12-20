@@ -9,6 +9,8 @@ import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { getMe, listPlans } from "@/lib/api.gen";
+import { useDatePalette } from "@/lib/date-palette";
+import { DATE_PALETTES } from "@/lib/day-colors";
 import { dayKey, dayLabel, planDays } from "@/lib/dates";
 import { readable } from "@/lib/layout";
 import { sampleCalendar, useSampleData } from "@/lib/sample-data";
@@ -45,6 +47,8 @@ export default function CalendarScreen() {
   }, [data]);
   const marked = useMemo(() => new Set(byDay.keys()), [byDay]);
   const dayPlans = byDay.get(selected) ?? [];
+  // The plans listed all sit on the chosen day, so they share the palette's first paper.
+  const paper = DATE_PALETTES[useDatePalette()][0];
 
   const header = (
     <View>
@@ -69,7 +73,7 @@ export default function CalendarScreen() {
         contentInsetAdjustmentBehavior="automatic"
         data={dayPlans}
         keyExtractor={(plan) => plan.id}
-        renderItem={({ item }) => <PlanRow plan={item} />}
+        renderItem={({ item }) => <PlanRow plan={item} papers={item.date ? { [item.date]: paper } : undefined} />}
         ListHeaderComponent={header}
         ListEmptyComponent={
           <View className="items-start gap-item">

@@ -101,3 +101,8 @@
 - [x] Plans on the same day share a date colour and different days differ, on the phone app and web Home.
 - [x] Phone app in English, Spanish and French: chosen on the welcome screen and in Settings, saved to the account, with dates in that language (tried in Quick view on Welcome and Home; Settings switch not tried signed in).
 - [ ] Privacy notice and terms text is still English only: waits on approved Spanish and French legal text.
+
+# Home card and date colours (asked 22:11, 20 Dec)
+
+- [x] Home next-plan card back to purple, still straight and with the date.
+- [x] Date colour choice in Settings on the phone app: Classic, Blues, Greens, Greys, remembered on the device.
