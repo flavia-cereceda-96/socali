@@ -11,10 +11,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 type Problems = { username?: string; email?: string; password?: string; code?: string; form?: string };
 
 export default function SignUpScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<"details" | "code">("details");
   const [username, setUsername] = useState("");
@@ -32,10 +34,10 @@ export default function SignUpScreen() {
 
   const create = async () => {
     const next: Problems = {};
-    if (handle.length < 2) next.username = "Use at least 2 characters.";
-    else if (/[^a-z0-9_-]/.test(handle)) next.username = "Use only letters, numbers, - and _.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) next.email = "Enter your email address.";
-    if (password.length < 8) next.password = "Use at least 8 characters.";
+    if (handle.length < 2) next.username = t("Use at least 2 characters.");
+    else if (/[^a-z0-9_-]/.test(handle)) next.username = t("Use only letters, numbers, - and _.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) next.email = t("Enter your email address.");
+    if (password.length < 8) next.password = t("Use at least 8 characters.");
     setProblems(next);
     if (Object.keys(next).length > 0) return;
     setBusy(true);
@@ -50,12 +52,12 @@ export default function SignUpScreen() {
         const taken = /database error|duplicate|unique/i.test(error.message);
         setProblems(
           taken
-            ? { username: "That username is taken. Try another one." }
+            ? { username: t("That username is taken. Try another one.") }
             : /already registered|already been registered/i.test(error.message)
-              ? { email: "There is already an account with this email. Log in instead." }
+              ? { email: t("There is already an account with this email. Log in instead.") }
               : /password/i.test(error.message)
-                ? { password: "Choose a stronger password: longer, and not a common one." }
-                : { form: "Your account wasn't created. Check your connection and try again." },
+                ? { password: t("Choose a stronger password: longer, and not a common one.") }
+                : { form: t("Your account wasn't created. Check your connection and try again.") },
         );
         return;
       }
@@ -73,7 +75,7 @@ export default function SignUpScreen() {
   const verify = async () => {
     const digits = code.replace(/\D/g, "");
     if (digits.length < 6) {
-      setProblems({ code: "Enter the 6-digit code from the email." });
+      setProblems({ code: t("Enter the 6-digit code from the email.") });
       return;
     }
     setBusy(true);
@@ -81,7 +83,7 @@ export default function SignUpScreen() {
     try {
       const { error } = await supabase.auth.verifyOtp({ email: address, token: digits, type: "signup" });
       if (error) {
-        setProblems({ code: "That code didn't work. Check it, or send a new one." });
+        setProblems({ code: t("That code didn't work. Check it, or send a new one.") });
         return;
       }
       success();
@@ -94,7 +96,7 @@ export default function SignUpScreen() {
   const resend = async () => {
     setResent(false);
     const { error } = await supabase.auth.resend({ type: "signup", email: address });
-    if (error) setProblems({ code: "A new code wasn't sent. Wait a minute and try again." });
+    if (error) setProblems({ code: t("A new code wasn't sent. Wait a minute and try again.") });
     else setResent(true);
   };
 
@@ -115,17 +117,17 @@ export default function SignUpScreen() {
         {step === "details" ? (
           <>
             <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
-              Create your account
+              {t("Create your account")}
             </Text>
             <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">
-              Fields marked * are needed.
+              {t("Fields marked * are needed.")}
             </Text>
-            <Field label="Username" required problem={problems.username} hint="How friends find you.">
+            <Field label={t("Username")} required problem={problems.username} hint={t("How friends find you.")}>
               <Input
                 value={username}
                 onChangeText={setUsername}
-                accessibilityLabel="Username"
-                placeholder="yourname"
+                accessibilityLabel={t("Username")}
+                placeholder={t("yourname")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="username-new"
@@ -133,23 +135,23 @@ export default function SignUpScreen() {
                 maxLength={30}
               />
             </Field>
-            <Field label="Name">
+            <Field label={t("Name")}>
               <Input
                 value={name}
                 onChangeText={setName}
-                accessibilityLabel="Name"
-                placeholder="What friends call you"
+                accessibilityLabel={t("Name")}
+                placeholder={t("What friends call you")}
                 autoComplete="name"
                 textContentType="name"
                 maxLength={40}
               />
             </Field>
-            <Field label="Email" required problem={problems.email}>
+            <Field label={t("Email")} required problem={problems.email}>
               <Input
                 value={email}
                 onChangeText={setEmail}
-                accessibilityLabel="Email"
-                placeholder="you@example.com"
+                accessibilityLabel={t("Email")}
+                placeholder={t("you@example.com")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="email"
@@ -157,12 +159,12 @@ export default function SignUpScreen() {
                 keyboardType="email-address"
               />
             </Field>
-            <Field label="Password" required problem={problems.password} hint="At least 8 characters.">
+            <Field label={t("Password")} required problem={problems.password} hint={t("At least 8 characters.")}>
               <Input
                 value={password}
                 onChangeText={setPassword}
-                accessibilityLabel="Password"
-                placeholder="Choose a password"
+                accessibilityLabel={t("Password")}
+                placeholder={t("Choose a password")}
                 secureTextEntry
                 autoComplete="new-password"
                 textContentType="newPassword"
@@ -174,32 +176,32 @@ export default function SignUpScreen() {
               </Text>
             ) : null}
             <Button className="mt-group" disabled={busy} onPress={() => void create()}>
-              {busy ? "Creating…" : "Create account"}
+              {busy ? t("Creating…") : t("Create account")}
             </Button>
             <Text className="mt-inset text-center text-[13px] leading-[18px] text-muted-foreground">
-              By creating an account you agree to Cali's terms and privacy notice.
+              {t("By creating an account you agree to Cali's terms and privacy notice.")}
             </Text>
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push("/legal?doc=terms")}
               className="min-h-[44px] items-center justify-center active:opacity-60"
             >
-              <Text className="text-[13px] text-primary">Read the terms and privacy notice</Text>
+              <Text className="text-[13px] text-primary">{t("Read the terms and privacy notice")}</Text>
             </Pressable>
           </>
         ) : (
           <>
             <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
-              Check your email
+              {t("Check your email")}
             </Text>
             <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
-              We sent a 6-digit code to {address}.
+              {t("We sent a 6-digit code to {address}.", { address })}
             </Text>
-            <Field label="Code" required problem={problems.code}>
+            <Field label={t("Code")} required problem={problems.code}>
               <Input
                 value={code}
                 onChangeText={setCode}
-                accessibilityLabel="Code"
+                accessibilityLabel={t("Code")}
                 placeholder="123456"
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
@@ -209,13 +211,13 @@ export default function SignUpScreen() {
               />
             </Field>
             <Button className="mt-group" disabled={busy} onPress={() => void verify()}>
-              {busy ? "Checking…" : "Confirm and continue"}
+              {busy ? t("Checking…") : t("Confirm and continue")}
             </Button>
             <Button className="mt-stack" variant="ghost" onPress={() => void resend()}>
-              {resent ? "New code sent" : "Send a new code"}
+              {resent ? t("New code sent") : t("Send a new code")}
             </Button>
             <Button variant="ghost" onPress={() => setStep("details")}>
-              Use a different email
+              {t("Use a different email")}
             </Button>
           </>
         )}

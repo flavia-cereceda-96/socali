@@ -8,6 +8,7 @@ import { SegmentedControl } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 
 const SUPPORT_EMAIL = "socali.project26@gmail.com";
@@ -51,6 +52,7 @@ const TERMS: [string, string][] = [
 ];
 
 export default function LegalScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ doc?: string }>();
   const [doc, setDoc] = useState<"privacy" | "terms">(params.doc === "terms" ? "terms" : "privacy");
@@ -65,19 +67,19 @@ export default function LegalScreen() {
         { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: insets.bottom + space.group },
       ]}
     >
-      <Stack.Screen options={{ title: "Privacy and terms" }} />
+      <Stack.Screen options={{ title: t("Privacy and terms") }} />
       <SegmentedControl
         options={[
-          { value: "privacy", label: "Privacy notice" },
-          { value: "terms", label: "Terms" },
+          { value: "privacy", label: t("Privacy notice") },
+          { value: "terms", label: t("Terms") },
         ]}
         value={doc}
         onChange={setDoc}
       />
       <Text accessibilityRole="header" className="mt-group font-display text-[28px] leading-[34px]">
-        {doc === "privacy" ? "Privacy notice" : "Terms and community standards"}
+        {doc === "privacy" ? t("Privacy notice") : t("Terms and community standards")}
       </Text>
-      <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">Updated October 31, 2026</Text>
+      <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">{t("Updated October 31, 2026")}</Text>
       {sections.map(([title, body]) => (
         <View key={title} className="mt-group">
           <Text accessibilityRole="header" className="font-display text-[17px] leading-[22px]">
@@ -88,7 +90,7 @@ export default function LegalScreen() {
       ))}
       <View className="mt-group">
         <Text accessibilityRole="header" className="font-display text-[17px] leading-[22px]">
-          Contact
+          {t("Contact")}
         </Text>
         <Pressable
           accessibilityRole="link"

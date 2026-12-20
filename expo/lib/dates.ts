@@ -1,3 +1,5 @@
+import { getLanguage, t, type Language } from "./i18n-core";
+
 /** A local calendar day as YYYY-MM-DD, the form plans carry. */
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -12,40 +14,55 @@ export function addDays(d: Date, days: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 }
 
-const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTHS_LONG = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+type Names = { weekdays: string[]; weekdaysLong: string[]; letters: string[]; months: string[]; monthsLong: string[] };
 
-export const weekdayTag = (key: string) => WEEKDAYS[parseDay(key).getDay()] ?? "";
+/** Day and month names per language, Sunday and January first. */
+const NAMES: Record<Language, Names> = {
+  en: {
+    weekdays: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
+    weekdaysLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    letters: ["S", "M", "T", "W", "T", "F", "S"],
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    monthsLong: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  },
+  es: {
+    weekdays: ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"],
+    weekdaysLong: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    letters: ["D", "L", "M", "X", "J", "V", "S"],
+    months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
+    monthsLong: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+  },
+  fr: {
+    weekdays: ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"],
+    weekdaysLong: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+    letters: ["D", "L", "M", "M", "J", "V", "S"],
+    months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+    monthsLong: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
+  },
+};
+const names = () => NAMES[getLanguage()];
+
+/** Weekday names and their one-letter headings in the app's language, Sunday first. */
+export const weekdayNames = () => names().weekdaysLong;
+export const weekdayLetters = () => names().letters;
+
+export const weekdayTag = (key: string) => names().weekdays[parseDay(key).getDay()] ?? "";
 /** The small line over a day number: the weekday within the coming week, the month beyond it. */
 export function dayTag(key: string, today: Date = new Date()): string {
   const d = parseDay(key);
   const soon = key >= dayKey(today) && key < dayKey(addDays(today, 7));
-  return soon ? (WEEKDAYS[d.getDay()] ?? "") : (MONTHS[d.getMonth()] ?? "").toUpperCase();
+  return soon ? (names().weekdays[d.getDay()] ?? "") : (names().months[d.getMonth()] ?? "").replace(".", "").toUpperCase();
 }
 export const dayNumber = (key: string) => String(parseDay(key).getDate());
-export const monthTitle = (year: number, month: number) => `${MONTHS_LONG[month] ?? ""} ${year}`;
+export const monthTitle = (year: number, month: number) => `${names().monthsLong[month] ?? ""} ${year}`;
 
 /** "Sat 20 Dec", or "Today" and "Tomorrow" for those days. */
 export function dayLabel(key: string, today: Date = new Date()): string {
-  if (key === dayKey(today)) return "Today";
-  if (key === dayKey(addDays(today, 1))) return "Tomorrow";
+  if (key === dayKey(today)) return t("Today");
+  if (key === dayKey(addDays(today, 1))) return t("Tomorrow");
   const d = parseDay(key);
-  const weekday = WEEKDAYS[d.getDay()] ?? "";
-  return `${weekday.charAt(0)}${weekday.slice(1).toLowerCase()} ${d.getDate()} ${MONTHS[d.getMonth()] ?? ""}`;
+  const weekday = names().weekdays[d.getDay()] ?? "";
+  return `${weekday.charAt(0)}${weekday.slice(1).toLowerCase()} ${d.getDate()} ${names().months[d.getMonth()] ?? ""}`;
 }
 
 /** "16:30" as the device writes a time of day. */
@@ -67,7 +84,7 @@ export function planDays(date: string | null, endDate: string | null): string[] 
 /** How long ago a moment was, in a few characters: "now", "5m", "3h", "2d". */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60000);
-  if (minutes < 1) return "now";
+  if (minutes < 1) return t("now");
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
@@ -87,23 +104,23 @@ export function splitByMonth<T extends { date: string | null }>(
   return {
     thisMonth: plans.filter((p) => p.date !== null && p.date < startOfNext),
     nextMonth: plans.filter((p) => p.date !== null && p.date >= startOfNext && p.date < startOfAfter),
-    nextMonthName: MONTHS_LONG[(today.getMonth() + 1) % 12] ?? "",
+    nextMonthName: names().monthsLong[(today.getMonth() + 1) % 12] ?? "",
   };
 }
 
 /** "26 Nov 2026" for a day in the past. */
 export function pastDayLabel(key: string): string {
   const d = parseDay(key);
-  return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
+  return `${d.getDate()} ${names().months[d.getMonth()] ?? ""} ${d.getFullYear()}`;
 }
 
 /** How long since a friend was last seen, as a short line: "Last seen 5 weeks ago". No day means no plan together yet. */
 export function lastSeenLabel(key: string | null, today: Date = new Date()): string {
-  if (!key) return "No plans together yet";
+  if (!key) return t("No plans together yet");
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const days = Math.max(0, Math.round((start.getTime() - parseDay(key).getTime()) / 86_400_000));
-  if (days < 14) return days === 1 ? "Last seen yesterday" : `Last seen ${days} days ago`;
-  if (days < 60) return `Last seen ${Math.floor(days / 7)} weeks ago`;
-  if (days < 365) return `Last seen ${Math.floor(days / 30)} months ago`;
-  return "Last seen over a year ago";
+  if (days < 14) return days === 1 ? t("Last seen yesterday") : t("Last seen {n} days ago", { n: days });
+  if (days < 60) return t("Last seen {n} weeks ago", { n: Math.floor(days / 7) });
+  if (days < 365) return t("Last seen {n} months ago", { n: Math.floor(days / 30) });
+  return t("Last seen over a year ago");
 }

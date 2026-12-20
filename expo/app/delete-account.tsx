@@ -12,8 +12,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { deleteMyAccount } from "@/lib/api.gen";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 export default function DeleteAccountScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const [typed, setTyped] = useState("");
@@ -28,10 +30,10 @@ export default function DeleteAccountScreen() {
       await deleteMyAccount({ confirmation: "DELETE" });
       // The account is gone on the server, so only this phone's copy of the session is left to clear.
       await supabase.auth.signOut({ scope: "local" });
-      toast.show({ message: "Your account was deleted" });
+      toast.show({ message: t("Your account was deleted") });
       router.replace("/");
     } catch {
-      setProblem("Your account wasn't deleted. Check your connection and try again.");
+      setProblem(t("Your account wasn't deleted. Check your connection and try again."));
     } finally {
       setBusy(false);
     }
@@ -52,17 +54,16 @@ export default function DeleteAccountScreen() {
         ]}
       >
         <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
-          Delete your account
+          {t("Delete your account")}
         </Text>
         <Text className="mt-item text-[17px] leading-[22px]">
-          This removes your profile, your photos, and every plan and group you made, for everyone in them. It can't be
-          undone.
+          {t("This removes your profile, your photos, and every plan and group you made, for everyone in them. It can't be undone.")}
         </Text>
-        <Field label="Type DELETE to confirm" required problem={problem}>
+        <Field label={t("Type DELETE to confirm")} required problem={problem}>
           <Input
             value={typed}
             onChangeText={setTyped}
-            accessibilityLabel="Type DELETE to confirm"
+            accessibilityLabel={t("Type DELETE to confirm")}
             placeholder="DELETE"
             autoCapitalize="characters"
             autoCorrect={false}
@@ -73,10 +74,10 @@ export default function DeleteAccountScreen() {
           disabled={!ready || busy}
           onPress={() => void remove()}
         >
-          {busy ? "Deleting…" : "Delete my account"}
+          {busy ? t("Deleting…") : t("Delete my account")}
         </Button>
         <Button className="mt-stack" variant="tinted" onPress={() => router.back()}>
-          Keep my account
+          {t("Keep my account")}
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>

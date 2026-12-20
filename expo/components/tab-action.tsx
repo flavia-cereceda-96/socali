@@ -12,18 +12,20 @@ export {
   TabActionPlaceholder,
   type TabAction,
 } from "./tab-action-shared";
+import { useT } from "@/lib/i18n";
 
 /**
  * Android: a Material floating action button above the bottom bar, on the tab screens the action belongs to.
  * On iPhone and in Quick view the action sits beside the tab bar instead, so this renders nothing there.
  */
 export function TabActionFab({ action }: { action: TabAction }) {
+  const t = useT();
   const colors = useThemeColors();
   const m = useMaterial();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={action.title}
+      accessibilityLabel={t(action.title)}
       onPress={() => router.push(action.href)}
       style={{
         position: "absolute",

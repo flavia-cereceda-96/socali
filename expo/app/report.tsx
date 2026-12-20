@@ -14,17 +14,19 @@ import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { msg, useT } from "@/lib/i18n";
 
 type Reason = ReportContentInput["reason"];
 const REASONS: { value: Reason; label: string }[] = [
-  { value: "harassment", label: "Harassment" },
-  { value: "inappropriate", label: "Inappropriate content" },
-  { value: "spam", label: "Spam" },
-  { value: "other", label: "Something else" },
+  { value: "harassment", label: msg("Harassment") },
+  { value: "inappropriate", label: msg("Inappropriate content") },
+  { value: "spam", label: msg("Spam") },
+  { value: "other", label: msg("Something else") },
 ];
 const KINDS: ReportContentInput["contentType"][] = ["profile", "event_comment", "event_photo", "event", "group"];
 
 export default function ReportScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const params = useLocalSearchParams<{ type?: string; id?: string; authorId?: string; name?: string }>();
@@ -34,7 +36,7 @@ export default function ReportScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const kind = KINDS.find((k) => k === params.type);
-  const who = params.name || "this person";
+  const who = params.name || t("this person");
 
   const submit = async () => {
     if (!kind || !params.id || !params.authorId) return;
@@ -49,10 +51,10 @@ export default function ReportScreen() {
         ...(details.trim() ? { details: details.trim() } : {}),
       });
       if (block) await blockPerson({ userId: params.authorId });
-      toast.show({ message: block ? "Reported and blocked" : "Report sent. It's now hidden from you." });
+      toast.show({ message: block ? t("Reported and blocked") : t("Report sent. It's now hidden from you.") });
       router.back();
     } catch {
-      setProblem("Your report wasn't sent. Check your connection and try again.");
+      setProblem(t("Your report wasn't sent. Check your connection and try again."));
     } finally {
       setBusy(false);
     }
@@ -73,10 +75,10 @@ export default function ReportScreen() {
         ]}
       >
         <Text className="text-[17px] leading-[22px] text-muted-foreground">
-          Your report goes to the review team. {who} isn't told who sent it.
+          {t("Your report goes to the review team. {who} isn't told who sent it.", { who })}
         </Text>
         <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-          What's wrong?
+          {t("What's wrong?")}
         </Text>
         <View accessibilityRole="radiogroup">
           {REASONS.map((option) => {
@@ -86,7 +88,7 @@ export default function ReportScreen() {
                 key={option.value}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={option.label}
+                accessibilityLabel={t(option.label)}
                 onPress={() => {
                   tick();
                   setReason(option.value);
@@ -101,17 +103,17 @@ export default function ReportScreen() {
                 >
                   {on ? <View className="h-[10px] w-[10px] rounded-full bg-primary" /> : null}
                 </View>
-                <Text className="flex-1 text-[17px] leading-[22px]">{option.label}</Text>
+                <Text className="flex-1 text-[17px] leading-[22px]">{t(option.label)}</Text>
               </Pressable>
             );
           })}
         </View>
-        <Field label="Details (optional)" problem={problem}>
+        <Field label={t("Details (optional)")} problem={problem}>
           <Input
             value={details}
             onChangeText={setDetails}
-            accessibilityLabel="Details"
-            placeholder="Anything the review team should know"
+            accessibilityLabel={t("Details")}
+            placeholder={t("Anything the review team should know")}
             multiline
             maxLength={1000}
             className="min-h-[88px]"
@@ -120,8 +122,8 @@ export default function ReportScreen() {
         </Field>
         <View className="mt-group">
           <Toggle
-            label={`Also block ${who}`}
-            detail="Their profile and everything they post is hidden from you."
+            label={t("Also block {who}", { who })}
+            detail={t("Their profile and everything they post is hidden from you.")}
             value={block}
             onChange={setBlock}
           />
@@ -132,10 +134,10 @@ export default function ReportScreen() {
         style={{ paddingBottom: insets.bottom + space.item }}
       >
         <Button className="flex-1" variant="tinted" onPress={() => router.back()}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button className="flex-1" disabled={busy || !kind} onPress={() => void submit()}>
-          {busy ? "Sending…" : "Send report"}
+          {busy ? t("Sending…") : t("Send report")}
         </Button>
       </View>
     </KeyboardAvoidingView>

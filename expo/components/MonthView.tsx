@@ -2,16 +2,15 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { dayKey, monthTitle } from "@/lib/dates";
+import { dayKey, monthTitle, weekdayLetters, weekdayNames } from "@/lib/dates";
 import { tick } from "@/lib/haptics";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 export type YearMonth = { year: number; month: number };
 
-const LABELS = ["S", "M", "T", "W", "T", "F", "S"];
-const NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function addMonths({ year, month }: YearMonth, by: number): YearMonth {
   const d = new Date(year, month + by, 1);
@@ -34,6 +33,7 @@ export function MonthView({
   onSelect: (key: string) => void;
   weekStartsOnSunday: boolean;
 }) {
+  const t = useT();
   const colors = useThemeColors();
   const first = weekStartsOnSunday ? 0 : 1;
   const today = dayKey(new Date());
@@ -66,13 +66,13 @@ export function MonthView({
         <Text accessibilityRole="header" className="flex-1 font-display text-[22px] leading-[28px]">
           {monthTitle(month.year, month.month)}
         </Text>
-        {arrow("chevron.left", "Previous month", -1)}
-        {arrow("chevron.right", "Next month", 1)}
+        {arrow("chevron.left", t("Previous month"), -1)}
+        {arrow("chevron.right", t("Next month"), 1)}
       </View>
       <View className="mt-stack flex-row">
-        {LABELS.map((_, i) => (
-          <View key={i} className="flex-1 items-center" accessibilityLabel={NAMES[(first + i) % 7]}>
-            <Text className="text-[13px] text-muted-foreground">{LABELS[(first + i) % 7]}</Text>
+        {weekdayLetters().map((_, i) => (
+          <View key={i} className="flex-1 items-center" accessibilityLabel={weekdayNames()[(first + i) % 7]}>
+            <Text className="text-[13px] text-muted-foreground">{weekdayLetters()[(first + i) % 7]}</Text>
           </View>
         ))}
       </View>
@@ -88,8 +88,8 @@ export function MonthView({
                 key={d}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${NAMES[date.getDay()]} ${date.getDate()}${hasPlans ? ", has plans" : ""}${
-                  key === today ? ", today" : ""
+                accessibilityLabel={`${weekdayNames()[date.getDay()]} ${date.getDate()}${hasPlans ? t(", has plans") : ""}${
+                  key === today ? t(", today") : ""
                 }`}
                 onPress={() => {
                   tick();

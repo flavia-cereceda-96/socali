@@ -9,6 +9,7 @@ import { tick } from "@/lib/haptics";
 import { searchInvitees } from "@/lib/invite-search";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 type Friend = { userId: string; name: string; username: string; avatarUrl: string | null };
 type Group = { id: string; name: string; memberCount: number };
@@ -36,6 +37,7 @@ export function InvitePicker({
   /** The user ids in a group; only those who are friends get added. */
   groupMemberIds: (groupId: string) => Promise<string[]>;
 }) {
+  const t = useT();
   const colors = useThemeColors();
   const toast = useToast();
   const [query, setQuery] = useState("");
@@ -77,12 +79,12 @@ export function InvitePicker({
       toast.show({
         message:
           fresh.length > 0
-            ? `Added ${fresh.length} from ${group.name}`
-            : `Everyone you can invite from ${group.name} is already added`,
+            ? t("Added {n} from {name}", { n: fresh.length, name: group.name })
+            : t("Everyone you can invite from {name} is already added", { name: group.name }),
       });
       setQuery("");
     } catch {
-      toast.show({ message: `${group.name} couldn't be loaded. Try again.` });
+      toast.show({ message: t("{name} couldn't be loaded. Try again.", { name: group.name }) });
     } finally {
       setAdding(null);
     }
@@ -98,7 +100,7 @@ export function InvitePicker({
             <Pressable
               key={friend.userId}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${friend.name}`}
+              accessibilityLabel={t("Remove {name}", { name: friend.name })}
               onPress={() => toggle(friend)}
               className="min-h-[44px] flex-row items-center gap-stack rounded-full bg-primary pl-inline pr-item active:opacity-80"
             >
@@ -117,8 +119,8 @@ export function InvitePicker({
         <TextInput
           value={query}
           onChangeText={setQuery}
-          accessibilityLabel="Search friends and groups"
-          placeholder="Search friends and groups"
+          accessibilityLabel={t("Search friends and groups")}
+          placeholder={t("Search friends and groups")}
           placeholderTextColor={colors.mutedForeground}
           autoCapitalize="none"
           autoCorrect={false}
@@ -128,7 +130,7 @@ export function InvitePicker({
         {typed ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel={t("Clear search")}
             onPress={() => setQuery("")}
             hitSlop={8}
             className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
@@ -173,7 +175,7 @@ export function InvitePicker({
           <Pressable
             key={group.id}
             accessibilityRole="button"
-            accessibilityLabel={`Add everyone in ${group.name}`}
+            accessibilityLabel={t("Add everyone in {name}", { name: group.name })}
             disabled={adding !== null}
             onPress={() => void addGroup(group)}
             className="min-h-[56px] flex-row items-center gap-item active:opacity-60"
@@ -187,8 +189,8 @@ export function InvitePicker({
               </Text>
               <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
                 {adding === group.id
-                  ? "Adding…"
-                  : `Group · ${group.memberCount} ${group.memberCount === 1 ? "member" : "members"}`}
+                  ? t("Adding…")
+                  : group.memberCount === 1 ? t("Group · 1 member") : t("Group · {n} members", { n: group.memberCount })}
               </Text>
             </View>
             <SymbolView {...symbolProps("plus.circle")} size={24} tintColor={colors.mutedForeground} />
@@ -196,7 +198,7 @@ export function InvitePicker({
         ))}
         {nothing ? (
           <Text className="py-item text-[15px] leading-[20px] text-muted-foreground">
-            {typed ? `No friends or groups match “${query.trim()}”.` : "Everyone is invited."}
+            {typed ? t("No friends or groups match “{query}”.", { query: query.trim() }) : t("Everyone is invited.")}
           </Text>
         ) : null}
       </View>

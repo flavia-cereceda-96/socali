@@ -14,8 +14,10 @@ import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 export default function NewGroupScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const [name, setName] = useState("");
@@ -26,18 +28,18 @@ export default function NewGroupScreen() {
 
   const submit = async () => {
     const next: typeof problems = {};
-    if (!name.trim()) next.name = "Give your group a name.";
-    if (members.length === 0) next.members = "Pick at least one friend.";
+    if (!name.trim()) next.name = t("Give your group a name.");
+    if (members.length === 0) next.members = t("Pick at least one friend.");
     setProblems(next);
     if (Object.keys(next).length > 0) return;
     setBusy(true);
     try {
       const group = await createGroup({ name: name.trim(), memberIds: members });
       success();
-      toast.show({ message: "Group made and invitations sent" });
+      toast.show({ message: t("Group made and invitations sent") });
       router.replace(`/group/${group.id}`);
     } catch {
-      setProblems({ members: "Your group wasn't saved. Check your connection and try again." });
+      setProblems({ members: t("Your group wasn't saved. Check your connection and try again.") });
     } finally {
       setBusy(false);
     }
@@ -57,20 +59,20 @@ export default function NewGroupScreen() {
           { paddingHorizontal: space.margin, paddingBottom: space.group },
         ]}
       >
-        <Field label="Group name" required problem={problems.name}>
+        <Field label={t("Group name")} required problem={problems.name}>
           <Input
             value={name}
             onChangeText={setName}
-            accessibilityLabel="Group name"
-            placeholder="Brunch club, hiking crew…"
+            accessibilityLabel={t("Group name")}
+            placeholder={t("Brunch club, hiking crew…")}
             maxLength={60}
             autoFocus
           />
         </Field>
-        <Field label="Who's in it?" required problem={problems.members}>
+        <Field label={t("Who's in it?")} required problem={problems.members}>
           {friends && friends.friends.length === 0 ? (
             <Text className="text-[17px] leading-[22px] text-muted-foreground">
-              Add a friend first, then you can put them in a group.
+              {t("Add a friend first, then you can put them in a group.")}
             </Text>
           ) : (
             <FriendChips friends={friends?.friends ?? []} chosen={members} onChange={setMembers} />
@@ -82,10 +84,10 @@ export default function NewGroupScreen() {
         style={{ paddingBottom: insets.bottom + space.item }}
       >
         <Button className="flex-1" variant="tinted" onPress={() => router.back()}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button className="flex-1" disabled={busy} onPress={() => void submit()}>
-          {busy ? "Saving…" : "Make group"}
+          {busy ? t("Saving…") : t("Make group")}
         </Button>
       </View>
     </KeyboardAvoidingView>

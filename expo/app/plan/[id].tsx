@@ -42,15 +42,16 @@ import { space, useThemeColors } from "@/lib/theme";
 import { sampleFriends, samplePlan, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
 import { cn } from "@/lib/utils";
+import { msg, t, useT } from "@/lib/i18n";
 
 type Comment = ListPlanCommentsOutput["comments"][number];
 type Guest = GetPlanOutput["guests"][number];
 
-const STATUS: Record<string, string> = { confirmed: "Going", declined: "Can't go", pending: "Invited" };
+const STATUS: Record<string, string> = { confirmed: msg("Going"), declined: msg("Can't go"), pending: msg("Invited") };
 
 function guestNote(guest: Guest): string {
-  const status = STATUS[guest.status] ?? "Invited";
-  return guest.role === "organiser" ? `Organiser · ${status}` : guest.role === "co-organiser" ? `Co-organiser · ${status}` : status;
+  const status = t(STATUS[guest.status] ?? "Invited");
+  return guest.role === "organiser" ? t("Organiser · {status}", { status }) : guest.role === "co-organiser" ? t("Co-organiser · {status}", { status }) : status;
 }
 
 /** One line of a poll: what is proposed, how many said yes, and the person's own yes. */
@@ -71,23 +72,24 @@ function PollLine({
   onVote: () => void;
   onPick?: (() => void) | undefined;
 }) {
+  const t = useT();
   return (
     <View className="min-h-[52px] flex-row items-center gap-item py-stack">
       <View className="flex-1">
         <Text className="font-display text-[17px] leading-[22px]">{title}</Text>
         <Text className="text-[13px] leading-[18px] text-muted-foreground">
-          {chosen ? "Chosen" : [detail, yesCount === 1 ? "1 yes" : `${yesCount} yes`].filter(Boolean).join(", ")}
+          {chosen ? t("Chosen") : [detail, yesCount === 1 ? t("1 yes") : t("{yesCount} yes", { yesCount })].filter(Boolean).join(", ")}
         </Text>
       </View>
       {onPick ? (
         <Button variant="ghost" onPress={onPick}>
-          Pick
+          {t("Pick")}
         </Button>
       ) : null}
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: mine }}
-        accessibilityLabel={`Works for me: ${title}`}
+        accessibilityLabel={t("Works for me: {title}", { title })}
         onPress={onVote}
         className={cn(
           "min-h-[44px] min-w-[64px] items-center justify-center rounded-full px-inset",
@@ -101,6 +103,7 @@ function PollLine({
 }
 
 export default function PlanScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const colors = useThemeColors();
@@ -123,7 +126,7 @@ export default function PlanScreen() {
   });
   const { data: friends } = useLoad(`plan-friends-${id}${sample ? "-sample" : ""}`, async () => (sample ? sampleFriends() : listFriends()));
 
-  const failedToast = () => toast.show({ message: "That didn't go through. Try again." });
+  const failedToast = () => toast.show({ message: t("That didn't go through. Try again.") });
   const plan = data?.plan;
 
   const answer = async (status: "confirmed" | "declined") => {
@@ -184,11 +187,11 @@ export default function PlanScreen() {
   };
 
   const pickDate = async (optionId: string, label: string) => {
-    if (!(await confirm(`Set the date to ${label}?`, "Everyone invited is told the date.", "Set date"))) return;
+    if (!(await confirm(t("Set the date to {label}?", { label }), t("Everyone invited is told the date."), t("Set date")))) return;
     try {
       await confirmPlanDate({ id, optionId });
       success();
-      toast.show({ message: "Date set" });
+      toast.show({ message: t("Date set") });
       await reload();
     } catch {
       failedToast();
@@ -204,7 +207,7 @@ export default function PlanScreen() {
       setDraft("");
       setData({ ...data, comments: [...data.comments, comment] });
     } catch {
-      toast.show({ message: "Your comment wasn't sent. Try again." });
+      toast.show({ message: t("Your comment wasn't sent. Try again.") });
     } finally {
       setSending(false);
     }
@@ -219,7 +222,7 @@ export default function PlanScreen() {
       });
       return;
     }
-    if (!(await confirm("Delete your comment?", "It's removed for everyone on the plan.", "Delete"))) return;
+    if (!(await confirm(t("Delete your comment?"), t("It's removed for everyone on the plan."), t("Delete")))) return;
     const before = data;
     setData({ ...data, comments: data.comments.filter((c) => c.id !== comment.id) });
     try {
@@ -238,9 +241,9 @@ export default function PlanScreen() {
       if (!picked) return;
       const photo = await addPlanPhoto({ id, imageBase64: picked.base64 });
       setData({ ...data, photos: [photo, ...data.photos] });
-      toast.show({ message: "Photo shared" });
+      toast.show({ message: t("Photo shared") });
     } catch {
-      toast.show({ message: "Your photo wasn't shared. Try another one." });
+      toast.show({ message: t("Your photo wasn't shared. Try another one.") });
     } finally {
       setUploading(false);
     }
@@ -249,7 +252,7 @@ export default function PlanScreen() {
   const invite = async () => {
     try {
       await invitePeopleToPlan({ id, userIds: chosen });
-      toast.show({ message: chosen.length === 1 ? "Invitation sent" : "Invitations sent" });
+      toast.show({ message: chosen.length === 1 ? t("Invitation sent") : t("Invitations sent") });
       setChosen([]);
       setInviting(false);
       await reload();
@@ -260,10 +263,10 @@ export default function PlanScreen() {
 
   const remove = async () => {
     if (!plan) return;
-    if (!(await confirm(`Delete ${plan.title}?`, "The plan is removed for everyone invited. This can't be undone.", "Delete"))) return;
+    if (!(await confirm(t("Delete {name}?", { name: plan.title }), t("The plan is removed for everyone invited. This can't be undone."), t("Delete")))) return;
     try {
       await deletePlan({ id });
-      toast.show({ message: "Plan deleted" });
+      toast.show({ message: t("Plan deleted") });
       router.back();
     } catch {
       failedToast();
@@ -273,21 +276,21 @@ export default function PlanScreen() {
   const onPlan = new Set(data?.guests.map((g) => g.person.userId) ?? []);
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
   const when = !plan?.date
-    ? "Date to be decided"
-    : [dayLabel(plan.date), plan.time ? timeLabel(plan.time) : null, plan.endTime ? `to ${timeLabel(plan.endTime)}` : null]
+    ? t("Date to be decided")
+    : [dayLabel(plan.date), plan.time ? timeLabel(plan.time) : null, plan.endTime ? t("to {time}", { time: timeLabel(plan.endTime) }) : null]
         .filter(Boolean)
         .join(", ");
 
   const menu = data
     ? [
         ...(data.canManage
-          ? [{ label: "Edit plan", icon: "pencil" as const, onPress: () => router.push({ pathname: "/create", params: { id } }) }]
+          ? [{ label: t("Edit plan"), icon: "pencil" as const, onPress: () => router.push({ pathname: "/create", params: { id } }) }]
           : []),
         ...(plan?.isMine
-          ? [{ label: "Delete plan", icon: "trash" as const, destructive: true, onPress: () => void remove() }]
+          ? [{ label: t("Delete plan"), icon: "trash" as const, destructive: true, onPress: () => void remove() }]
           : [
               {
-                label: "Report plan",
+                label: t("Report plan"),
                 icon: "flag" as const,
                 onPress: () =>
                   router.push({
@@ -301,7 +304,7 @@ export default function PlanScreen() {
 
   const header = (
     <View>
-      {menu.length > 0 ? <HeaderActions actions={[{ icon: "ellipsis.circle", label: "More", menu }]} /> : null}
+      {menu.length > 0 ? <HeaderActions actions={[{ icon: "ellipsis.circle", label: t("More"), menu }]} /> : null}
       {loading && !data ? (
         <View>
           <View className="h-[34px] w-3/4 rounded-full bg-muted" />
@@ -309,7 +312,7 @@ export default function PlanScreen() {
           <RowsSkeleton />
         </View>
       ) : null}
-      {failed && !data ? <LoadFailed what="this plan" onRetry={() => void reload()} /> : null}
+      {failed && !data ? <LoadFailed what={t("this plan")} onRetry={() => void reload()} /> : null}
 
       {data && plan ? (
         <View>
@@ -333,7 +336,7 @@ export default function PlanScreen() {
             </Pressable>
           ) : null}
 
-          <View className="mt-group flex-row gap-stack" accessibilityRole="radiogroup" accessibilityLabel="Are you going?">
+          <View className="mt-group flex-row gap-stack" accessibilityRole="radiogroup" accessibilityLabel={t("Are you going?")}>
             {(["confirmed", "declined"] as const).map((status) => {
               const on = plan.myStatus === status;
               return (
@@ -348,7 +351,7 @@ export default function PlanScreen() {
                   )}
                 >
                   <Text className={cn("font-display text-[17px]", on ? "text-primary-foreground" : "text-primary")}>
-                    {status === "confirmed" ? (on ? "You're going" : "Going") : "Can't go"}
+                    {status === "confirmed" ? (on ? t("You're going") : t("Going")) : t("Can't go")}
                   </Text>
                 </Pressable>
               );
@@ -358,7 +361,7 @@ export default function PlanScreen() {
           {data.dateOptions.length > 0 ? (
             <View className="mt-group">
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
-                Which day works?
+                {t("Which day works?")}
               </Text>
               {data.dateOptions.map((option) => {
                 const label = dayLabel(option.date);
@@ -380,7 +383,7 @@ export default function PlanScreen() {
           {data.ideas.length > 0 ? (
             <View className="mt-group">
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
-                What should we do?
+                {t("What should we do?")}
               </Text>
               {data.ideas.map((idea) => (
                 <PollLine
@@ -396,7 +399,7 @@ export default function PlanScreen() {
           ) : null}
 
           <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-            Who's in
+            {t("Who's in")}
           </Text>
           {data.guests.map((guest) => (
             <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest)} />
@@ -404,27 +407,27 @@ export default function PlanScreen() {
           {data.canManage && inviting ? (
             <View className="mt-item">
               {invitable.length === 0 ? (
-                <Text className="text-[17px] leading-[22px] text-muted-foreground">All your friends are already invited.</Text>
+                <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("All your friends are already invited.")}</Text>
               ) : (
                 <FriendChips friends={invitable} chosen={chosen} onChange={setChosen} />
               )}
               <View className="mt-inset flex-row gap-stack">
                 <Button className="flex-1" variant="tinted" onPress={() => setInviting(false)}>
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button className="flex-1" disabled={chosen.length === 0} onPress={() => void invite()}>
-                  Send invitations
+                  {t("Send invitations")}
                 </Button>
               </View>
             </View>
           ) : data.canManage ? (
             <Button className="mt-item" variant="tinted" onPress={() => setInviting(true)}>
-              Invite friends
+              {t("Invite friends")}
             </Button>
           ) : null}
 
           <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-            Photos
+            {t("Photos")}
           </Text>
           {data.photos.length > 0 ? (
             <FlatList
@@ -436,7 +439,7 @@ export default function PlanScreen() {
               renderItem={({ item }) => (
                 <Pressable
                   accessibilityRole="imagebutton"
-                  accessibilityLabel={`Photo shared by ${item.by.name}`}
+                  accessibilityLabel={t("Photo shared by {name}", { name: item.by.name })}
                   onPress={() =>
                     router.push({
                       pathname: "/photo",
@@ -455,21 +458,21 @@ export default function PlanScreen() {
               )}
             />
           ) : (
-            <Text className="text-[17px] leading-[22px] text-muted-foreground">Photos from the day will show up here.</Text>
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("Photos from the day will show up here.")}</Text>
           )}
           {photoPickingAvailable ? (
             <Button className="mt-item" variant="tinted" disabled={uploading} onPress={() => void addPhoto()}>
-              {uploading ? "Sharing…" : "Add a photo"}
+              {uploading ? t("Sharing…") : t("Add a photo")}
             </Button>
           ) : (
-            <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">Update Cali to add photos here.</Text>
+            <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">{t("Update Cali to add photos here.")}</Text>
           )}
 
           <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-            Comments
+            {t("Comments")}
           </Text>
           {data.comments.length === 0 ? (
-            <Text className="text-[17px] leading-[22px] text-muted-foreground">Say something to get it going.</Text>
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("Say something to get it going.")}</Text>
           ) : null}
         </View>
       ) : null}
@@ -501,7 +504,7 @@ export default function PlanScreen() {
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={item.isMine ? "Delete your comment" : `Report ${item.author.name}'s comment`}
+              accessibilityLabel={item.isMine ? t("Delete your comment") : t("Report {name}'s comment", { name: item.author.name })}
               onPress={() => void commentAction(item)}
               className="h-[44px] w-[44px] items-center justify-center active:opacity-60"
             >
@@ -519,13 +522,13 @@ export default function PlanScreen() {
             className="max-h-[120px] flex-1"
             value={draft}
             onChangeText={setDraft}
-            accessibilityLabel="Add a comment"
-            placeholder="Add a comment"
+            accessibilityLabel={t("Add a comment")}
+            placeholder={t("Add a comment")}
             multiline
             maxLength={1000}
           />
           <Button disabled={sending || !draft.trim()} onPress={() => void send()}>
-            {sending ? "Sending…" : "Send"}
+            {sending ? t("Sending…") : t("Send")}
           </Button>
         </View>
       ) : null}

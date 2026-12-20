@@ -25,20 +25,22 @@ import { sampleHome, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
 import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { syncLanguageWithAccount, useT } from "@/lib/i18n";
 
 /** The next plan the person is going to, as the purple sticker that leads the screen. */
 function NextPlan({ plan }: { plan: Plan }) {
+  const t = useT();
   return (
     <Pressable
       className="rounded-hero bg-grape p-margin active:opacity-90"
       style={[depth.sticker, { transform: [{ rotate: "-1.5deg" }] }]}
       onPress={() => router.push(`/plan/${plan.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`Next plan: ${plan.title}, ${plan.date ? dayLabel(plan.date) : "date to be decided"}`}
+      accessibilityLabel={t("Next plan: {title}, {day}", { title: plan.title, day: plan.date ? dayLabel(plan.date) : t("date to be decided") })}
     >
       <View className="self-start rounded-full bg-mint-strong px-item py-inline">
         <Text className="font-display text-[11px] tracking-widest text-ink">
-          {plan.date ? dayLabel(plan.date).toUpperCase() : "DATE TO BE DECIDED"}
+          {plan.date ? dayLabel(plan.date).toUpperCase() : t("DATE TO BE DECIDED")}
         </Text>
       </View>
       <Text className="mt-item font-display text-[28px] leading-[34px] text-white" numberOfLines={3}>
@@ -48,7 +50,7 @@ function NextPlan({ plan }: { plan: Plan }) {
       {plan.going.length > 0 ? (
         <View className="mt-inset flex-row items-center gap-stack">
           <Faces people={plan.going} />
-          <Text className="flex-1 font-strong text-[13px] text-white">{plan.goingCount} going</Text>
+          <Text className="flex-1 font-strong text-[13px] text-white">{t("{n} going", { n: plan.goingCount })}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -63,12 +65,13 @@ type HomeRow =
 
 /** A past plan as a strip of its photos; tapping it opens the plan. */
 function MemoryCard({ memory }: { memory: Memory }) {
+  const t = useT();
   const colors = useThemeColors();
   const extra = memory.photoCount - memory.photos.length;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${memory.title}, ${pastDayLabel(memory.date)}, ${memory.photoCount === 1 ? "1 photo" : `${memory.photoCount} photos`}`}
+      accessibilityLabel={`${memory.title}, ${pastDayLabel(memory.date)}, ${memory.photoCount === 1 ? t("1 photo") : t("{n} photos", { n: memory.photoCount })}`}
       onPress={() => router.push(`/plan/${memory.planId}`)}
       className="mb-inset active:opacity-80"
     >
@@ -98,6 +101,7 @@ function MemoryCard({ memory }: { memory: Memory }) {
 }
 
 export default function HomeScreen() {
+  const t = useT();
   const padding = useTabScreenPadding();
   const toast = useToast();
   const colors = useThemeColors();
@@ -111,6 +115,8 @@ export default function HomeScreen() {
     const [me, plans] = await Promise.all([getMe(), listPlans({ from: today })]);
     setPendingFriendRequests(me.pendingFriendRequests);
     setUnreadActivity(me.unreadActivity);
+    // A language picked on this phone goes to the account; a phone with no pick follows the account.
+    void syncLanguageWithAccount(me.language);
     return { me, plans: plans.plans };
   });
   // Memories are an extra and the slowest read, so the plans show without waiting for them.
@@ -131,9 +137,9 @@ export default function HomeScreen() {
 
   const rows: HomeRow[] = [];
   if (data && plans.length > 0) {
-    rows.push({ kind: "heading", key: "h-this", title: "Coming up this month" });
+    rows.push({ kind: "heading", key: "h-this", title: t("Coming up this month") });
     if (thisMonth.length === 0) {
-      rows.push({ kind: "note", key: "n-this", text: next ? "Nothing else planned this month." : "Nothing planned this month yet." });
+      rows.push({ kind: "note", key: "n-this", text: next ? t("Nothing else planned this month.") : t("Nothing planned this month yet.") });
     }
     for (const plan of thisMonth) rows.push({ kind: "plan", key: plan.id, plan });
     if (nextMonth.length > 0) {
@@ -141,7 +147,7 @@ export default function HomeScreen() {
       for (const plan of nextMonth) rows.push({ kind: "plan", key: plan.id, plan });
     }
     if (undated.length > 0) {
-      rows.push({ kind: "heading", key: "h-undated", title: "Date to be decided" });
+      rows.push({ kind: "heading", key: "h-undated", title: t("Date to be decided") });
       for (const plan of undated) rows.push({ kind: "plan", key: plan.id, plan });
     }
   }
@@ -160,11 +166,11 @@ export default function HomeScreen() {
     try {
       await respondToPlan({ id: plan.id, status });
       if (status === "confirmed") success();
-      toast.show({ message: status === "confirmed" ? `You're going to ${plan.title}` : `Declined ${plan.title}` });
+      toast.show({ message: status === "confirmed" ? t("You're going to {title}", { title: plan.title }) : t("Declined {title}", { title: plan.title }) });
       void reload();
     } catch {
       setData(before);
-      toast.show({ message: "Your reply wasn't saved. Try again." });
+      toast.show({ message: t("Your reply wasn't saved. Try again.") });
     }
   };
 
@@ -174,11 +180,11 @@ export default function HomeScreen() {
     <View>
       <View className="flex-row items-center gap-item">
         <Text accessibilityRole="header" className="flex-1 font-display text-[28px] leading-[34px]" numberOfLines={1}>
-          {firstName ? `Hi, ${firstName}` : "Hi"}
+          {firstName ? t("Hi, {firstName}", { firstName }) : t("Hi")}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : "Notifications"}
+          accessibilityLabel={unread > 0 ? t("Notifications, {unread} new", { unread }) : t("Notifications")}
           onPress={() => router.push("/activity")}
           className="h-[44px] w-[44px] items-center justify-center rounded-full bg-secondary active:bg-muted"
         >
@@ -194,7 +200,7 @@ export default function HomeScreen() {
           </View>
         </View>
       ) : null}
-      {failed && !data ? <LoadFailed what="your plans" onRetry={() => void reload()} /> : null}
+      {failed && !data ? <LoadFailed what={t("your plans")} onRetry={() => void reload()} /> : null}
       {next ? (
         <View className="mt-group">
           <NextPlan plan={next} />
@@ -203,7 +209,7 @@ export default function HomeScreen() {
       {waiting.length > 0 ? (
         <View className="mt-group">
           <Text accessibilityRole="header" className="font-display text-[17px] leading-[22px]">
-            Needs your reply
+            {t("Needs your reply")}
           </Text>
           <View className="mt-stack">
             {waiting.map((plan) => (
@@ -219,9 +225,9 @@ export default function HomeScreen() {
     data && plans.length === 0 ? (
       <View className="mt-group items-start gap-item">
         <Text className="text-[17px] leading-[22px] text-muted-foreground">
-          Plans you make or are invited to will show up here.
+          {t("Plans you make or are invited to will show up here.")}
         </Text>
-        <Button onPress={() => router.push("/create")}>Make a plan</Button>
+        <Button onPress={() => router.push("/create")}>{t("Make a plan")}</Button>
       </View>
     ) : undefined;
 
@@ -229,7 +235,7 @@ export default function HomeScreen() {
     memories.length > 0 ? (
       <View className="mt-group">
         <Text accessibilityRole="header" className="mb-item font-display text-[17px] leading-[22px]">
-          Memories
+          {t("Memories")}
         </Text>
         {memories.map((memory) => (
           <MemoryCard key={memory.planId} memory={memory} />
@@ -274,8 +280,8 @@ export default function HomeScreen() {
       <NotificationPrimer
         when={!sample && !!data && (plans.length > 0 || data.me.friendCount > 0)}
         symbol="bell.badge"
-        title="Know when friends make plans"
-        body="Cali can tell you when a friend invites you, replies to your plan or leaves a comment. You can turn this off in Settings."
+        title={t("Know when friends make plans")}
+        body={t("Cali can tell you when a friend invites you, replies to your plan or leaves a comment. You can turn this off in Settings.")}
         onAnswer={(allowed) => {
           if (allowed) void turnOnPush().catch(() => {});
         }}

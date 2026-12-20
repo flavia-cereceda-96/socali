@@ -8,6 +8,7 @@ import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 import { useToastClearance } from "@/lib/toast-clearance";
 
 import type { TabAction } from "./tab-action-shared";
+import { useT } from "@/lib/i18n";
 
 const BAR_HEIGHT = 62;
 const BAR_GAP = 16;
@@ -30,6 +31,7 @@ export function FloatingTabBar({
   navigateToTab,
   action,
 }: BottomTabBarProps & { action?: TabAction }) {
+  const t = useT();
   const colors = useThemeColors();
   const dark = useAppColorScheme() === "dark";
   const insets = useSafeAreaInsets();
@@ -187,7 +189,7 @@ export function FloatingTabBar({
           {action ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={action.title}
+              accessibilityLabel={t(action.title)}
               onPress={() => router.push(action.href)}
               style={[
                 glass,

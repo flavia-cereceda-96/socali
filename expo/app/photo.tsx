@@ -9,8 +9,10 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { deletePlanPhoto } from "@/lib/api.gen";
 import { confirm } from "@/lib/confirm";
+import { useT } from "@/lib/i18n";
 
 export default function PhotoScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   // iPhone draws the screen under its see-through top bar, so a tall photo would start behind Back.
   const header = useHeaderHeight();
@@ -19,13 +21,13 @@ export default function PhotoScreen() {
   const mine = params.mine === "1";
 
   const remove = async () => {
-    if (!(await confirm("Delete this photo?", "It's removed from the plan for everyone.", "Delete"))) return;
+    if (!(await confirm(t("Delete this photo?"), t("It's removed from the plan for everyone."), t("Delete")))) return;
     try {
       await deletePlanPhoto({ id: params.id });
-      toast.show({ message: "Photo deleted" });
+      toast.show({ message: t("Photo deleted") });
       router.back();
     } catch {
-      toast.show({ message: "The photo wasn't deleted. Try again." });
+      toast.show({ message: t("The photo wasn't deleted. Try again.") });
     }
   };
 
@@ -34,10 +36,10 @@ export default function PhotoScreen() {
       <HeaderActions
         actions={[
           mine
-            ? { icon: "trash", label: "Delete", onPress: () => void remove() }
+            ? { icon: "trash", label: t("Delete"), onPress: () => void remove() }
             : {
                 icon: "flag",
-                label: "Report",
+                label: t("Report"),
                 onPress: () =>
                   router.push({
                     pathname: "/report",
@@ -50,11 +52,11 @@ export default function PhotoScreen() {
         source={{ uri: params.url }}
         contentFit="contain"
         transition={200}
-        accessibilityLabel={`Photo shared by ${params.name}`}
+        accessibilityLabel={t("Photo shared by {name}", { name: params.name })}
         style={{ flex: 1 }}
       />
       <Text className="py-item text-center text-[13px] leading-[18px] text-muted-foreground">
-        Shared by {mine ? "you" : params.name}
+        {mine ? t("Shared by you") : t("Shared by {name}", { name: params.name })}
       </Text>
     </View>
   );

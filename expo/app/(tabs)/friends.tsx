@@ -24,6 +24,7 @@ import { readable } from "@/lib/layout";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { sampleFriends, sampleGroups, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 type Person = ListFriendsOutput["friends"][number];
 type Group = ListGroupsOutput["groups"][number];
@@ -36,6 +37,7 @@ type Row =
   | { kind: "friend"; key: string; person: Person };
 
 function GroupLine({ group, children }: { group: Group; children?: React.ReactNode }) {
+  const t = useT();
   return (
     <View className="py-stack">
       <Pressable
@@ -52,7 +54,7 @@ function GroupLine({ group, children }: { group: Group; children?: React.ReactNo
             {group.name}
           </Text>
           <Text className="text-[13px] leading-[18px] text-muted-foreground">
-            {group.memberCount === 1 ? "1 member" : `${group.memberCount} members`}
+            {group.memberCount === 1 ? t("1 member") : t("{n} members", { n: group.memberCount })}
           </Text>
         </View>
       </Pressable>
@@ -62,6 +64,7 @@ function GroupLine({ group, children }: { group: Group; children?: React.ReactNo
 }
 
 export default function FriendsScreen() {
+  const t = useT();
   const padding = useTabScreenPadding();
   const toast = useToast();
   const [tab, setTab] = useState<"friends" | "groups">("friends");
@@ -88,11 +91,11 @@ export default function FriendsScreen() {
     });
     try {
       await respondToGroupInvitation({ id: group.id, accept });
-      toast.show({ message: accept ? `You joined ${group.name}` : "Invitation declined" });
+      toast.show({ message: accept ? t("You joined {name}", { name: group.name }) : t("Invitation declined") });
       void groups.reload();
     } catch {
       groups.setData(before);
-      toast.show({ message: "That didn't go through. Try again." });
+      toast.show({ message: t("That didn't go through. Try again.") });
     }
   };
 
@@ -126,11 +129,11 @@ export default function FriendsScreen() {
     setPendingFriendRequests(requests.length);
     try {
       await respondToFriendRequest({ id, accept });
-      toast.show({ message: accept ? `You and ${person.name} are now friends` : "Request declined" });
+      toast.show({ message: accept ? t("You and {name} are now friends", { name: person.name }) : t("Request declined") });
     } catch {
       setData(before);
       setPendingFriendRequests(before.requests.length);
-      toast.show({ message: "That didn't go through. Try again." });
+      toast.show({ message: t("That didn't go through. Try again.") });
     }
   };
 
@@ -138,10 +141,10 @@ export default function FriendsScreen() {
     setAsked((ids) => [...ids, person.userId]);
     try {
       await sendFriendRequest({ userId: person.userId });
-      toast.show({ message: `Friend request sent to ${person.name}` });
+      toast.show({ message: t("Friend request sent to {name}", { name: person.name }) });
     } catch {
       setAsked((ids) => ids.filter((id) => id !== person.userId));
-      toast.show({ message: "The request wasn't sent. Try again." });
+      toast.show({ message: t("The request wasn't sent. Try again.") });
     }
   };
 
@@ -149,31 +152,31 @@ export default function FriendsScreen() {
   if (tab === "groups") {
     const mine = groups.data;
     if (mine && mine.invitations.length > 0) {
-      rows.push({ kind: "heading", key: "h-invitations", title: "Invitations" });
+      rows.push({ kind: "heading", key: "h-invitations", title: t("Invitations") });
       for (const group of mine.invitations) rows.push({ kind: "group", key: `gi-${group.id}`, group, invited: true });
-      rows.push({ kind: "heading", key: "h-groups", title: "Your groups" });
+      rows.push({ kind: "heading", key: "h-groups", title: t("Your groups") });
     }
     if (mine && mine.groups.length === 0) {
-      rows.push({ kind: "note", key: "n-groups", text: "Groups keep the friends you plan with together. Make your first one below." });
+      rows.push({ kind: "note", key: "n-groups", text: t("Groups keep the friends you plan with together. Make your first one below.") });
     }
     for (const group of mine?.groups ?? []) rows.push({ kind: "group", key: `g-${group.id}`, group, invited: false });
   } else if (term) {
-    rows.push({ kind: "heading", key: "h-results", title: "People" });
+    rows.push({ kind: "heading", key: "h-results", title: t("People") });
     if (results && results.length === 0) {
-      rows.push({ kind: "note", key: "n-results", text: `No one found for "${term}". Try their exact username.` });
+      rows.push({ kind: "note", key: "n-results", text: t("No one found for “{term}”. Try their exact username.", { term }) });
     }
     for (const person of results ?? []) rows.push({ kind: "result", key: `s-${person.userId}`, person });
   } else if (data) {
     if (data.requests.length > 0) {
-      rows.push({ kind: "heading", key: "h-requests", title: "Friend requests" });
+      rows.push({ kind: "heading", key: "h-requests", title: t("Friend requests") });
       for (const r of data.requests) rows.push({ kind: "request", key: `r-${r.id}`, id: r.id, person: r.from });
-      rows.push({ kind: "heading", key: "h-friends", title: "Your friends" });
+      rows.push({ kind: "heading", key: "h-friends", title: t("Your friends") });
     }
     if (data.friends.length === 0) {
       rows.push({
         kind: "note",
         key: "n-friends",
-        text: "No friends yet. Search for a username above to send your first request.",
+        text: t("No friends yet. Search for a username above to send your first request."),
       });
     }
     for (const person of data.friends) rows.push({ kind: "friend", key: `f-${person.userId}`, person });
@@ -182,13 +185,13 @@ export default function FriendsScreen() {
   const header = (
     <View>
       <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
-        Friends
+        {t("Friends")}
       </Text>
       <View className="mt-inset">
         <SegmentedControl
           options={[
-            { value: "friends", label: "Friends" },
-            { value: "groups", label: "Groups" },
+            { value: "friends", label: t("Friends") },
+            { value: "groups", label: t("Groups") },
           ]}
           value={tab}
           onChange={setTab}
@@ -199,8 +202,8 @@ export default function FriendsScreen() {
           className="mt-inset"
           value={query}
           onChangeText={setQuery}
-          placeholder="Find people by username"
-          accessibilityLabel="Find people by username"
+          placeholder={t("Find people by username")}
+          accessibilityLabel={t("Find people by username")}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -208,7 +211,7 @@ export default function FriendsScreen() {
         />
       ) : (
         <Button className="mt-inset" variant="tinted" onPress={() => router.push("/group/new")}>
-          New group
+          {t("New group")}
         </Button>
       )}
       {tab === "groups" && groups.loading && !groups.data ? (
@@ -217,14 +220,14 @@ export default function FriendsScreen() {
         </View>
       ) : null}
       {tab === "groups" && groups.failed && !groups.data ? (
-        <LoadFailed what="your groups" onRetry={() => void groups.reload()} />
+        <LoadFailed what={t("your groups")} onRetry={() => void groups.reload()} />
       ) : null}
       {tab === "friends" && !term && loading && !data ? (
         <View className="mt-group">
           <RowsSkeleton />
         </View>
       ) : null}
-      {tab === "friends" && !term && failed && !data ? <LoadFailed what="your friends" onRetry={() => void reload()} /> : null}
+      {tab === "friends" && !term && failed && !data ? <LoadFailed what={t("your friends")} onRetry={() => void reload()} /> : null}
     </View>
   );
 
@@ -258,10 +261,10 @@ export default function FriendsScreen() {
                 {item.invited ? (
                   <View className="mt-stack flex-row gap-stack">
                     <Button className="flex-1" onPress={() => void answerGroup(item.group, true)}>
-                      Join
+                      {t("Join")}
                     </Button>
                     <Button className="flex-1" variant="tinted" onPress={() => void answerGroup(item.group, false)}>
-                      Decline
+                      {t("Decline")}
                     </Button>
                   </View>
                 ) : null}
@@ -274,10 +277,10 @@ export default function FriendsScreen() {
                 <PersonLine person={item.person} />
                 <View className="mb-stack flex-row gap-stack">
                   <Button className="flex-1" onPress={() => void respond(item.id, item.person, true)}>
-                    Accept
+                    {t("Accept")}
                   </Button>
                   <Button className="flex-1" variant="tinted" onPress={() => void respond(item.id, item.person, false)}>
-                    Decline
+                    {t("Decline")}
                   </Button>
                 </View>
               </View>
@@ -288,7 +291,7 @@ export default function FriendsScreen() {
             return (
               <PersonLine person={item.person}>
                 <Button variant="tinted" disabled={sent} onPress={() => void add(item.person)}>
-                  {sent ? "Requested" : "Add"}
+                  {sent ? t("Requested") : t("Add")}
                 </Button>
               </PersonLine>
             );

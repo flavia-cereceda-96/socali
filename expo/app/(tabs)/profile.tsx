@@ -25,6 +25,7 @@ import { sampleCatchUps, sampleFriends, sampleProfile, useSampleData } from "@/l
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 type Friend = ListFriendsOutput["friends"][number];
 type CatchUp = ListFriendsToCatchUpOutput["people"][number];
@@ -90,6 +91,7 @@ function FriendFace({ friend }: { friend: Friend }) {
 }
 
 function CatchUpCard({ item }: { item: CatchUp }) {
+  const t = useT();
   return (
     <View className="items-center rounded-card bg-secondary p-inset">
       <Pressable
@@ -109,16 +111,17 @@ function CatchUpCard({ item }: { item: CatchUp }) {
       <Button
         variant="tinted"
         className="mt-item self-stretch"
-        accessibilityLabel={`Suggest a plan with ${item.person.name}`}
+        accessibilityLabel={t("Suggest a plan with {name}", { name: item.person.name })}
         onPress={() => router.push(`/create?invite=${item.person.userId}`)}
       >
-        Suggest a plan
+        {t("Suggest a plan")}
       </Button>
     </View>
   );
 }
 
 export default function ProfileScreen() {
+  const t = useT();
   const padding = useTabScreenPadding();
   const [loadingMore, setLoadingMore] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -137,7 +140,7 @@ export default function ProfileScreen() {
   const { data: catchUps } = useLoad(sample ? "profile-catch-ups-sample" : "profile-catch-ups", async () =>
     sample ? sampleCatchUps().people : (await listFriendsToCatchUp({ today: dayKey(new Date()) })).people,
   );
-  const missing = data ? [!data.me.avatarUrl && "a photo", !data.bio && "a line about you"].filter(Boolean) : [];
+  const missing = data ? [!data.me.avatarUrl && t("a photo"), !data.bio && t("a line about you")].filter(Boolean) : [];
   const past = data?.history.pastPlans ?? [];
   const papers = dayPapers(past);
   const pastCount = data?.history.pastCount ?? 0;
@@ -162,17 +165,17 @@ export default function ProfileScreen() {
   const header = (
     <View>
       <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
-        Profile
+        {t("Profile")}
       </Text>
 
       {loading && !data ? (
-        <View className="mt-group items-center gap-item" accessibilityLabel="Loading">
+        <View className="mt-group items-center gap-item" accessibilityLabel={t("Loading")}>
           <View className="h-[112px] w-[112px] rounded-full bg-muted" />
           <View className="h-[20px] w-1/2 rounded-full bg-muted" />
           <View className="h-[14px] w-1/3 rounded-full bg-muted" />
         </View>
       ) : null}
-      {failed && !data ? <LoadFailed what="your profile" onRetry={() => void reload()} /> : null}
+      {failed && !data ? <LoadFailed what={t("your profile")} onRetry={() => void reload()} /> : null}
 
       {data ? (
         <View className="mt-group items-center">
@@ -189,41 +192,41 @@ export default function ProfileScreen() {
 
       {data ? (
         <View className="mt-group flex-row gap-stack">
-          <Stat value={data.friendCount} label={data.friendCount === 1 ? "Friend" : "Friends"} paper="bg-lilac" />
-          <Stat value={data.history.upcomingCount} label="Coming up" paper="bg-mint" />
-          <Stat value={pastCount} label={pastCount === 1 ? "Past plan" : "Past plans"} paper="bg-peach" />
+          <Stat value={data.friendCount} label={data.friendCount === 1 ? t("Friend") : t("Friends")} paper="bg-lilac" />
+          <Stat value={data.history.upcomingCount} label={t("Coming up")} paper="bg-mint" />
+          <Stat value={pastCount} label={pastCount === 1 ? t("Past plan") : t("Past plans")} paper="bg-peach" />
         </View>
       ) : null}
 
       {missing.length > 0 ? (
         <View className="mt-group rounded-card bg-mint p-inset">
-          <Text className="font-display text-[17px] leading-[22px] text-ink">Almost there!</Text>
+          <Text className="font-display text-[17px] leading-[22px] text-ink">{t("Almost there!")}</Text>
           <Text className="mt-inline text-[15px] leading-[20px] text-ink">
-            Add {missing.join(" and ")} so friends recognise you.
+            {t("Add {things} so friends recognise you.", { things: missing.join(t(" and ")) })}
           </Text>
         </View>
       ) : null}
 
       <View className="mt-group gap-stack">
         <Button onPress={() => router.push("/edit-profile")}>
-          {missing.length > 0 ? "Finish your profile" : "Edit profile"}
+          {missing.length > 0 ? t("Finish your profile") : t("Edit profile")}
         </Button>
       </View>
       <View className="mt-group">
-        <Row label="Notifications" onPress={() => router.push("/activity")} />
-        <Row label="Settings" onPress={() => router.push("/settings")} />
+        <Row label={t("Notifications")} onPress={() => router.push("/activity")} />
+        <Row label={t("Settings")} onPress={() => router.push("/settings")} />
       </View>
 
       {data ? (
         <>
           <SectionHeader
-            title="Friends"
-            {...(data.friends.length > 0 ? { action: "See all", onAction: () => router.push("/friends") } : {})}
+            title={t("Friends")}
+            {...(data.friends.length > 0 ? { action: t("See all"), onAction: () => router.push("/friends") } : {})}
           />
           {data.friends.length > 0 ? (
             <Bleed>
               <Shelf
-                accessibilityLabel="Friends"
+                accessibilityLabel={t("Friends")}
                 data={data.friends.slice(0, FRIENDS_IN_ROW)}
                 keyExtractor={(friend) => friend.userId}
                 renderItem={(friend) => <FriendFace friend={friend} />}
@@ -232,13 +235,13 @@ export default function ProfileScreen() {
             </Bleed>
           ) : (
             <View className="gap-item">
-              <Text className="text-[17px] leading-[22px] text-muted-foreground">Friends you add will show up here.</Text>
+              <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("Friends you add will show up here.")}</Text>
               <Button variant="tinted" onPress={() => router.push("/friends")}>
-                Find friends
+                {t("Find friends")}
               </Button>
             </View>
           )}
-          <SectionHeader title="Past plans" />
+          <SectionHeader title={t("Past plans")} />
         </>
       ) : null}
     </View>
@@ -249,17 +252,17 @@ export default function ProfileScreen() {
       {loadingMore ? <ActivityIndicator className="my-inset" /> : null}
       {pastCount > PAST_PREVIEW ? (
         <Button variant="tinted" className="mt-stack" onPress={() => setShowAll(!showAll)}>
-          {showAll ? "Show fewer" : `Show all ${pastCount} past plans`}
+          {showAll ? t("Show fewer") : t("Show all {pastCount} past plans", { pastCount })}
         </Button>
       ) : null}
 
       {catchUps && data.friends.length > 0 ? (
         <>
-          <SectionHeader title="Haven't seen in a while" />
+          <SectionHeader title={t("Haven't seen in a while")} />
           {catchUps.length > 0 ? (
             <Bleed>
               <Shelf
-                accessibilityLabel="Friends you haven't seen in a while"
+                accessibilityLabel={t("Friends you haven't seen in a while")}
                 data={catchUps}
                 keyExtractor={(item) => item.person.userId}
                 renderItem={(item) => <CatchUpCard item={item} />}
@@ -268,7 +271,7 @@ export default function ProfileScreen() {
             </Bleed>
           ) : (
             <Text className="text-[17px] leading-[22px] text-muted-foreground">
-              You've seen everyone lately, or already have plans with them.
+              {t("You've seen everyone lately, or already have plans with them.")}
             </Text>
           )}
         </>
@@ -286,7 +289,7 @@ export default function ProfileScreen() {
       ListHeaderComponent={header}
       ListEmptyComponent={
         data ? (
-          <Text className="text-[17px] leading-[22px] text-muted-foreground">Plans you went to will show up here.</Text>
+          <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("Plans you went to will show up here.")}</Text>
         ) : undefined
       }
       ListFooterComponent={footer}

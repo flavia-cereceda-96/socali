@@ -272,6 +272,7 @@ export interface GetMeOutput {
   weekStartsOnSunday: boolean;
   emailNotifications: boolean;
   pushNotifications: boolean;
+  language: string;
   friendCount: number;
   pendingFriendRequests: number;
   unreadActivity: number;
@@ -816,6 +817,7 @@ export interface UpdateMeInput {
   weekStartsOnSunday?: boolean;
   emailNotifications?: boolean;
   pushNotifications?: boolean;
+  language?: "en" | "es" | "fr";
 }
 export interface UpdateMeOutput {
   me: {
@@ -831,6 +833,7 @@ export interface UpdateMeOutput {
   weekStartsOnSunday: boolean;
   emailNotifications: boolean;
   pushNotifications: boolean;
+  language: string;
   friendCount: number;
   pendingFriendRequests: number;
   unreadActivity: number;

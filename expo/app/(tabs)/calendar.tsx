@@ -15,8 +15,10 @@ import { sampleCalendar, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 export default function CalendarScreen() {
+  const t = useT();
   const padding = useTabScreenPadding();
   const [selected, setSelected] = useState(() => dayKey(new Date()));
   const [month, setMonth] = useState<YearMonth>(() => {
@@ -54,7 +56,7 @@ export default function CalendarScreen() {
         onSelect={setSelected}
         weekStartsOnSunday={data?.weekStartsOnSunday ?? false}
       />
-      {failed ? <LoadFailed what="this month's plans" onRetry={() => void reload()} /> : null}
+      {failed ? <LoadFailed what={t("this month's plans")} onRetry={() => void reload()} /> : null}
       <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
         {dayLabel(selected)}
       </Text>
@@ -71,9 +73,9 @@ export default function CalendarScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           <View className="items-start gap-item">
-            <Text className="text-[17px] leading-[22px] text-muted-foreground">Nothing planned for this day.</Text>
+            <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("Nothing planned for this day.")}</Text>
             <Button variant="tinted" onPress={() => router.push({ pathname: "/create", params: { date: selected } })}>
-              Plan something
+              {t("Plan something")}
             </Button>
           </View>
         }

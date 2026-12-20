@@ -7,15 +7,17 @@ import { Text } from "@/components/ui/Text";
 import type { ListPlansOutput } from "@/lib/api.gen";
 import { cn } from "@/lib/utils";
 import { dayNumber, dayTag, pastDayLabel, timeLabel } from "@/lib/dates";
+import { useT } from "@/lib/i18n";
 
 export type Plan = ListPlansOutput["plans"][number];
 
 /** The day a plan falls on, as a small sticker; `paper` is its colour, mint when the list sets none. */
 function DayBlock({ date, paper = "bg-mint" }: { date: string | null; paper?: string | undefined }) {
+  const t = useT();
   return (
     <View
       className={cn("min-h-[56px] w-[52px] items-center justify-center rounded-control", paper)}
-      accessibilityLabel={date ? undefined : "Date not set yet"}
+      accessibilityLabel={date ? undefined : t("Date not set yet")}
     >
       {date ? (
         <>
@@ -45,13 +47,14 @@ export function PlanRow({
   past?: boolean;
   onAnswer?: (plan: Plan, status: "confirmed" | "declined") => void;
 }) {
+  const t = useT();
   const when = !plan.date
-    ? "Date to be decided"
+    ? t("Date to be decided")
     : past
       ? pastDayLabel(plan.date)
       : plan.time
         ? timeLabel(plan.time)
-        : "All day";
+        : t("All day");
   return (
     <View className="py-stack">
       <Pressable
@@ -74,10 +77,10 @@ export function PlanRow({
       {onAnswer ? (
         <View className="mt-item flex-row gap-stack">
           <Button className="flex-1" onPress={() => onAnswer(plan, "confirmed")}>
-            Going
+            {t("Going")}
           </Button>
           <Button className="flex-1" variant="tinted" onPress={() => onAnswer(plan, "declined")}>
-            Can't go
+            {t("Can't go")}
           </Button>
         </View>
       ) : null}

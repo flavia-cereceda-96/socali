@@ -21,13 +21,15 @@ import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 export default function PersonScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, setData, failed, loading, reload } = useLoad(`person-${id}`, () => getPerson({ id }));
-  const name = data?.person.name ?? "this person";
+  const name = data?.person.name ?? t("this person");
 
   const act = async (run: () => Promise<unknown>, done: string) => {
     try {
@@ -35,24 +37,24 @@ export default function PersonScreen() {
       toast.show({ message: done });
       await reload();
     } catch {
-      toast.show({ message: "That didn't go through. Try again." });
+      toast.show({ message: t("That didn't go through. Try again.") });
     }
   };
 
   const block = async () => {
-    if (!(await confirm(`Block ${name}?`, "Their profile and everything they post is hidden from you. You can unblock them in Settings.", "Block"))) return;
+    if (!(await confirm(t("Block {name}?", { name }), t("Their profile and everything they post is hidden from you. You can unblock them in Settings."), t("Block")))) return;
     try {
       await blockPerson({ userId: id });
-      toast.show({ message: `${name} is blocked` });
+      toast.show({ message: t("{name} is blocked", { name }) });
       router.back();
     } catch {
-      toast.show({ message: "That didn't go through. Try again." });
+      toast.show({ message: t("That didn't go through. Try again.") });
     }
   };
 
   const unfriend = async () => {
-    if (!(await confirm(`Remove ${name} from your friends?`, "You can send a new friend request later.", "Remove"))) return;
-    await act(() => removeFriend({ id }), "Friend removed");
+    if (!(await confirm(t("Remove {name} from your friends?", { name }), t("You can send a new friend request later."), t("Remove")))) return;
+    await act(() => removeFriend({ id }), t("Friend removed"));
   };
 
   const relation = data?.relation;
@@ -70,16 +72,16 @@ export default function PersonScreen() {
           actions={[
             {
               icon: "ellipsis.circle",
-              label: "More",
+              label: t("More"),
               menu: [
-                ...(relation === "friends" ? [{ label: "Remove friend", onPress: () => void unfriend() }] : []),
+                ...(relation === "friends" ? [{ label: t("Remove friend"), onPress: () => void unfriend() }] : []),
                 {
-                  label: "Report",
+                  label: t("Report"),
                   icon: "flag" as const,
                   onPress: () =>
                     router.push({ pathname: "/report", params: { type: "profile", id, authorId: id, name } }),
                 },
-                { label: "Block", destructive: true, onPress: () => void block() },
+                { label: t("Block"), destructive: true, onPress: () => void block() },
               ],
             },
           ]}
@@ -87,13 +89,13 @@ export default function PersonScreen() {
       ) : null}
 
       {loading && !data ? (
-        <View className="items-center gap-item" accessibilityLabel="Loading">
+        <View className="items-center gap-item" accessibilityLabel={t("Loading")}>
           <View className="h-[112px] w-[112px] rounded-full bg-muted" />
           <View className="h-[20px] w-1/2 rounded-full bg-muted" />
           <View className="h-[14px] w-1/3 rounded-full bg-muted" />
         </View>
       ) : null}
-      {failed && !data ? <LoadFailed what="this profile" onRetry={() => void reload()} /> : null}
+      {failed && !data ? <LoadFailed what={t("this profile")} onRetry={() => void reload()} /> : null}
 
       {data ? (
         <View className="items-center">
@@ -107,19 +109,19 @@ export default function PersonScreen() {
           {data.bio ? <Text className="mt-item text-center text-[17px] leading-[22px]">{data.bio}</Text> : null}
           {data.inviteTo ? (
             <View className="mt-group self-stretch rounded-card bg-mint p-inset">
-              <Text className="font-display text-[13px] leading-[18px] text-ink">Invite me to</Text>
+              <Text className="font-display text-[13px] leading-[18px] text-ink">{t("Invite me to")}</Text>
               <Text className="mt-inline text-[17px] leading-[22px] text-ink">{data.inviteTo}</Text>
             </View>
           ) : null}
 
           <View className="mt-group self-stretch gap-stack">
             {relation === "self" ? (
-              <Button onPress={() => router.push("/edit-profile")}>Edit profile</Button>
+              <Button onPress={() => router.push("/edit-profile")}>{t("Edit profile")}</Button>
             ) : relation === "friends" ? (
-              <Button onPress={() => router.push("/create")}>Make a plan together</Button>
+              <Button onPress={() => router.push("/create")}>{t("Make a plan together")}</Button>
             ) : relation === "requested" ? (
-              <Button variant="tinted" onPress={() => void act(() => removeFriend({ id }), "Request withdrawn")}>
-                Requested · Tap to withdraw
+              <Button variant="tinted" onPress={() => void act(() => removeFriend({ id }), t("Request withdrawn"))}>
+                {t("Requested · Tap to withdraw")}
               </Button>
             ) : relation === "incoming" && data.requestId ? (
               <>
@@ -129,24 +131,24 @@ export default function PersonScreen() {
                     if (!requestId) return;
                     success();
                     setData({ ...data, relation: "friends", requestId: null });
-                    void act(() => respondToFriendRequest({ id: requestId, accept: true }), `You and ${name} are now friends`);
+                    void act(() => respondToFriendRequest({ id: requestId, accept: true }), t("You and {name} are now friends", { name }));
                   }}
                 >
-                  Accept friend request
+                  {t("Accept friend request")}
                 </Button>
                 <Button
                   variant="tinted"
                   onPress={() => {
                     const requestId = data.requestId;
-                    if (requestId) void act(() => respondToFriendRequest({ id: requestId, accept: false }), "Request declined");
+                    if (requestId) void act(() => respondToFriendRequest({ id: requestId, accept: false }), t("Request declined"));
                   }}
                 >
-                  Decline
+                  {t("Decline")}
                 </Button>
               </>
             ) : relation === UNKNOWN_ENUM_VALUE ? null : (
-              <Button onPress={() => void act(() => sendFriendRequest({ userId: id }), `Friend request sent to ${name}`)}>
-                Add friend
+              <Button onPress={() => void act(() => sendFriendRequest({ userId: id }), t("Friend request sent to {name}", { name }))}>
+                {t("Add friend")}
               </Button>
             )}
           </View>

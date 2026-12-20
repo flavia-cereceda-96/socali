@@ -10,8 +10,10 @@ import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
 import { signIn } from "@/lib/supabase-auth";
 import { space } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 export default function LoginScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const password = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState("");
@@ -22,7 +24,7 @@ export default function LoginScreen() {
   const submit = async () => {
     const address = email.trim();
     if (!address || !secret) {
-      setProblem("Enter your email and password.");
+      setProblem(t("Enter your email and password."));
       return;
     }
     setBusy(true);
@@ -31,7 +33,7 @@ export default function LoginScreen() {
       await signIn(address, secret);
       router.replace("/home");
     } catch {
-      setProblem("That email and password don't match an account. Check them and try again.");
+      setProblem(t("That email and password don't match an account. Check them and try again."));
     } finally {
       setBusy(false);
     }
@@ -55,15 +57,15 @@ export default function LoginScreen() {
           <CalMascot mood="wink" size={92} />
         </View>
         <Text accessibilityRole="header" className="mt-inset text-center font-display text-[28px] leading-[34px]">
-          Welcome back!
+          {t("Welcome back!")}
         </Text>
 
-        <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">Email</Text>
+        <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">{t("Email")}</Text>
         <Input
           value={email}
           onChangeText={setEmail}
-          accessibilityLabel="Email"
-          placeholder="you@example.com"
+          accessibilityLabel={t("Email")}
+          placeholder={t("you@example.com")}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
@@ -72,13 +74,13 @@ export default function LoginScreen() {
           returnKeyType="next"
           onSubmitEditing={() => password.current?.focus()}
         />
-        <Text className="mb-stack mt-inset font-strong text-[13px] leading-[18px]">Password</Text>
+        <Text className="mb-stack mt-inset font-strong text-[13px] leading-[18px]">{t("Password")}</Text>
         <Input
           ref={password}
           value={secret}
           onChangeText={setSecret}
-          accessibilityLabel="Password"
-          placeholder="Your password"
+          accessibilityLabel={t("Password")}
+          placeholder={t("Your password")}
           secureTextEntry
           autoComplete="current-password"
           textContentType="password"
@@ -92,10 +94,10 @@ export default function LoginScreen() {
         ) : null}
 
         <Button className="mt-group" disabled={busy} onPress={() => void submit()}>
-          {busy ? "Logging in…" : "Log in"}
+          {busy ? t("Logging in…") : t("Log in")}
         </Button>
         <Button className="mt-stack" variant="ghost" onPress={() => router.push("/forgot-password")}>
-          Forgot your password?
+          {t("Forgot your password?")}
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>

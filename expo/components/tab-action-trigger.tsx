@@ -3,6 +3,7 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
 
 import { TAB_ACTION_ROUTE, type TabAction } from "./tab-action-shared";
+import { t } from "@/lib/i18n";
 
 /**
  * iPhone: the action as the tab bar's detached circle beside the floating bar (iOS 26). Call it inside
@@ -19,7 +20,7 @@ export function tabActionTrigger(action: TabAction | undefined) {
       listeners={{ tabPress: () => router.push(action.href) }}
     >
       <NativeTabs.Trigger.Icon sf={action.sf} />
-      <NativeTabs.Trigger.Label>{action.title}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger.Label>{t(action.title)}</NativeTabs.Trigger.Label>
     </NativeTabs.Trigger>
   );
 }

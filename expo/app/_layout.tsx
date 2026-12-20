@@ -28,6 +28,7 @@ import { OSBridge } from "../components/os/OSBridge";
 import { PushBridge } from "../components/PushBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { loadAppearance } from "../lib/appearance";
+import { loadLanguage, useT } from "../lib/i18n";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
@@ -75,6 +76,7 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  const t = useT();
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
   const [fontsReady, fontsFailed] = useFonts({
@@ -94,7 +96,8 @@ export default function RootLayout() {
   // Light by default; dark only when the person turned it on in Settings. Runs after the seed above.
   const [appearanceReady, setAppearanceReady] = useState(false);
   useLayoutEffect(() => {
-    void loadAppearance().finally(() => setAppearanceReady(true));
+    // The saved language is read alongside, so the first screen is never drawn in the wrong one.
+    void Promise.all([loadAppearance(), loadLanguage()]).finally(() => setAppearanceReady(true));
   }, []);
 
   useLayoutEffect(() => {
@@ -107,7 +110,7 @@ export default function RootLayout() {
   const plainHeader = {
     headerShown: true,
     headerShadowVisible: false,
-    headerBackTitle: "Back",
+    headerBackTitle: t("Back"),
     headerStyle:
       Platform.OS === "web"
         ? { backgroundColor: palette[scheme].background }
@@ -148,32 +151,32 @@ export default function RootLayout() {
                       <Stack.Screen name="plan/[id]" options={{ ...plainHeader, title: "" }} />
                       <Stack.Screen name="person/[id]" options={{ ...plainHeader, title: "" }} />
                       <Stack.Screen name="group/[id]" options={{ ...plainHeader, title: "" }} />
-                      <Stack.Screen name="activity" options={{ ...plainHeader, title: "Notifications" }} />
-                      <Stack.Screen name="settings" options={{ ...plainHeader, title: "Settings" }} />
-                      <Stack.Screen name="blocked" options={{ ...plainHeader, title: "Blocked people" }} />
-                      <Stack.Screen name="legal" options={{ ...plainHeader, title: "Privacy and terms" }} />
+                      <Stack.Screen name="activity" options={{ ...plainHeader, title: t("Notifications") }} />
+                      <Stack.Screen name="settings" options={{ ...plainHeader, title: t("Settings") }} />
+                      <Stack.Screen name="blocked" options={{ ...plainHeader, title: t("Blocked people") }} />
+                      <Stack.Screen name="legal" options={{ ...plainHeader, title: t("Privacy and terms") }} />
                       <Stack.Screen name="delete-account" options={{ ...plainHeader, title: "" }} />
                       <Stack.Screen
                         name="edit-profile"
-                        options={{ ...plainHeader, title: "Edit profile", presentation: "modal" }}
+                        options={{ ...plainHeader, title: t("Edit profile"), presentation: "modal" }}
                       />
                       <Stack.Screen
                         name="group/new"
-                        options={{ ...plainHeader, title: "New group", presentation: "modal" }}
+                        options={{ ...plainHeader, title: t("New group"), presentation: "modal" }}
                       />
                       <Stack.Screen
                         name="report"
-                        options={{ ...plainHeader, title: "Report", presentation: "modal" }}
+                        options={{ ...plainHeader, title: t("Report"), presentation: "modal" }}
                       />
                       <Stack.Screen
                         name="photo"
-                        options={{ ...plainHeader, title: "Photo", presentation: "modal" }}
+                        options={{ ...plainHeader, title: t("Photo"), presentation: "modal" }}
                       />
                       <Stack.Screen
                         name="create"
                         options={{
                           ...plainHeader,
-                          title: "New plan",
+                          title: t("New plan"),
                           presentation: "modal",
                         }}
                       />

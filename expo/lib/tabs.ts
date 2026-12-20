@@ -1,3 +1,4 @@
+import { msg } from "./i18n-core";
 import type { AndroidSymbol } from "expo-symbols";
 import type { SFSymbol } from "sf-symbols-typescript";
 
@@ -14,20 +15,20 @@ export interface AppTab {
 
 // The app's main sections, in bar order. Both tab layouts map over this list.
 export const TABS: AppTab[] = [
-  { name: "home", title: "Home", sf: { default: "house", selected: "house.fill" }, md: "home", web: "home" },
+  { name: "home", title: msg("Home"), sf: { default: "house", selected: "house.fill" }, md: "home", web: "home" },
   {
     name: "calendar",
-    title: "Calendar",
+    title: msg("Calendar"),
     sf: { default: "calendar", selected: "calendar" },
     md: "calendar_month",
     web: "calendar_month",
   },
-  { name: "friends", title: "Friends", sf: { default: "person.2", selected: "person.2.fill" }, md: "group", web: "group" },
-  { name: "profile", title: "Profile", sf: { default: "person", selected: "person.fill" }, md: "person", web: "person" },
+  { name: "friends", title: msg("Friends"), sf: { default: "person.2", selected: "person.2.fill" }, md: "group", web: "group" },
+  { name: "profile", title: msg("Profile"), sf: { default: "person", selected: "person.fill" }, md: "person", web: "person" },
 ];
 
 // A light tint of the accent for Android's selected-tab pill when Material colours are unavailable.
 export const accentTint = "#ebe5ff";
 
 // Making a plan is the app's main action: it sits with the tab bar on every platform.
-export const tabAction: TabAction = { title: "New plan", sf: "plus", md: "add", web: "add", href: "/create" };
+export const tabAction: TabAction = { title: msg("New plan"), sf: "plus", md: "add", web: "add", href: "/create" };

@@ -9,8 +9,10 @@ import { useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
 import { tabAction, TABS } from "@/lib/tabs";
 import { useThemeColors } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 export default function TabsLayout() {
+  const t = useT();
   const colors = useThemeColors();
   const pending = usePendingFriendRequests();
   const { session, loading } = useSession();
@@ -32,7 +34,7 @@ export default function TabsLayout() {
           key={tab.name}
           name={tab.name}
           options={{
-            title: tab.title,
+            title: t(tab.title),
             tabBarBadge: tab.name === "friends" && pending > 0 ? (pending > 9 ? "9+" : pending) : undefined,
             tabBarIcon: ({ color, size }) => (
               <SymbolView name={{ web: tab.web } as never} tintColor={color} size={size} />

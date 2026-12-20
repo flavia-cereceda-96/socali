@@ -993,6 +993,9 @@
           "pushNotifications": {
             "type": "boolean"
           },
+          "language": {
+            "type": "string"
+          },
           "friendCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -1018,6 +1021,7 @@
           "weekStartsOnSunday",
           "emailNotifications",
           "pushNotifications",
+          "language",
           "friendCount",
           "pendingFriendRequests",
           "unreadActivity"
@@ -3492,6 +3496,14 @@
           },
           "pushNotifications": {
             "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "es",
+              "fr"
+            ]
           }
         }
       },
@@ -3574,6 +3586,9 @@
           "pushNotifications": {
             "type": "boolean"
           },
+          "language": {
+            "type": "string"
+          },
           "friendCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -3599,6 +3614,7 @@
           "weekStartsOnSunday",
           "emailNotifications",
           "pushNotifications",
+          "language",
           "friendCount",
           "pendingFriendRequests",
           "unreadActivity"
@@ -3850,7 +3866,7 @@
     "src/routes/api/public/idea-options.$id.vote.ts": "sha256:b3b687de3414fe4fc1a9499a93b1db68d724afb8e955c23e2cc80d1012df9dd0",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
     "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
-    "src/routes/api/public/me.ts": "sha256:7b76d6462d5951013136f5af7dbf7d83a8cb15b571de65d72d38fe251de76c7b",
+    "src/routes/api/public/me.ts": "sha256:dde75d7e88467e3668f1866afa9f78d9a5cc645149532ee3ffecb44414fa4063",
     "src/routes/api/public/memories.ts": "sha256:0326497cb8d5932589f04d95cda4e30e2afedafb22810fb068c6daabebb033b3",
     "src/routes/api/public/people.$id.ts": "sha256:eee92b851b241d996546aded2a3ad1027e1c37cdd1ebcedeccd6beb01b7e905d",
     "src/routes/api/public/people.ts": "sha256:e00bfa0eb35744745e9a7610f5851f93ca9c493567d46952b422ce5a0d578f1d",

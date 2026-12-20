@@ -15,48 +15,50 @@ import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 import { cn } from "@/lib/utils";
+import { t, useT } from "@/lib/i18n";
 
 type Item = ListActivityOutput["items"][number];
 
 /** What happened, in one line. A kind this version does not know gets a general line. */
 function describe(item: Item): string {
-  const who = item.actor?.name ?? "Someone";
-  const plan = item.planTitle ?? "a plan";
-  const group = item.groupName ?? "a group";
+  const who = item.actor?.name ?? t("Someone");
+  const plan = item.planTitle ?? t("a plan");
+  const group = item.groupName ?? t("a group");
   switch (item.type) {
     case "invitation":
-      return `${who} invited you to ${plan}`;
+      return t("{who} invited you to {plan}", { who, plan });
     case "comment":
-      return `${who} commented on ${plan}`;
+      return t("{who} commented on {plan}", { who, plan });
     case "mention":
-      return `${who} mentioned you in ${plan}`;
+      return t("{who} mentioned you in {plan}", { who, plan });
     case "rsvp_accepted":
     case "rsvp_confirmed":
-      return `${who} is going to ${plan}`;
+      return t("{who} is going to {plan}", { who, plan });
     case "rsvp_declined":
-      return `${who} can't make it to ${plan}`;
+      return t("{who} can't make it to {plan}", { who, plan });
     case "rsvp_maybe":
-      return `${who} might come to ${plan}`;
+      return t("{who} might come to {plan}", { who, plan });
     case "rsvp_nudge":
-      return `${who} is waiting for your reply to ${plan}`;
+      return t("{who} is waiting for your reply to {plan}", { who, plan });
     case "date_confirmed":
-      return `${who} set the date for ${plan}`;
+      return t("{who} set the date for {plan}", { who, plan });
     case "what_confirmed":
-      return `${who} decided what you're doing for ${plan}`;
+      return t("{who} decided what you're doing for {plan}", { who, plan });
     case "group_invite":
-      return `${who} invited you to ${group}`;
+      return t("{who} invited you to {group}", { who, group });
     case "group_message":
-      return `${who} sent a message in ${group}`;
+      return t("{who} sent a message in {group}", { who, group });
     case "friend_request":
-      return `${who} sent you a friend request`;
+      return t("{who} sent you a friend request", { who });
     case "friend_accepted":
-      return `${who} accepted your friend request`;
+      return t("{who} accepted your friend request", { who });
     default:
-      return item.planTitle ? `News about ${plan}` : item.groupName ? `News about ${group}` : `News from ${who}`;
+      return item.planTitle ? t("News about {plan}", { plan }) : item.groupName ? t("News about {group}", { group }) : t("News from {who}", { who });
   }
 }
 
 export default function ActivityScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { data, setData, failed, loading, reload } = useLoad("activity", listActivity);
@@ -81,10 +83,10 @@ export default function ActivityScreen() {
     setData({ items: before.items.map((i) => (i.id === item.id ? { ...i, isRead: true } : i)) });
     try {
       await respondToGroupInvitation({ id: item.groupId, accept });
-      toast.show({ message: accept ? `You joined ${item.groupName ?? "the group"}` : "Invitation declined" });
+      toast.show({ message: accept ? t("You joined {name}", { name: item.groupName ?? t("the group") }) : t("Invitation declined") });
     } catch {
       setData(before);
-      toast.show({ message: "That didn't go through. Try again." });
+      toast.show({ message: t("That didn't go through. Try again.") });
     }
   };
 
@@ -102,16 +104,16 @@ export default function ActivityScreen() {
         loading && !data ? (
           <RowsSkeleton />
         ) : failed && !data ? (
-          <LoadFailed what="your notifications" onRetry={() => void reload()} />
+          <LoadFailed what={t("your notifications")} onRetry={() => void reload()} />
         ) : undefined
       }
       ListEmptyComponent={
         data ? (
           <View className="mt-group items-start gap-item">
             <Text className="text-[17px] leading-[22px] text-muted-foreground">
-              Invitations, replies and comments on your plans will show up here.
+              {t("Invitations, replies and comments on your plans will show up here.")}
             </Text>
-            <Button onPress={() => router.push("/create")}>Make a plan</Button>
+            <Button onPress={() => router.push("/create")}>{t("Make a plan")}</Button>
           </View>
         ) : undefined
       }
@@ -139,10 +141,10 @@ export default function ActivityScreen() {
             {waiting ? (
               <View className="mt-stack flex-row gap-stack">
                 <Button className="flex-1" onPress={() => void answer(item, true)}>
-                  Join
+                  {t("Join")}
                 </Button>
                 <Button className="flex-1" variant="tinted" onPress={() => void answer(item, false)}>
-                  Decline
+                  {t("Decline")}
                 </Button>
               </View>
             ) : null}

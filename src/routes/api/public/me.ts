@@ -15,6 +15,8 @@ const Me = z.object({
   weekStartsOnSunday: z.boolean(),
   emailNotifications: z.boolean(),
   pushNotifications: z.boolean(),
+  /** Two-letter code of the language the person chose; text, so a language added later reaches older builds. */
+  language: z.string(),
   friendCount: z.number().int(),
   pendingFriendRequests: z.number().int(),
   unreadActivity: z.number().int(),
@@ -25,7 +27,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
   const [profileRead, friendRead, pendingRead, unreadRead] = await Promise.all([
     supabase
       .from("profiles")
-      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on")
+      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -58,6 +60,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
     weekStartsOnSunday: profile.week_starts_on === "sunday",
     emailNotifications: profile.email_notifications ?? false,
     pushNotifications: profile.push_notifications === true,
+    language: profile.preferred_language,
     friendCount: friendCount ?? 0,
     pendingFriendRequests: pending ?? 0,
     unreadActivity: unread ?? 0,
@@ -91,6 +94,7 @@ export const Route = createFileRoute("/api/public/me")({
           weekStartsOnSunday: z.boolean().optional(),
           emailNotifications: z.boolean().optional(),
           pushNotifications: z.boolean().optional(),
+          language: z.enum(["en", "es", "fr"]).optional(),
         }),
         output: Me,
         handler: async ({ input, supabase, userId }) => {
@@ -104,6 +108,7 @@ export const Route = createFileRoute("/api/public/me")({
               : {}),
             ...(input.emailNotifications !== undefined ? { email_notifications: input.emailNotifications } : {}),
             ...(input.pushNotifications !== undefined ? { push_notifications: input.pushNotifications } : {}),
+            ...(input.language !== undefined ? { preferred_language: input.language } : {}),
           };
           if (Object.keys(changes).length > 0) {
             const { error } = await supabase.from("profiles").update(changes).eq("user_id", userId);

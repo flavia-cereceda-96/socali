@@ -15,12 +15,14 @@ import { StyleSheet } from "react-native";
 import { useThemeColors } from "@/lib/theme";
 
 import { type NotificationPrimerProps, usePrimer } from "./primer";
+import { useT } from "@/lib/i18n";
 
 /**
  * The screen before the system notification prompt: one button, "Continue" (Apple allows no second one).
  * Swiping the sheet away is the way out. It opens itself once, at `when`, and never again after an answer.
  */
 export function NotificationPrimer({ when, symbol, title, body, onAnswer }: NotificationPrimerProps) {
+  const t = useT();
   const c = useThemeColors();
   const primer = usePrimer({ when, onAnswer });
   return (
@@ -40,7 +42,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
             {body}
           </Text>
           <Button onPress={primer.onContinue} modifiers={[buttonStyle("borderedProminent"), controlSize("large"), tint(c.primary)]}>
-            <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>Continue</Text>
+            <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>{t("Continue")}</Text>
           </Button>
         </VStack>
       </BottomSheet>

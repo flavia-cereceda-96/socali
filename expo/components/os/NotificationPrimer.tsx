@@ -5,9 +5,11 @@ import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 
 import { type NotificationPrimerProps, usePrimer } from "./primer";
+import { useT } from "@/lib/i18n";
 
 /** Android and web: the same one-button sheet as a modal; Android 13+ asks for POST_NOTIFICATIONS after it. */
 export function NotificationPrimer({ when, symbol, title, body, onAnswer }: NotificationPrimerProps) {
+  const t = useT();
   const c = useThemeColors();
   const primer = usePrimer({ when, onAnswer });
   const close = () => {
@@ -16,13 +18,13 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
   };
   return (
     <Modal visible={primer.open} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
+      <Pressable style={styles.scrim} onPress={close} accessibilityLabel={t("Close")} />
       <View style={[styles.sheet, { backgroundColor: c.card }]}>
         <SymbolView {...symbolProps(symbol)} size={46} tintColor={c.primary} />
         <Text style={[styles.title, { color: c.foreground }]}>{title}</Text>
         <Text style={[styles.body, { color: c.mutedForeground }]}>{body}</Text>
         <Pressable accessibilityRole="button" onPress={primer.onContinue} style={[styles.button, { backgroundColor: c.primary }]}>
-          <Text style={[styles.label, { color: c.primaryForeground }]}>Continue</Text>
+          <Text style={[styles.label, { color: c.primaryForeground }]}>{t("Continue")}</Text>
         </Pressable>
       </View>
     </Modal>

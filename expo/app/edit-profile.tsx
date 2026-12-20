@@ -15,8 +15,10 @@ import { readable } from "@/lib/layout";
 import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 export default function EditProfileScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { data, failed, reload } = useLoad("edit-profile", getMe);
@@ -51,9 +53,9 @@ export default function EditProfileScreen() {
       if (!photo) return;
       const saved = await setMyAvatar({ imageBase64: photo.base64 });
       setAvatarUrl(saved.avatarUrl);
-      toast.show({ message: "Photo updated" });
+      toast.show({ message: t("Photo updated") });
     } catch {
-      setProblems((p) => ({ ...p, photo: "Your photo wasn't saved. Try another one." }));
+      setProblems((p) => ({ ...p, photo: t("Your photo wasn't saved. Try another one.") }));
     } finally {
       setUploading(false);
     }
@@ -61,9 +63,9 @@ export default function EditProfileScreen() {
 
   const save = async () => {
     const next: typeof problems = {};
-    if (handle.length < 2) next.username = "Use at least 2 characters.";
-    else if (/[^a-z0-9_-]/.test(handle)) next.username = "Use only letters, numbers, - and _.";
-    if (!bio.trim()) next.bio = "Add a line about you, so friends know it's you.";
+    if (handle.length < 2) next.username = t("Use at least 2 characters.");
+    else if (/[^a-z0-9_-]/.test(handle)) next.username = t("Use only letters, numbers, - and _.");
+    if (!bio.trim()) next.bio = t("Add a line about you, so friends know it's you.");
     setProblems(next);
     if (Object.keys(next).length > 0) return;
     setBusy(true);
@@ -74,13 +76,13 @@ export default function EditProfileScreen() {
         bio: bio.trim(),
         inviteTo: inviteTo.trim() || null,
       });
-      toast.show({ message: "Profile saved" });
+      toast.show({ message: t("Profile saved") });
       router.back();
     } catch (cause) {
       setProblems(
         cause instanceof ApiError && cause.status === 409
-          ? { username: "That username is taken. Try another one." }
-          : { form: "Your profile wasn't saved. Check your connection and try again." },
+          ? { username: t("That username is taken. Try another one.") }
+          : { form: t("Your profile wasn't saved. Check your connection and try again.") },
       );
     } finally {
       setBusy(false);
@@ -101,16 +103,16 @@ export default function EditProfileScreen() {
           { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: space.group },
         ]}
       >
-        {failed && !data ? <LoadFailed what="your profile" onRetry={() => void reload()} /> : null}
+        {failed && !data ? <LoadFailed what={t("your profile")} onRetry={() => void reload()} /> : null}
         <View className="items-center gap-item">
           <Avatar person={{ name: name || username || "?", avatarUrl }} size={112} />
           {photoPickingAvailable ? (
             <Button variant="tinted" disabled={uploading} onPress={() => void changePhoto()}>
-              {uploading ? "Saving photo…" : avatarUrl ? "Change photo" : "Add a photo"}
+              {uploading ? t("Saving photo…") : avatarUrl ? t("Change photo") : t("Add a photo")}
             </Button>
           ) : (
             <Text className="text-center text-[13px] leading-[18px] text-muted-foreground">
-              Update Cali to change your photo here.
+              {t("Update Cali to change your photo here.")}
             </Text>
           )}
           {problems.photo ? (
@@ -120,43 +122,43 @@ export default function EditProfileScreen() {
           ) : null}
         </View>
 
-        <Field label="Name">
+        <Field label={t("Name")}>
           <Input
             value={name}
             onChangeText={setName}
-            accessibilityLabel="Name"
-            placeholder="What friends call you"
+            accessibilityLabel={t("Name")}
+            placeholder={t("What friends call you")}
             maxLength={40}
           />
         </Field>
-        <Field label="Username" required problem={problems.username}>
+        <Field label={t("Username")} required problem={problems.username}>
           <Input
             value={username}
             onChangeText={setUsername}
-            accessibilityLabel="Username"
+            accessibilityLabel={t("Username")}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={30}
           />
         </Field>
-        <Field label="About you" required problem={problems.bio} hint={`${bio.length}/200`}>
+        <Field label={t("About you")} required problem={problems.bio} hint={`${bio.length}/200`}>
           <Input
             value={bio}
             onChangeText={setBio}
-            accessibilityLabel="About you"
-            placeholder="Coffee first, plans second"
+            accessibilityLabel={t("About you")}
+            placeholder={t("Coffee first, plans second")}
             multiline
             maxLength={200}
             className="min-h-[88px]"
             textAlignVertical="top"
           />
         </Field>
-        <Field label="Invite me to" problem={problems.form}>
+        <Field label={t("Invite me to")} problem={problems.form}>
           <Input
             value={inviteTo}
             onChangeText={setInviteTo}
-            accessibilityLabel="Invite me to"
-            placeholder="Hikes, gigs, lazy brunches…"
+            accessibilityLabel={t("Invite me to")}
+            placeholder={t("Hikes, gigs, lazy brunches…")}
             maxLength={200}
           />
         </Field>
@@ -166,10 +168,10 @@ export default function EditProfileScreen() {
         style={{ paddingBottom: insets.bottom + space.item }}
       >
         <Button className="flex-1" variant="tinted" onPress={() => router.back()}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button className="flex-1" disabled={busy || !loaded} onPress={() => void save()}>
-          {busy ? "Saving…" : "Save"}
+          {busy ? t("Saving…") : t("Save")}
         </Button>
       </View>
     </KeyboardAvoidingView>

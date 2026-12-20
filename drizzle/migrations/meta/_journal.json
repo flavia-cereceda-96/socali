@@ -64,6 +64,13 @@
       "when": 1794863466925,
       "tag": "0008_scope_vote_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797803638661,
+      "tag": "0009_allow_french_preferred_language",
+      "breakpoints": true
     }
   ]
 }

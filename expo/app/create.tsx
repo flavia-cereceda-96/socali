@@ -16,10 +16,12 @@ import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { sampleFriends, sampleGroupMemberIds, sampleGroups, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function CreatePlanScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const params = useLocalSearchParams<{ date?: string; id?: string; invite?: string }>();
@@ -65,7 +67,7 @@ export default function CreatePlanScreen() {
         setLoaded(true);
       })
       .catch(() => {
-        if (current) setProblem("This plan couldn't be loaded. Go back and try again.");
+        if (current) setProblem(t("This plan couldn't be loaded. Go back and try again."));
       });
     return () => {
       current = false;
@@ -75,7 +77,7 @@ export default function CreatePlanScreen() {
   const submit = async () => {
     const name = title.trim();
     if (!name) {
-      setProblem("Give your plan a name.");
+      setProblem(t("Give your plan a name."));
       return;
     }
     setBusy(true);
@@ -91,7 +93,7 @@ export default function CreatePlanScreen() {
           location: place.trim() || null,
           notes: notes.trim() || null,
         });
-        toast.show({ message: "Plan saved" });
+        toast.show({ message: t("Plan saved") });
         router.back();
         return;
       }
@@ -103,10 +105,10 @@ export default function CreatePlanScreen() {
         inviteUserIds: invited,
       });
       success();
-      toast.show({ message: invited.length > 0 ? "Plan made and invitations sent" : "Plan made" });
+      toast.show({ message: invited.length > 0 ? t("Plan made and invitations sent") : t("Plan made") });
       router.back();
     } catch {
-      setProblem("Your plan wasn't saved. Check your connection and try again.");
+      setProblem(t("Your plan wasn't saved. Check your connection and try again."));
     } finally {
       setBusy(false);
     }
@@ -126,32 +128,32 @@ export default function CreatePlanScreen() {
           { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: space.group },
         ]}
       >
-        {editing ? <Stack.Screen options={{ title: "Edit plan" }} /> : null}
+        {editing ? <Stack.Screen options={{ title: t("Edit plan") }} /> : null}
         <Text className="mb-stack font-strong text-[13px] leading-[18px]">
           What's the plan?<Text className="font-strong text-[13px] text-destructive"> *</Text>
         </Text>
         <Input
           value={title}
           onChangeText={setTitle}
-          accessibilityLabel="What's the plan?"
-          placeholder="Brunch, a hike, movie night…"
+          accessibilityLabel={t("What's the plan?")}
+          placeholder={t("Brunch, a hike, movie night…")}
           maxLength={120}
           autoFocus={!editing}
           returnKeyType="done"
         />
 
         <View className="mt-group gap-item">
-          <DateField label="Day" value={day} onChange={setDay} />
-          <Toggle label="Set a time" value={timed} onChange={setTimed} />
-          {timed ? <DateField label="Time" value={time} onChange={setTime} mode="time" /> : null}
+          <DateField label={t("Day")} value={day} onChange={setDay} />
+          <Toggle label={t("Set a time")} value={timed} onChange={setTimed} />
+          {timed ? <DateField label={t("Time")} value={time} onChange={setTime} mode="time" /> : null}
         </View>
 
         <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">Where (optional)</Text>
         <Input
           value={place}
           onChangeText={setPlace}
-          accessibilityLabel="Where"
-          placeholder="A place or address"
+          accessibilityLabel={t("Where")}
+          placeholder={t("A place or address")}
           maxLength={200}
           returnKeyType="done"
         />
@@ -162,8 +164,8 @@ export default function CreatePlanScreen() {
             <Input
               value={notes}
               onChangeText={setNotes}
-              accessibilityLabel="Notes"
-              placeholder="Anything guests should know"
+              accessibilityLabel={t("Notes")}
+              placeholder={t("Anything guests should know")}
               multiline
               maxLength={1000}
               className="min-h-[88px]"
@@ -172,7 +174,7 @@ export default function CreatePlanScreen() {
           </>
         ) : friends && friends.friends.length > 0 ? (
           <View className="mt-group">
-            <Text className="mb-stack font-strong text-[13px] leading-[18px]">Invite friends</Text>
+            <Text className="mb-stack font-strong text-[13px] leading-[18px]">{t("Invite friends")}</Text>
             <InvitePicker
               friends={friends.friends}
               groups={groups?.groups ?? []}
@@ -195,10 +197,10 @@ export default function CreatePlanScreen() {
         style={{ paddingBottom: insets.bottom + space.item }}
       >
         <Button className="flex-1" variant="tinted" onPress={() => router.back()}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button className="flex-1" disabled={busy || !loaded} onPress={() => void submit()}>
-          {busy ? "Saving…" : editing ? "Save" : "Make plan"}
+          {busy ? t("Saving…") : editing ? t("Save") : t("Make plan")}
         </Button>
       </View>
     </KeyboardAvoidingView>

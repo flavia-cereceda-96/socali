@@ -29,11 +29,13 @@ import { readable } from "@/lib/layout";
 import { sampleFriends, sampleGroup, sampleProfile, useSampleData } from "@/lib/sample-data";
 import { space } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { useT } from "@/lib/i18n";
 
 type Member = GetGroupOutput["members"][number];
 type Row = { key: string; member: Member } | { key: string; invitedPerson: GetGroupOutput["invited"][number] };
 
 export default function GroupScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +62,7 @@ export default function GroupScreen() {
         await reload();
       }
     } catch {
-      toast.show({ message: "That didn't go through. Try again." });
+      toast.show({ message: t("That didn't go through. Try again.") });
     } finally {
       setBusy(false);
     }
@@ -76,7 +78,7 @@ export default function GroupScreen() {
         ...(data.isAdmin
           ? [
               {
-                label: "Rename",
+                label: t("Rename"),
                 onPress: () => {
                   setName(data.group.name);
                   setAbout(data.group.description ?? "");
@@ -88,11 +90,11 @@ export default function GroupScreen() {
         ...(isMember && !data.isCreator
           ? [
               {
-                label: "Leave group",
+                label: t("Leave group"),
                 destructive: true,
                 onPress: async () => {
-                  if (await confirm(`Leave ${data.group.name}?`, "You'll need a new invitation to come back.", "Leave"))
-                    void run(() => removeFromGroup({ id, userId: data.myId }), "You left the group", true);
+                  if (await confirm(t("Leave {name}?", { name: data.group.name }), t("You'll need a new invitation to come back."), t("Leave")))
+                    void run(() => removeFromGroup({ id, userId: data.myId }), t("You left the group"), true);
                 },
               },
             ]
@@ -100,17 +102,17 @@ export default function GroupScreen() {
         ...(data.isCreator
           ? [
               {
-                label: "Delete group",
+                label: t("Delete group"),
                 destructive: true,
                 onPress: async () => {
-                  if (await confirm(`Delete ${data.group.name}?`, "The group is removed for everyone in it. This can't be undone.", "Delete"))
-                    void run(() => deleteGroup({ id }), "Group deleted", true);
+                  if (await confirm(t("Delete {name}?", { name: data.group.name }), t("The group is removed for everyone in it. This can't be undone."), t("Delete")))
+                    void run(() => deleteGroup({ id }), t("Group deleted"), true);
                 },
               },
             ]
           : [
               {
-                label: "Report group",
+                label: t("Report group"),
                 onPress: () => {
                   const creator = data.members.find((m) => m.isCreator);
                   if (creator)
@@ -131,9 +133,9 @@ export default function GroupScreen() {
 
   const header = (
     <View>
-      {menu.length > 0 ? <HeaderActions actions={[{ icon: "ellipsis.circle", label: "More", menu }]} /> : null}
+      {menu.length > 0 ? <HeaderActions actions={[{ icon: "ellipsis.circle", label: t("More"), menu }]} /> : null}
       {loading && !data ? <RowsSkeleton /> : null}
-      {failed && !data ? <LoadFailed what="this group" onRetry={() => void reload()} /> : null}
+      {failed && !data ? <LoadFailed what={t("this group")} onRetry={() => void reload()} /> : null}
       {group && data ? (
         <View>
           <View className="h-[72px] w-[72px] items-center justify-center rounded-card bg-lilac">
@@ -141,30 +143,30 @@ export default function GroupScreen() {
           </View>
           {mode === "edit" ? (
             <View>
-              <Field label="Group name" required>
-                <Input value={name} onChangeText={setName} accessibilityLabel="Group name" maxLength={60} />
+              <Field label={t("Group name")} required>
+                <Input value={name} onChangeText={setName} accessibilityLabel={t("Group name")} maxLength={60} />
               </Field>
-              <Field label="About this group">
+              <Field label={t("About this group")}>
                 <Input
                   value={about}
                   onChangeText={setAbout}
-                  accessibilityLabel="About this group"
-                  placeholder="What you get up to together"
+                  accessibilityLabel={t("About this group")}
+                  placeholder={t("What you get up to together")}
                   maxLength={300}
                 />
               </Field>
               <View className="mt-inset flex-row gap-stack">
                 <Button className="flex-1" variant="tinted" onPress={() => setMode("view")}>
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button
                   className="flex-1"
                   disabled={busy || !name.trim()}
                   onPress={() =>
-                    void run(() => updateGroup({ id, name: name.trim(), description: about.trim() || null }), "Group saved")
+                    void run(() => updateGroup({ id, name: name.trim(), description: about.trim() || null }), t("Group saved"))
                   }
                 >
-                  Save
+                  {t("Save")}
                 </Button>
               </View>
             </View>
@@ -184,18 +186,18 @@ export default function GroupScreen() {
                 disabled={busy}
                 onPress={() => {
                   success();
-                  void run(() => respondToGroupInvitation({ id, accept: true }), `You joined ${group.name}`);
+                  void run(() => respondToGroupInvitation({ id, accept: true }), t("You joined {name}", { name: group.name }));
                 }}
               >
-                Join group
+                {t("Join group")}
               </Button>
               <Button
                 className="flex-1"
                 variant="tinted"
                 disabled={busy}
-                onPress={() => void run(() => respondToGroupInvitation({ id, accept: false }), "Invitation declined", true)}
+                onPress={() => void run(() => respondToGroupInvitation({ id, accept: false }), t("Invitation declined"), true)}
               >
-                Decline
+                {t("Decline")}
               </Button>
             </View>
           ) : null}
@@ -203,16 +205,16 @@ export default function GroupScreen() {
           {data.isAdmin && mode === "invite" ? (
             <View className="mt-group">
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
-                Invite friends
+                {t("Invite friends")}
               </Text>
               {addable.length === 0 ? (
-                <Text className="text-[17px] leading-[22px] text-muted-foreground">All your friends are already here.</Text>
+                <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("All your friends are already here.")}</Text>
               ) : (
                 <FriendChips friends={addable} chosen={chosen} onChange={setChosen} />
               )}
               <View className="mt-inset flex-row gap-stack">
                 <Button className="flex-1" variant="tinted" onPress={() => setMode("view")}>
-                  Cancel
+                  {t("Cancel")}
                 </Button>
                 <Button
                   className="flex-1"
@@ -221,21 +223,21 @@ export default function GroupScreen() {
                     void run(async () => {
                       await inviteToGroup({ id, userIds: chosen });
                       setChosen([]);
-                    }, "Invitations sent")
+                    }, t("Invitations sent"))
                   }
                 >
-                  Send invitations
+                  {t("Send invitations")}
                 </Button>
               </View>
             </View>
           ) : data.isAdmin && mode === "view" ? (
             <Button className="mt-group" variant="tinted" onPress={() => setMode("invite")}>
-              Invite friends
+              {t("Invite friends")}
             </Button>
           ) : null}
 
           <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-            {group.memberCount === 1 ? "1 member" : `${group.memberCount} members`}
+            {group.memberCount === 1 ? t("1 member") : t("{n} members", { n: group.memberCount })}
           </Text>
         </View>
       ) : null}
@@ -259,21 +261,21 @@ export default function GroupScreen() {
           { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: insets.bottom + space.group },
         ]}
         renderItem={({ item }) => {
-          if ("invitedPerson" in item) return <PersonLine person={item.invitedPerson} note="Invited" />;
+          if ("invitedPerson" in item) return <PersonLine person={item.invitedPerson} note={t("Invited")} />;
           const { member } = item;
           const removable = data?.isAdmin && !member.isCreator && member.person.userId !== data.myId;
           return (
-            <PersonLine person={member.person} note={member.isCreator ? "Started the group" : member.isAdmin ? "Admin" : undefined}>
+            <PersonLine person={member.person} note={member.isCreator ? t("Started the group") : member.isAdmin ? t("Admin") : undefined}>
               {removable ? (
                 <Button
                   variant="ghost"
                   disabled={busy}
                   onPress={async () => {
-                    if (await confirm(`Remove ${member.person.name}?`, "They'll need a new invitation to come back.", "Remove"))
-                      void run(() => removeFromGroup({ id, userId: member.person.userId }), `${member.person.name} removed`);
+                    if (await confirm(t("Remove {name}?", { name: member.person.name }), t("They'll need a new invitation to come back."), t("Remove")))
+                      void run(() => removeFromGroup({ id, userId: member.person.userId }), t("{name} removed", { name: member.person.name }));
                   }}
                 >
-                  Remove
+                  {t("Remove")}
                 </Button>
               ) : null}
             </PersonLine>

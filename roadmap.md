@@ -95,3 +95,9 @@
 
 - [x] iPhone asks for permission, registers the device, opens the right screen on tap, with a switch in Settings (not yet tried on a real iPhone).
 - [ ] Server sends to iPhones through Apple directly: Apple refused the key that was saved (InvalidProviderToken); waits on a key with Apple Push Notifications ticked and its matching Key ID, then a try on a real iPhone.
+
+# Date colours and languages (asked 21:51, 20 Dec)
+
+- [x] Plans on the same day share a date colour and different days differ, on the phone app and web Home.
+- [x] Phone app in English, Spanish and French: chosen on the welcome screen and in Settings, saved to the account, with dates in that language (tried in Quick view on Welcome and Home; Settings switch not tried signed in).
+- [ ] Privacy notice and terms text is still English only: waits on approved Spanish and French legal text.

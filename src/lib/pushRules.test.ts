@@ -19,4 +19,6 @@ describe('native push rules', () => {
   it('opens friend requests in Friends', () => expect(notificationPath({ type: 'friend_request' })).toBe('/people'));
   it('rejects external and unrecognized push targets', () => { expect(safePushPath('https://example.com')).toBe('/requests'); expect(safePushPath('//example.com')).toBe('/requests'); expect(safePushPath('/settings')).toBe('/requests'); });
   it('supports Spanish notifications', () => expect(buildNotification('event_reminder', '', 'Cena', '', 'es').body).toBe('Cena es hoy'));
+  it('supports French notifications', () => expect(buildNotification('invitation', 'Maya', 'Dîner', '', 'fr').body).toBe("Maya t'a invité à Dîner"));
+  it('falls back to English for other languages', () => expect(buildNotification('event_reminder', '', 'Dinner', '', 'de').body).toBe('Dinner is today'));
 });

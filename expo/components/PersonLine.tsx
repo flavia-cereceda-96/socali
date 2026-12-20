@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { Text } from "@/components/ui/Text";
+import { useT } from "@/lib/i18n";
 
 type LinePerson = { userId: string; name: string; username: string; avatarUrl: string | null };
 
@@ -16,13 +17,14 @@ export function PersonLine({
   note?: string | undefined;
   children?: React.ReactNode;
 }) {
+  const t = useT();
   const handle = person.username && person.name !== `@${person.username}` ? `@${person.username}` : undefined;
   const second = note ?? handle;
   return (
     <View className="min-h-[60px] flex-row items-center gap-item py-stack">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${person.name}'s profile`}
+        accessibilityLabel={t("{name}'s profile", { name: person.name })}
         onPress={() => router.push(`/person/${person.userId}`)}
         className="flex-1 flex-row items-center gap-item active:opacity-60"
       >

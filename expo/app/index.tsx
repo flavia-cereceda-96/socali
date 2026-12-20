@@ -5,6 +5,7 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CalMascot } from "@/components/CalMascot";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
@@ -13,6 +14,7 @@ import { useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
 import { depth, space } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const FACES = [
   { initial: "M", paper: "bg-lilac" },
@@ -76,6 +78,7 @@ function DayTag({
 }
 
 export default function WelcomeScreen() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { session, loading } = useSession();
 
@@ -117,9 +120,9 @@ export default function WelcomeScreen() {
               place="left-0 top-2 w-[212px]"
               paper="bg-white"
             >
-              <DayTag day="SAT" className="bg-mint" textClassName="text-ink" />
+              <DayTag day={t("SAT")} className="bg-mint" textClassName="text-ink" />
               <Text className="mt-stack font-display text-[19px] leading-6 text-ink">
-                Brunch at Bloom
+                {t("Brunch at Bloom")}
               </Text>
               <View className="mt-item flex-row items-center">
                 {FACES.map((face, i) => (
@@ -137,7 +140,7 @@ export default function WelcomeScreen() {
                   </View>
                 ))}
                 <Text className="ml-stack font-strong text-[13px] text-ink">
-                  3 going
+                  {t("3 going")}
                 </Text>
               </View>
             </Sticker>
@@ -148,12 +151,12 @@ export default function WelcomeScreen() {
               place="right-0 top-[118px] w-[176px]"
               paper="bg-lime"
             >
-              <DayTag day="FRI" className="bg-ink" textClassName="text-white" />
+              <DayTag day={t("FRI")} className="bg-ink" textClassName="text-white" />
               <Text className="mt-stack font-display text-[19px] leading-6 text-ink">
-                Gig night
+                {t("Gig night")}
               </Text>
               <Text className="mt-inline font-strong text-[13px] text-ink">
-                2 spots left
+                {t("2 spots left")}
               </Text>
             </Sticker>
 
@@ -164,15 +167,15 @@ export default function WelcomeScreen() {
               paper="bg-grape"
             >
               <DayTag
-                day="SUN"
+                day={t("SUN")}
                 className="bg-mint-strong"
                 textClassName="text-ink"
               />
               <Text className="mt-stack font-display text-[19px] leading-6 text-white">
-                Sunset hike
+                {t("Sunset hike")}
               </Text>
               <Text className="mt-inline font-strong text-[13px] text-white">
-                Date poll · 4 votes
+                {t("Date poll · 4 votes")}
               </Text>
             </Sticker>
 
@@ -190,10 +193,10 @@ export default function WelcomeScreen() {
             accessibilityRole="header"
             className="mt-group font-display text-[32px] leading-[38px] text-ink dark:text-foreground"
           >
-            Your social calendar, shared with friends
+            {t("Your social calendar, shared with friends")}
           </Text>
           <Text className="mt-item text-[17px] leading-[24px] text-mint-ink dark:text-muted-foreground">
-            See who's free, make plans in seconds, never miss a hangout.
+            {t("See who's free, make plans in seconds, never miss a hangout.")}
           </Text>
         </View>
       </ScrollView>
@@ -201,11 +204,14 @@ export default function WelcomeScreen() {
         className="px-margin pt-item"
         style={[readable, { paddingBottom: insets.bottom + space.inset }]}
       >
+        <View className="mb-item">
+          <LanguagePicker signedIn={false} />
+        </View>
         <Button disabled={loading} onPress={() => router.push("/signup")}>
-          Create account
+          {t("Create account")}
         </Button>
         <Button className="mt-stack" variant="tinted" disabled={loading} onPress={() => router.push("/login")}>
-          I already have an account
+          {t("I already have an account")}
         </Button>
       </View>
     </View>
