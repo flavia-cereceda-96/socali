@@ -31,6 +31,8 @@ export default {
         peach: "#ffd6cc",
         lilac: "#ebe5ff",
         grape: "#5b34e8",
+        // Waiting for an answer (lib/rsvp.ts), beside mint for going and peach for can't go.
+        butter: "#ffe59a",
         // Date palettes a person can pick in Settings (lib/day-colors.ts).
         sky: "#cfe6ff",
         periwinkle: "#d9defd",

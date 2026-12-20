@@ -1617,6 +1617,9 @@
                     "co-organiser",
                     "guest"
                   ]
+                },
+                "nudged": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2919,6 +2922,56 @@
       }
     },
     {
+      "name": "nudgePlanGuests",
+      "method": "POST",
+      "path": "/api/public/plans/$id/nudges",
+      "file": "src/routes/api/public/plans.$id.nudges.ts",
+      "summary": "Asks guests who have not answered a plan to reply; leave userIds out to ask all of them.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "userIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "nudged": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        },
+        "required": [
+          "nudged"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "registerPushDevice",
       "method": "POST",
       "path": "/api/public/push-devices",
@@ -3962,9 +4015,10 @@
     "src/routes/api/public/plans.$id.comments.ts": "sha256:39f8cd8e04d0942d5b5a12b802faa6ab92fdc375bbafb5124020f56fbadda718",
     "src/routes/api/public/plans.$id.confirm-date.ts": "sha256:84d781704b993c9931cc7d216ec922fafc6edbb09443b30bc9c69c40f537e134",
     "src/routes/api/public/plans.$id.invites.ts": "sha256:f4985f75d6810464e2681f7c8197bf7150bf39c821588a7579756fab802eab87",
+    "src/routes/api/public/plans.$id.nudges.ts": "sha256:ffedb5156807ecce15f6da6348e292bb66eb79f34c95af4549ecdb5caaaa7961",
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:e2d4a20eebe6de1e8e9cfad5e87fd13db1b23776d84c44e0e26c82dba9bc4f4d",
-    "src/routes/api/public/plans.$id.ts": "sha256:76322ca4ab44091fb9eb470e1733a7666913cc30f8b5437907a211d3a5f88be9",
+    "src/routes/api/public/plans.$id.ts": "sha256:fa4134d54e235cc9575453d539b00d61f1ab11ae57ef1332b7b8a78ec8c48ca2",
     "src/routes/api/public/plans.ts": "sha256:e20f1cecfa4ad5a468f2d347a724c183ea679d2519e8157fd144445507576aca",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",

@@ -59,6 +59,7 @@ import { Route as ApiPublicIdeaOptionsIdVoteRouteImport } from './routes/api/pub
 import { Route as ApiPublicPlansIdCommentsRouteImport } from './routes/api/public/plans.$id.comments'
 import { Route as ApiPublicPlansIdConfirmDateRouteImport } from './routes/api/public/plans.$id.confirm-date'
 import { Route as ApiPublicPlansIdInvitesRouteImport } from './routes/api/public/plans.$id.invites'
+import { Route as ApiPublicPlansIdNudgesRouteImport } from './routes/api/public/plans.$id.nudges'
 import { Route as ApiPublicPlansIdPhotosRouteImport } from './routes/api/public/plans.$id.photos'
 import { Route as ApiPublicPlansIdRsvpRouteImport } from './routes/api/public/plans.$id.rsvp'
 
@@ -320,6 +321,11 @@ const ApiPublicPlansIdInvitesRoute = ApiPublicPlansIdInvitesRouteImport.update({
   path: '/invites',
   getParentRoute: () => ApiPublicPlansIdRoute,
 } as any)
+const ApiPublicPlansIdNudgesRoute = ApiPublicPlansIdNudgesRouteImport.update({
+  id: '/nudges',
+  path: '/nudges',
+  getParentRoute: () => ApiPublicPlansIdRoute,
+} as any)
 const ApiPublicPlansIdPhotosRoute = ApiPublicPlansIdPhotosRouteImport.update({
   id: '/photos',
   path: '/photos',
@@ -382,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
+  '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
@@ -436,6 +443,7 @@ export interface FileRoutesByTo {
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
+  '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
@@ -491,6 +499,7 @@ export interface FileRoutesById {
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
+  '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
@@ -547,6 +556,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
     | '/api/public/plans/$id/invites'
+    | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
   fileRoutesByTo: FileRoutesByTo
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
     | '/api/public/plans/$id/invites'
+    | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
   id:
@@ -655,6 +666,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
     | '/api/public/plans/$id/invites'
+    | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
   fileRoutesById: FileRoutesById
@@ -1051,6 +1063,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPlansIdInvitesRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
+    '/api/public/plans/$id/nudges': {
+      id: '/api/public/plans/$id/nudges'
+      path: '/nudges'
+      fullPath: '/api/public/plans/$id/nudges'
+      preLoaderRoute: typeof ApiPublicPlansIdNudgesRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
     '/api/public/plans/$id/photos': {
       id: '/api/public/plans/$id/photos'
       path: '/photos'
@@ -1148,6 +1167,7 @@ interface ApiPublicPlansIdRouteChildren {
   ApiPublicPlansIdCommentsRoute: typeof ApiPublicPlansIdCommentsRoute
   ApiPublicPlansIdConfirmDateRoute: typeof ApiPublicPlansIdConfirmDateRoute
   ApiPublicPlansIdInvitesRoute: typeof ApiPublicPlansIdInvitesRoute
+  ApiPublicPlansIdNudgesRoute: typeof ApiPublicPlansIdNudgesRoute
   ApiPublicPlansIdPhotosRoute: typeof ApiPublicPlansIdPhotosRoute
   ApiPublicPlansIdRsvpRoute: typeof ApiPublicPlansIdRsvpRoute
 }
@@ -1156,6 +1176,7 @@ const ApiPublicPlansIdRouteChildren: ApiPublicPlansIdRouteChildren = {
   ApiPublicPlansIdCommentsRoute: ApiPublicPlansIdCommentsRoute,
   ApiPublicPlansIdConfirmDateRoute: ApiPublicPlansIdConfirmDateRoute,
   ApiPublicPlansIdInvitesRoute: ApiPublicPlansIdInvitesRoute,
+  ApiPublicPlansIdNudgesRoute: ApiPublicPlansIdNudgesRoute,
   ApiPublicPlansIdPhotosRoute: ApiPublicPlansIdPhotosRoute,
   ApiPublicPlansIdRsvpRoute: ApiPublicPlansIdRsvpRoute,
 }

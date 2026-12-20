@@ -92,6 +92,13 @@
       "when": 1797810071886,
       "tag": "0012_day_of_reminder_at_nine",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797810403646,
+      "tag": "0013_restore_activity_announcements_and_rsvp_nudges",
+      "breakpoints": true
     }
   ]
 }

@@ -297,15 +297,12 @@ const EventDetailPage = () => {
     if (!event || !userId || pendingAttendees.length === 0) return;
     setNudgeSending(true);
     try {
-      const rows = pendingAttendees.map(p => ({
-        user_id: p.user_id,
-        type: 'rsvp_nudge',
-        event_id: event.id,
-        source_user_id: userId,
-      }));
-      const { error } = await supabase.from('activity_feed').insert(rows);
+      const { data, error } = await supabase.rpc('nudge_plan_guests', { _event_id: event.id });
       if (error) { toast.error(error.message); return; }
-      toast.success(`Notifications sent to ${rows.length} ${rows.length === 1 ? 'person' : 'people'}`);
+      const count = data?.length ?? 0;
+      toast.success(count === 0
+        ? 'They were already nudged in the last hour'
+        : `Notifications sent to ${count} ${count === 1 ? 'person' : 'people'}`);
       setNudgeCooldownUntil(Date.now() + 5 * 60 * 1000); // 5 min cooldown
       setNudgeOpen(false);
     } finally {
@@ -842,7 +839,7 @@ const EventDetailPage = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Notify pending RSVPs</AlertDialogTitle>
             <AlertDialogDescription>
-              An email will be sent to these users asking them to confirm their invite.
+              These people get a notification and an email asking them to reply. Each person can be nudged once an hour.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ul className="mt-1 max-h-48 overflow-y-auto rounded-xl bg-secondary/40 p-3 text-sm text-foreground">

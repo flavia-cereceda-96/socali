@@ -380,6 +380,7 @@ export interface GetPlanOutput {
     };
     status: "confirmed" | "declined" | "pending" | "__unknown__";
     role: "organiser" | "co-organiser" | "guest" | "__unknown__";
+    nudged?: boolean;
   }[];
   dateOptions: {
     id: string;
@@ -659,6 +660,23 @@ export interface MarkActivityReadOutput {
 /** Marks the caller's notifications as read; group invitations stay unread until answered. */
 export function markActivityRead(): Promise<MarkActivityReadOutput> {
   return api.post<MarkActivityReadOutput>(`/api/public/activity`).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as MarkActivityReadOutput);
+}
+
+export interface NudgePlanGuestsInput {
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  userIds?: string[];
+}
+export interface NudgePlanGuestsOutput {
+  nudged: string[];
+}
+/** Asks guests who have not answered a plan to reply; leave userIds out to ask all of them. */
+export function nudgePlanGuests(input: NudgePlanGuestsInput): Promise<NudgePlanGuestsOutput> {
+  const { id, ...rest } = input;
+  return api.post<NudgePlanGuestsOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/nudges`, rest);
 }
 
 export interface RegisterPushDeviceInput {

@@ -303,8 +303,8 @@ export function samplePlan(
         role: p === organiser ? ("organiser" as const) : ("guest" as const),
       })),
       ...FRIENDS.filter((p) => !found.going.includes(p))
-        .slice(0, 1)
-        .map((p) => ({ person: p, status: "pending" as const, role: "guest" as const })),
+        .slice(0, 3)
+        .map((p, at) => ({ person: p, status: at < 2 ? ("pending" as const) : ("declined" as const), role: "guest" as const })),
     ],
     dateOptions: [],
     ideas: [],

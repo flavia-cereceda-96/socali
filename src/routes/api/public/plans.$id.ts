@@ -20,7 +20,15 @@ const PlanDetail = z.object({
   organiser: Person,
   // The organiser and co-organisers can edit the plan and invite people.
   canManage: z.boolean(),
-  guests: z.array(z.object({ person: Person, status: RsvpStatus, role: z.enum(["organiser", "co-organiser", "guest"]) })),
+  guests: z.array(
+    z.object({
+      person: Person,
+      status: RsvpStatus,
+      role: z.enum(["organiser", "co-organiser", "guest"]),
+      // Asked to reply within the last hour, so not to be asked again yet. Organisers only.
+      nudged: z.boolean().optional(),
+    }),
+  ),
   dateOptions: z.array(
     z.object({
       id: z.uuid(),
@@ -89,7 +97,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           const optionIds = options.map((o) => o.id);
           const whatIds = whatOptions.map((o) => o.id);
 
-          const [people, voteRead, whatVoteRead] = await Promise.all([
+          const [people, voteRead, whatVoteRead, nudgeRead] = await Promise.all([
             loadPeople(supabase, [event.created_by, ...parts.map((p) => p.user_id)]),
             optionIds.length
               ? supabase.from("event_date_votes").select("date_option_id, user_id, vote").in("date_option_id", optionIds)
@@ -97,7 +105,10 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             whatIds.length
               ? supabase.from("event_what_votes").select("what_option_id, user_id, vote").in("what_option_id", whatIds)
               : { data: [], error: null },
+            supabase.rpc("recently_nudged_guests", { _event_id: input.id }),
           ]);
+          // Not knowing who was nudged must not keep the plan from opening.
+          const nudged = new Set((nudgeRead.data ?? []).map((row) => row.nudged_user_id));
           if (voteRead.error) throw voteRead.error;
           if (whatVoteRead.error) throw whatVoteRead.error;
           const votes = voteRead.data ?? [];
@@ -116,7 +127,12 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               // Guests see who is going; who was invited and who declined is for the organisers.
               if (!canManage && p.user_id !== userId && p.status !== "confirmed") return [];
               return [
-                { person, status: rsvp(p.status), role: p.role === "co-admin" ? ("co-organiser" as const) : ("guest" as const) },
+                {
+                  person,
+                  status: rsvp(p.status),
+                  role: p.role === "co-admin" ? ("co-organiser" as const) : ("guest" as const),
+                  ...(canManage ? { nudged: nudged.has(p.user_id) } : {}),
+                },
               ];
             }),
           ];

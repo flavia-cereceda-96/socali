@@ -1211,8 +1211,20 @@ export type Database = {
         Args: { _status?: string; _token: string }
         Returns: string
       }
+      nudge_plan_guests: {
+        Args: { _event_id: string; _user_ids?: string[] }
+        Returns: {
+          nudged_user_id: string
+        }[]
+      }
       profile_related: { Args: { _other: string }; Returns: boolean }
       purge_account_data: { Args: { _user_id: string }; Returns: undefined }
+      recently_nudged_guests: {
+        Args: { _event_id: string }
+        Returns: {
+          nudged_user_id: string
+        }[]
+      }
       review_user_report: {
         Args: { _action: string; _report_id: string }
         Returns: undefined

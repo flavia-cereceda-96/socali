@@ -26,6 +26,7 @@ import {
   listFriends,
   listPlanComments,
   listPlanPhotos,
+  nudgePlanGuests,
   respondToPlan,
   voteOnPlanDate,
   voteOnPlanIdea,
@@ -36,6 +37,7 @@ import { confirm } from "@/lib/confirm";
 import { dayLabel, timeAgo, timeLabel } from "@/lib/dates";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { byRsvp, nudgeable, RSVP_PAPER, rsvpCounts, rsvpOf, type Rsvp } from "@/lib/rsvp";
 import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
@@ -47,11 +49,20 @@ import { msg, t, useT } from "@/lib/i18n";
 type Comment = ListPlanCommentsOutput["comments"][number];
 type Guest = GetPlanOutput["guests"][number];
 
-const STATUS: Record<string, string> = { confirmed: msg("Going"), declined: msg("Can't go"), pending: msg("Invited") };
+const STATUS: Record<Rsvp, string> = { confirmed: msg("Going"), declined: msg("Can't go"), pending: msg("Invited") };
 
-function guestNote(guest: Guest): string {
-  const status = t(STATUS[guest.status] ?? "Invited");
-  return guest.role === "organiser" ? t("Organiser · {status}", { status }) : guest.role === "co-organiser" ? t("Co-organiser · {status}", { status }) : status;
+/** Their part in the plan, when they have one; their answer is the coloured label beside them. */
+function guestNote(guest: Guest): string | undefined {
+  return guest.role === "organiser" ? t("Organiser") : guest.role === "co-organiser" ? t("Co-organiser") : undefined;
+}
+
+/** A coloured label: green for going, red for can't go, yellow for no answer yet. */
+function RsvpLabel({ status, children }: { status: Rsvp; children: string }) {
+  return (
+    <View className={cn("min-h-[28px] justify-center rounded-full px-item", RSVP_PAPER[status])}>
+      <Text className="font-strong text-[13px] leading-[18px] text-ink">{children}</Text>
+    </View>
+  );
 }
 
 /** One line of a poll: what is proposed, how many said yes, and the person's own yes. */
@@ -113,6 +124,7 @@ export default function PlanScreen() {
   const [uploading, setUploading] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [nudging, setNudging] = useState(false);
   const sample = useSampleData();
   const { data, setData, failed, loading, reload } = useLoad(`plan-${id}${sample ? "-sample" : ""}`, async () => {
     // Store screenshots: a made-up plan in place of a real one.
@@ -261,6 +273,33 @@ export default function PlanScreen() {
     }
   };
 
+  /** Asks one guest, or everyone who hasn't answered, to reply. Each person can be asked once an hour. */
+  const nudge = async (userIds?: string[]) => {
+    if (!data || nudging) return;
+    setNudging(true);
+    tick();
+    try {
+      const asked = sample
+        ? (userIds ?? nudgeable(data.guests).map((g) => g.person.userId))
+        : (await nudgePlanGuests(userIds ? { id, userIds } : { id })).nudged;
+      const done = new Set(asked);
+      setData({ ...data, guests: data.guests.map((g) => (done.has(g.person.userId) ? { ...g, nudged: true } : g)) });
+      toast.show({
+        message:
+          asked.length === 0
+            ? t("They were already nudged in the last hour.")
+            : asked.length === 1
+              ? t("Nudge sent")
+              : t("Nudge sent to {count} people", { count: asked.length }),
+      });
+      if (asked.length > 0) success();
+    } catch {
+      failedToast();
+    } finally {
+      setNudging(false);
+    }
+  };
+
   const remove = async () => {
     if (!plan) return;
     if (!(await confirm(t("Delete {name}?", { name: plan.title }), t("The plan is removed for everyone invited. This can't be undone."), t("Delete")))) return;
@@ -273,6 +312,8 @@ export default function PlanScreen() {
     }
   };
 
+  const counts = rsvpCounts(data?.guests ?? []);
+  const waiting = data?.canManage ? nudgeable(data.guests) : [];
   const onPlan = new Set(data?.guests.map((g) => g.person.userId) ?? []);
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
   const when = !plan?.date
@@ -401,9 +442,46 @@ export default function PlanScreen() {
           <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
             {t("Who's in")}
           </Text>
-          {data.guests.map((guest) => (
-            <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest)} />
-          ))}
+          <View className="mb-stack flex-row flex-wrap gap-stack">
+            <RsvpLabel status="confirmed">{t("{count} going", { count: counts.confirmed })}</RsvpLabel>
+            {counts.pending > 0 ? <RsvpLabel status="pending">{t("{count} not answered", { count: counts.pending })}</RsvpLabel> : null}
+            {counts.declined > 0 ? <RsvpLabel status="declined">{t("{count} can't go", { count: counts.declined })}</RsvpLabel> : null}
+          </View>
+          {byRsvp(data.guests).map((guest) => {
+            const status = rsvpOf(guest);
+            const canNudge = data.canManage && guest.role !== "organiser" && status === "pending";
+            return (
+              <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest)}>
+                <RsvpLabel status={status}>{t(STATUS[status])}</RsvpLabel>
+                {canNudge ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      guest.nudged
+                        ? t("{name} was nudged", { name: guest.person.name })
+                        : t("Nudge {name} to reply", { name: guest.person.name })
+                    }
+                    accessibilityState={{ disabled: !!guest.nudged || nudging }}
+                    disabled={!!guest.nudged || nudging}
+                    onPress={() => void nudge([guest.person.userId])}
+                    className={cn(
+                      "min-h-[44px] min-w-[72px] items-center justify-center rounded-full px-item",
+                      guest.nudged ? "bg-muted" : "bg-primary/15 active:bg-primary/20",
+                    )}
+                  >
+                    <Text className={cn("font-strong text-[15px]", guest.nudged ? "text-muted-foreground" : "text-primary")}>
+                      {guest.nudged ? t("Nudged") : t("Nudge")}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </PersonLine>
+            );
+          })}
+          {waiting.length > 1 ? (
+            <Button className="mt-item" disabled={nudging} onPress={() => void nudge()}>
+              {t("Nudge all {count} who haven't answered", { count: waiting.length })}
+            </Button>
+          ) : null}
           {data.canManage && inviting ? (
             <View className="mt-item">
               {invitable.length === 0 ? (

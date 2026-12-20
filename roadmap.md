@@ -110,3 +110,9 @@
 # Friend availability on the phone calendar (asked 22:17, 20 Dec)
 
 - [x] Search friends on Calendar and see their busy days as dots only, with busy/free for the chosen day (tried in Quick view with sample friends; the lookup checked against real data; not tried signed in or on an iPhone).
+
+# RSVP signals, nudges and comment alerts
+
+- [x] Color-code going / can't go / invited on the phone's plan screen.
+- [x] Let organisers nudge one pending guest or all of them, with a push.
+- [x] Send a push to everyone on a plan when someone comments.
