@@ -390,6 +390,8 @@ export const es: Record<string, string> = {
   "We couldn't load {what}. Check your connection and try again.": "No pudimos cargar {what}. Revisa tu conexión e inténtalo de nuevo.",
   "Retry": "Reintentar",
   "Continue": "Continuar",
+  "Choose your language": "Elige tu idioma",
+  "You can change it later in Settings.": "Puedes cambiarlo más tarde en Ajustes.",
   "Close": "Cerrar",
   "Today": "Hoy",
   "Tomorrow": "Mañana",

@@ -11,6 +11,17 @@ export const DATE_PALETTES = {
 
 export type DatePalette = keyof typeof DATE_PALETTES;
 
+/**
+ * The next-plan card on Home in each palette: a deep card with white lettering and a light tag with ink lettering
+ * for its date.
+ */
+export const NEXT_PLAN_PAPERS: Record<DatePalette, { card: string; tag: string }> = {
+  classic: { card: "bg-grape", tag: "bg-mint-strong" },
+  blues: { card: "bg-cobalt", tag: "bg-sky" },
+  greens: { card: "bg-pine", tag: "bg-mint-strong" },
+  greys: { card: "bg-graphite", tag: "bg-fog" },
+};
+
 export const DATE_PALETTE_NAMES = Object.keys(DATE_PALETTES) as DatePalette[];
 
 /** The palette to use for a saved choice: classic until the person picks another one. */

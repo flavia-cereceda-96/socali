@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { DATE_PALETTES, DATE_PALETTE_NAMES, datePaletteFor, dayColorSlots, dayPapers } from "./day-colors";
+import { DATE_PALETTES, DATE_PALETTE_NAMES, NEXT_PLAN_PAPERS, datePaletteFor, dayColorSlots, dayPapers } from "./day-colors";
 
 test("plans on the same day share a colour", () => {
   const slots = dayColorSlots(["2026-12-20", "2026-12-26", "2026-12-26"]);
@@ -37,4 +37,9 @@ test("dates stay classic until a palette is picked", () => {
   expect(datePaletteFor(null)).toBe("classic");
   expect(datePaletteFor("purple")).toBe("classic");
   expect(datePaletteFor("greys")).toBe("greys");
+});
+
+test("the next-plan card follows the chosen palette, and stays purple in classic", () => {
+  expect(NEXT_PLAN_PAPERS.classic.card).toBe("bg-grape");
+  expect(new Set(DATE_PALETTE_NAMES.map((name) => NEXT_PLAN_PAPERS[name].card)).size).toBe(DATE_PALETTE_NAMES.length);
 });

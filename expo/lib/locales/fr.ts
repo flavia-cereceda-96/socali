@@ -390,6 +390,8 @@ export const fr: Record<string, string> = {
   "We couldn't load {what}. Check your connection and try again.": "Impossible de charger {what}. Vérifie ta connexion et réessaie.",
   "Retry": "Réessayer",
   "Continue": "Continuer",
+  "Choose your language": "Choisissez votre langue",
+  "You can change it later in Settings.": "Vous pourrez la modifier plus tard dans Réglages.",
   "Close": "Fermer",
   "Today": "Aujourd'hui",
   "Tomorrow": "Demain",

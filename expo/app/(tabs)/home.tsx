@@ -7,7 +7,7 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { Faces } from "@/components/Avatar";
 import { PlanRow, type Plan } from "@/components/PlanRow";
 import { useDatePalette } from "@/lib/date-palette";
-import { dayPapers } from "@/lib/day-colors";
+import { NEXT_PLAN_PAPERS, dayPapers } from "@/lib/day-colors";
 import { NotificationPrimer } from "@/components/os/NotificationPrimer";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
@@ -26,20 +26,22 @@ import { sampleHome, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
 import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
+import { cn } from "@/lib/utils";
 import { syncLanguageWithAccount, useT } from "@/lib/i18n";
 
-/** The next plan the person is going to, as the purple card that leads the screen, date included. */
+/** The next plan the person is going to, as the card that leads the screen in their date colours, date included. */
 function NextPlan({ plan }: { plan: Plan }) {
   const t = useT();
+  const papers = NEXT_PLAN_PAPERS[useDatePalette()];
   return (
     <Pressable
-      className="rounded-hero bg-grape p-margin active:opacity-90"
+      className={cn("rounded-hero p-margin active:opacity-90", papers.card)}
       style={depth.sticker}
       onPress={() => router.push(`/plan/${plan.id}`)}
       accessibilityRole="button"
       accessibilityLabel={t("Next plan: {title}, {day}", { title: plan.title, day: plan.date ? datedDayLabel(plan.date) : t("date to be decided") })}
     >
-      <View className="self-start rounded-full bg-mint-strong px-item py-inline">
+      <View className={cn("self-start rounded-full px-item py-inline", papers.tag)}>
         <Text className="font-display text-[11px] tracking-widest text-ink">
           {plan.date ? datedDayLabel(plan.date).toUpperCase() : t("DATE TO BE DECIDED")}
         </Text>

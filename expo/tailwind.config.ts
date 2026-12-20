@@ -43,6 +43,10 @@ export default {
         stone: "#cbd0d8",
         ash: "#dedad3",
         slate: "#b6bec9",
+        // The next-plan card on Home, one per date palette after grape; each carries white lettering.
+        cobalt: "#1f5fd1",
+        pine: "#1c7a4a",
+        graphite: "#454d5a",
         // Dots for friends' busy days on Calendar (lib/availability.ts): readable on the page in both appearances.
         coral: "#f2674a",
         teal: "#12a594",

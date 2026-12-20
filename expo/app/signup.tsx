@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Field } from "@/components/Field";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -11,14 +12,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
-import { useT } from "@/lib/i18n";
+import { getLanguage, setLanguage, useT } from "@/lib/i18n";
 
 type Problems = { username?: string; email?: string; password?: string; code?: string; form?: string };
 
 export default function SignUpScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<"details" | "code">("details");
+  const [step, setStep] = useState<"language" | "details" | "code">("language");
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -114,7 +115,29 @@ export default function SignUpScreen() {
           { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: insets.bottom + space.group },
         ]}
       >
-        {step === "details" ? (
+        {step === "language" ? (
+          <>
+            <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
+              {t("Choose your language")}
+            </Text>
+            <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
+              {t("You can change it later in Settings.")}
+            </Text>
+            <View className="mt-group">
+              <LanguagePicker signedIn={false} />
+            </View>
+            <Button
+              className="mt-group"
+              onPress={() => {
+                // Keeps the language shown, even an untouched one, so the new account is saved with it.
+                setLanguage(getLanguage(), false);
+                setStep("details");
+              }}
+            >
+              {t("Continue")}
+            </Button>
+          </>
+        ) : step === "details" ? (
           <>
             <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
               {t("Create your account")}

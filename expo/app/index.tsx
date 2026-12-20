@@ -5,7 +5,6 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CalMascot } from "@/components/CalMascot";
-import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
@@ -204,9 +203,6 @@ export default function WelcomeScreen() {
         className="px-margin pt-item"
         style={[readable, { paddingBottom: insets.bottom + space.inset }]}
       >
-        <View className="mb-item">
-          <LanguagePicker signedIn={false} />
-        </View>
         <Button disabled={loading} onPress={() => router.push("/signup")}>
           {t("Create account")}
         </Button>
