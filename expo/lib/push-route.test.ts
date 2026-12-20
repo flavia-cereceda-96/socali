@@ -10,6 +10,7 @@ describe("tapping a notification", () => {
     expect(routeForPush(`/person/${id}`)).toBe(`/person/${id}`);
     expect(routeForPush(`/people/groups/${id}`)).toBe(`/group/${id}`);
     expect(routeForPush("/people")).toBe("/friends");
+    expect(routeForPush("/calendar")).toBe("/calendar");
   });
 
   test("anything else lands on Notifications, never on an address the sender chose", () => {

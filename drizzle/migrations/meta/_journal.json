@@ -78,6 +78,20 @@
       "when": 1797805191659,
       "tag": "0010_friend_busy_days",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797809949519,
+      "tag": "0011_morning_and_week_ahead_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797810071886,
+      "tag": "0012_day_of_reminder_at_nine",
+      "breakpoints": true
     }
   ]
 }

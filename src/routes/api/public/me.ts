@@ -17,17 +17,28 @@ const Me = z.object({
   pushNotifications: z.boolean(),
   /** Two-letter code of the language the person chose; text, so a language added later reaches older builds. */
   language: z.string(),
+  /** The time zone reminders are timed in, such as "America/New_York". */
+  timeZone: z.string(),
   friendCount: z.number().int(),
   pendingFriendRequests: z.number().int(),
   unreadActivity: z.number().int(),
 });
+
+function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promise<z.input<typeof Me>> {
   // One round trip's wait for all four, not four: Home and Calendar both open with this.
   const [profileRead, friendRead, pendingRead, unreadRead] = await Promise.all([
     supabase
       .from("profiles")
-      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language")
+      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language, notification_timezone")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -61,6 +72,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
     emailNotifications: profile.email_notifications ?? false,
     pushNotifications: profile.push_notifications === true,
     language: profile.preferred_language,
+    timeZone: profile.notification_timezone,
     friendCount: friendCount ?? 0,
     pendingFriendRequests: pending ?? 0,
     unreadActivity: unread ?? 0,
@@ -95,6 +107,8 @@ export const Route = createFileRoute("/api/public/me")({
           emailNotifications: z.boolean().optional(),
           pushNotifications: z.boolean().optional(),
           language: z.enum(["en", "es", "fr"]).optional(),
+          // The phone's own time zone, so 9:00 AM reminders arrive at 9:00 AM where the person is.
+          timeZone: z.string().max(64).refine(isTimeZone, "Unknown time zone").optional(),
         }),
         output: Me,
         handler: async ({ input, supabase, userId }) => {
@@ -109,6 +123,7 @@ export const Route = createFileRoute("/api/public/me")({
             ...(input.emailNotifications !== undefined ? { email_notifications: input.emailNotifications } : {}),
             ...(input.pushNotifications !== undefined ? { push_notifications: input.pushNotifications } : {}),
             ...(input.language !== undefined ? { preferred_language: input.language } : {}),
+            ...(input.timeZone !== undefined ? { notification_timezone: input.timeZone } : {}),
           };
           if (Object.keys(changes).length > 0) {
             const { error } = await supabase.from("profiles").update(changes).eq("user_id", userId);

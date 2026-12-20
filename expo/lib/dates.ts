@@ -138,3 +138,12 @@ export function lastSeenLabel(key: string | null, today: Date = new Date()): str
   if (days < 365) return t("Last seen {n} months ago", { n: Math.floor(days / 30) });
   return t("Last seen over a year ago");
 }
+
+/** This phone's time zone, such as "America/New_York"; null when the system does not say. */
+export function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}

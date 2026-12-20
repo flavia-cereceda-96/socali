@@ -2,6 +2,7 @@ export interface NotificationTarget { type: string; event_id?: string | null; gr
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function notificationPath(item: NotificationTarget): string {
   if (item.event_id && uuid.test(item.event_id)) return `/event/${item.event_id}`;
+  if (item.type === 'week_ahead') return '/calendar';
   if (item.type === 'friend_request') return '/people';
   if (item.type === 'friend_accepted' && item.source_user_id && uuid.test(item.source_user_id)) return `/person/${item.source_user_id}`;
   if (item.type === 'group_invite') return '/requests';
@@ -9,7 +10,7 @@ export function notificationPath(item: NotificationTarget): string {
   return '/requests';
 }
 export function safePushPath(value: unknown): string {
-  return typeof value === 'string' && (['/requests', '/people'].includes(value) || /^\/(event|person)\/[0-9a-f-]{36}$/i.test(value) || /^\/people\/groups\/[0-9a-f-]{36}$/i.test(value)) ? value : '/requests';
+  return typeof value === 'string' && (['/requests', '/people', '/calendar'].includes(value) || /^\/(event|person)\/[0-9a-f-]{36}$/i.test(value) || /^\/people\/groups\/[0-9a-f-]{36}$/i.test(value)) ? value : '/requests';
 }
 export function buildNotification(type: string, actor = 'Someone', event = 'your event', group = 'your group', language = 'en') {
   const slot = language.startsWith('es') ? 1 : language.startsWith('fr') ? 2 : 0;
@@ -31,6 +32,7 @@ export function buildNotification(type: string, actor = 'Someone', event = 'your
     what_confirmed: [`The plan for ${event} is confirmed`, `El plan de ${event} está confirmado`, `Le programme de ${event} est confirmé`],
     rsvp_nudge: [`${actor} is asking you to RSVP to ${event}`, `${actor} te pide confirmar tu asistencia a ${event}`, `${actor} te demande de répondre pour ${event}`],
     event_reminder: [`${event} is today`, `${event} es hoy`, `${event}, c'est aujourd'hui`],
+    week_ahead: [`You have plans coming up this week. Don't forget!`, `Tienes planes esta semana. ¡No lo olvides!`, `Tu as des plans cette semaine. N'oublie pas !`],
     poll_closing: [`The date poll for ${event} closes today`, `La encuesta de fechas de ${event} cierra hoy`, `Le sondage de dates pour ${event} se termine aujourd'hui`],
   };
   return { title: 'C A L I', body: (messages[type] ?? ['You have a new notification', 'Tienes una nueva notificación', 'Tu as une nouvelle notification'])[slot] };
@@ -39,7 +41,7 @@ export type PushCategory = 'push_plans' | 'push_rsvps' | 'push_comments' | 'push
 export const PUSH_CATEGORIES: PushCategory[] = ['push_plans', 'push_rsvps', 'push_comments', 'push_group_chat', 'push_friends'];
 export function pushCategory(type: string): PushCategory | null {
   if (type.startsWith('rsvp_') && type !== 'rsvp_nudge') return 'push_rsvps';
-  if (['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'event_reminder', 'poll_closing'].includes(type)) return 'push_plans';
+  if (['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'event_reminder', 'week_ahead', 'poll_closing'].includes(type)) return 'push_plans';
   if (type === 'comment' || type === 'mention') return 'push_comments';
   if (type === 'group_message') return 'push_group_chat';
   if (['friend_request', 'friend_accepted', 'group_invite'].includes(type)) return 'push_friends';

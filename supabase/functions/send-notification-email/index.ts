@@ -67,6 +67,11 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'invalid payload' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
+    // The Sunday week-ahead reminder is a phone alert and an in-app line only.
+    if (record.type === 'week_ahead') {
+      return new Response(JSON.stringify({ skipped: 'no email for this kind' }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     // Recipient email
     const { data: profile } = await supabase
       .from('profiles')

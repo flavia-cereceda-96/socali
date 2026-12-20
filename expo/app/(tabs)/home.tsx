@@ -14,9 +14,9 @@ import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { getMe, listMemories, listPlans, respondToPlan, type ListMemoriesOutput } from "@/lib/api.gen";
+import { getMe, listMemories, listPlans, respondToPlan, updateMe, type ListMemoriesOutput } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
-import { datedDayLabel, dayKey, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
+import { datedDayLabel, dayKey, deviceTimeZone, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { turnOnPush } from "@/lib/push";
@@ -121,6 +121,9 @@ export default function HomeScreen() {
     setUnreadActivity(me.unreadActivity);
     // A language picked on this phone goes to the account; a phone with no pick follows the account.
     void syncLanguageWithAccount(me.language);
+    // Reminders are timed where the person is: the account follows this phone's time zone.
+    const zone = deviceTimeZone();
+    if (zone && zone !== me.timeZone) void updateMe({ timeZone: zone }).catch(() => undefined);
     return { me, plans: plans.plans };
   });
   // Memories are an extra and the slowest read, so the plans show without waiting for them.

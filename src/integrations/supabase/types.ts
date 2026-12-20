@@ -1077,6 +1077,15 @@ export type Database = {
         Args: { _author: string; _id: string; _type: string }
         Returns: boolean
       }
+      due_reminders: {
+        Args: { _now?: string }
+        Returns: {
+          dedupe_key: string
+          event_id: string
+          type: string
+          user_id: string
+        }[]
+      }
       event_id_for_date_option: {
         Args: { _option_id: string }
         Returns: string

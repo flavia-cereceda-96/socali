@@ -273,6 +273,7 @@ export interface GetMeOutput {
   emailNotifications: boolean;
   pushNotifications: boolean;
   language: string;
+  timeZone: string;
   friendCount: number;
   pendingFriendRequests: number;
   unreadActivity: number;
@@ -838,6 +839,7 @@ export interface UpdateMeInput {
   emailNotifications?: boolean;
   pushNotifications?: boolean;
   language?: "en" | "es" | "fr";
+  timeZone?: string;
 }
 export interface UpdateMeOutput {
   me: {
@@ -854,6 +856,7 @@ export interface UpdateMeOutput {
   emailNotifications: boolean;
   pushNotifications: boolean;
   language: string;
+  timeZone: string;
   friendCount: number;
   pendingFriendRequests: number;
   unreadActivity: number;

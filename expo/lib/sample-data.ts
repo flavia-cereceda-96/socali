@@ -161,6 +161,7 @@ const ME: GetMeOutput = {
   emailNotifications: true,
   pushNotifications: false,
   language: "en",
+  timeZone: "Europe/Amsterdam",
   friendCount: FRIENDS.length,
   pendingFriendRequests: 0,
   unreadActivity: 2,

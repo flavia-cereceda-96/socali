@@ -16,6 +16,7 @@ export function routeForPush(path: unknown): string {
   const group = GROUP.exec(path);
   if (group) return `/group/${group[1]}`;
   if (path === "/people") return "/friends";
+  if (path === "/calendar") return "/calendar";
   return "/activity";
 }
 

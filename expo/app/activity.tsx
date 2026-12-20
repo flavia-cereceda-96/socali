@@ -48,6 +48,12 @@ function describe(item: Item): string {
       return t("{who} invited you to {group}", { who, group });
     case "group_message":
       return t("{who} sent a message in {group}", { who, group });
+    case "event_reminder":
+      return t("{plan} is today", { plan });
+    case "poll_closing":
+      return t("The date poll for {plan} closes today", { plan });
+    case "week_ahead":
+      return t("You have plans coming up this week. Don't forget!");
     case "friend_request":
       return t("{who} sent you a friend request", { who });
     case "friend_accepted":
@@ -72,7 +78,8 @@ export default function ActivityScreen() {
   }, [data, unreadCount]);
 
   const open = (item: Item) => {
-    if (item.planId) router.push(`/plan/${item.planId}`);
+    if (item.type === "week_ahead") router.push("/calendar");
+    else if (item.planId) router.push(`/plan/${item.planId}`);
     else if (item.groupId) router.push(`/group/${item.groupId}`);
     else if (item.actor) router.push(`/person/${item.actor.userId}`);
   };
