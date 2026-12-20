@@ -106,3 +106,7 @@
 
 - [x] Home next-plan card back to purple, still straight and with the date.
 - [x] Date colour choice in Settings on the phone app: Classic, Blues, Greens, Greys, remembered on the device.
+
+# Friend availability on the phone calendar (asked 22:17, 20 Dec)
+
+- [x] Search friends on Calendar and see their busy days as dots only, with busy/free for the chosen day (tried in Quick view with sample friends; the lookup checked against real data; not tried signed in or on an iPhone).

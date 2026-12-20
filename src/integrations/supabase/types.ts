@@ -1085,6 +1085,13 @@ export type Database = {
         Args: { _option_id: string }
         Returns: string
       }
+      friend_busy_days: {
+        Args: { _friend_ids: string[]; _from: string; _to: string }
+        Returns: {
+          day: string
+          user_id: string
+        }[]
+      }
       generate_due_notifications: {
         Args: Record<PropertyKey, never>
         Returns: number

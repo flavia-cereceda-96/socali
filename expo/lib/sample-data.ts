@@ -7,6 +7,7 @@ import type {
   GetMeOutput,
   GetMyPlanHistoryOutput,
   GetPlanOutput,
+  ListFriendBusyDaysOutput,
   ListFriendsOutput,
   ListFriendsToCatchUpOutput,
   ListGroupsOutput,
@@ -15,7 +16,7 @@ import type {
   ListPlanPhotosOutput,
   ListPlansOutput,
 } from "./api.gen";
-import { addDays, dayKey } from "./dates";
+import { addDays, dayKey, parseDay } from "./dates";
 
 /**
  * Sample-data mode, for store screenshots: a link with `lovable-sample-data=1` turns it on and
@@ -199,6 +200,20 @@ export function sampleProfile(now: Date = new Date()): GetMeOutput & { history: 
   return {
     ...ME,
     history: { upcomingCount: upcoming.length + todays.length, pastCount: past.length, pastPlans: past, nextOffset: null },
+  };
+}
+
+/** Made-up busy days for the sample friends: a few days a month each, different per friend. */
+export function sampleBusyDays(friendIds: string[], from: string, to: string): ListFriendBusyDaysOutput {
+  return {
+    friends: friendIds.map((userId) => {
+      const shift = FRIENDS.findIndex((friend) => friend.userId === userId) + 1;
+      const days: string[] = [];
+      for (let day = parseDay(from); dayKey(day) <= to; day = addDays(day, 1)) {
+        if ((day.getDate() + shift * 2) % 6 === 0 || (day.getDay() === 6 && shift % 2 === 1)) days.push(dayKey(day));
+      }
+      return { userId, days };
+    }),
   };
 }
 

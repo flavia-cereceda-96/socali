@@ -2047,6 +2047,81 @@
       }
     },
     {
+      "name": "listFriendBusyDays",
+      "method": "GET",
+      "path": "/api/public/friends/busy-days",
+      "file": "src/routes/api/public/friends.busy-days.ts",
+      "summary": "The days, from `from` to `to`, on which each chosen friend already has a plan they made or said yes to. Only the days are returned, never anything about the plans. People who are not the caller's accepted friends come back with no days.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friendIds": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "friendIds",
+          "from",
+          "to"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friends": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "days": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                }
+              },
+              "required": [
+                "userId",
+                "days"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "friends"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listFriends",
       "method": "GET",
       "path": "/api/public/friends",
@@ -3857,6 +3932,7 @@
     "src/routes/api/public/comments.$id.ts": "sha256:0010e525c9b7d4b07016a8fe54b57ccf65fe81136b66f2b8ee6d1fecdc9fc2c0",
     "src/routes/api/public/date-options.$id.vote.ts": "sha256:1ce00a500de5134c484ba76cc32e41ccb8d11ba711fd265f039075e16e976a06",
     "src/routes/api/public/friend-requests.$id.ts": "sha256:fe367299ca6fbe94d500745b941a24fa505a39ca481b635d8c88e837ec267362",
+    "src/routes/api/public/friends.busy-days.ts": "sha256:f2db66e1dd013d3a4151b5905cf0039b29c61be8c57f4deb32c6c65ea28a65a3",
     "src/routes/api/public/friends.catch-up.ts": "sha256:2eeed846f0a9bdd44d19577b335e5455a4b5b1cfd936bc92a37148982ad25b20",
     "src/routes/api/public/friends.ts": "sha256:6db638bc504d91d9cc8ab61d223e27230dba13b0d9fe8733d5c4366aa87a1818",
     "src/routes/api/public/groups.$id.invitation.ts": "sha256:b3872d9fae2d5f98c1c3ad2a79183cee41218ab28c626b05e1bee9b0a8deaf57",

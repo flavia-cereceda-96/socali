@@ -405,4 +405,11 @@ export const fr: Record<string, string> = {
   "SAT": "SAM",
   "FRI": "VEN",
   "SUN": "DIM",
+  "Check a friend's availability": "Voir les disponibilités d'un ami",
+  "No friends match “{query}”.": "Aucun ami ne correspond à « {query} ».",
+  "You can compare up to {n} friends at once.": "Tu peux comparer jusqu'à {n} amis à la fois.",
+  "{name} is busy": "{name} a déjà quelque chose",
+  "{name} is free": "{name} est libre",
+  ", {names} busy": ", {names} déjà pris",
+  "your friends' availability": "les disponibilités de tes amis",
 };

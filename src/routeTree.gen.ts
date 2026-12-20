@@ -44,6 +44,7 @@ import { Route as PeopleGroupsNewRouteImport } from './routes/people/groups/new'
 import { Route as ApiPublicBlocksIdRouteImport } from './routes/api/public/blocks.$id'
 import { Route as ApiPublicCommentsIdRouteImport } from './routes/api/public/comments.$id'
 import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/public/friend-requests.$id'
+import { Route as ApiPublicFriendsBusyDaysRouteImport } from './routes/api/public/friends.busy-days'
 import { Route as ApiPublicFriendsCatchUpRouteImport } from './routes/api/public/friends.catch-up'
 import { Route as ApiPublicGroupsIdRouteImport } from './routes/api/public/groups.$id'
 import { Route as ApiPublicMeAvatarRouteImport } from './routes/api/public/me.avatar'
@@ -237,6 +238,12 @@ const ApiPublicFriendRequestsIdRoute =
     path: '/api/public/friend-requests/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicFriendsBusyDaysRoute =
+  ApiPublicFriendsBusyDaysRouteImport.update({
+    id: '/busy-days',
+    path: '/busy-days',
+    getParentRoute: () => ApiPublicFriendsRoute,
+  } as any)
 const ApiPublicFriendsCatchUpRoute = ApiPublicFriendsCatchUpRouteImport.update({
   id: '/catch-up',
   path: '/catch-up',
@@ -360,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
@@ -413,6 +421,7 @@ export interface FileRoutesByTo {
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
@@ -467,6 +476,7 @@ export interface FileRoutesById {
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
+  '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks/$id'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
+    | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
@@ -575,6 +586,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks/$id'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
+    | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
@@ -628,6 +640,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks/$id'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
+    | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
     | '/api/public/me/avatar'
@@ -933,6 +946,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFriendRequestsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/friends/busy-days': {
+      id: '/api/public/friends/busy-days'
+      path: '/busy-days'
+      fullPath: '/api/public/friends/busy-days'
+      preLoaderRoute: typeof ApiPublicFriendsBusyDaysRouteImport
+      parentRoute: typeof ApiPublicFriendsRoute
+    }
     '/api/public/friends/catch-up': {
       id: '/api/public/friends/catch-up'
       path: '/catch-up'
@@ -1061,10 +1081,12 @@ const ApiPublicBlocksRouteWithChildren = ApiPublicBlocksRoute._addFileChildren(
 )
 
 interface ApiPublicFriendsRouteChildren {
+  ApiPublicFriendsBusyDaysRoute: typeof ApiPublicFriendsBusyDaysRoute
   ApiPublicFriendsCatchUpRoute: typeof ApiPublicFriendsCatchUpRoute
 }
 
 const ApiPublicFriendsRouteChildren: ApiPublicFriendsRouteChildren = {
+  ApiPublicFriendsBusyDaysRoute: ApiPublicFriendsBusyDaysRoute,
   ApiPublicFriendsCatchUpRoute: ApiPublicFriendsCatchUpRoute,
 }
 

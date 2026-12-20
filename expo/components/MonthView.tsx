@@ -17,7 +17,10 @@ export function addMonths({ year, month }: YearMonth, by: number): YearMonth {
   return { year: d.getFullYear(), month: d.getMonth() };
 }
 
-/** A month of days to pick from, past and future alike; days with plans carry a dot. */
+/**
+ * A month of days to pick from, past and future alike; days with plans carry a dot. With `friendDots`, a row under
+ * each day holds one dot per friend who is busy that day.
+ */
 export function MonthView({
   month,
   onMonthChange,
@@ -25,6 +28,8 @@ export function MonthView({
   selected,
   onSelect,
   weekStartsOnSunday,
+  friendDots,
+  busyNames,
 }: {
   month: YearMonth;
   onMonthChange: (month: YearMonth) => void;
@@ -32,6 +37,10 @@ export function MonthView({
   selected: string;
   onSelect: (key: string) => void;
   weekStartsOnSunday: boolean;
+  /** Dot colour classes for the friends busy on a day; leave out when no friend is compared. */
+  friendDots?: ReadonlyMap<string, readonly string[]>;
+  /** The names of the friends busy on a day, read out with the day. */
+  busyNames?: ReadonlyMap<string, string>;
 }) {
   const t = useT();
   const colors = useThemeColors();
@@ -83,12 +92,15 @@ export function MonthView({
             const key = dayKey(date);
             const isSelected = key === selected;
             const hasPlans = marked.has(key);
+            const busy = busyNames?.get(key);
             return (
               <Pressable
                 key={d}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={`${weekdayNames()[date.getDay()]} ${date.getDate()}${hasPlans ? t(", has plans") : ""}${
+                  busy ? t(", {names} busy", { names: busy }) : ""
+                }${
                   key === today ? t(", today") : ""
                 }`}
                 onPress={() => {
@@ -119,6 +131,13 @@ export function MonthView({
                     )}
                   />
                 </View>
+                {friendDots ? (
+                  <View className="h-[6px] flex-row items-center gap-[3px]">
+                    {(friendDots.get(key) ?? []).map((dot) => (
+                      <View key={dot} className={cn("h-[6px] w-[6px] rounded-full", dot)} />
+                    ))}
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}

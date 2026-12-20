@@ -71,6 +71,13 @@
       "when": 1797803638661,
       "tag": "0009_allow_french_preferred_language",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797805191659,
+      "tag": "0010_friend_busy_days",
+      "breakpoints": true
     }
   ]
 }

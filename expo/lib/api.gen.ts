@@ -472,6 +472,26 @@ export function listBlocks(): Promise<ListBlocksOutput> {
   return api.get<ListBlocksOutput>(`/api/public/blocks`);
 }
 
+export interface ListFriendBusyDaysInput {
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  friendIds: string[];
+  from: string;
+  to: string;
+}
+export interface ListFriendBusyDaysOutput {
+  friends: {
+    userId: string;
+    days: string[];
+  }[];
+}
+/** The days, from `from` to `to`, on which each chosen friend already has a plan they made or said yes to. Only the days are returned, never anything about the plans. People who are not the caller's accepted friends come back with no days. */
+export function listFriendBusyDays(input: ListFriendBusyDaysInput): Promise<ListFriendBusyDaysOutput> {
+  return api.get<ListFriendBusyDaysOutput>(`/api/public/friends/busy-days` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListFriendsOutput {
   friends: {
     userId: string;

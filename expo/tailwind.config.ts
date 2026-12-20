@@ -43,6 +43,10 @@ export default {
         stone: "#cbd0d8",
         ash: "#dedad3",
         slate: "#b6bec9",
+        // Dots for friends' busy days on Calendar (lib/availability.ts): readable on the page in both appearances.
+        coral: "#f2674a",
+        teal: "#12a594",
+        ocean: "#2f8fe0",
       },
       fontFamily: { sans: ["DMSans_400Regular"], strong: ["DMSans_500Medium"], display: ["DMSans_700Bold"] },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.
