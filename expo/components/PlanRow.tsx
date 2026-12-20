@@ -5,15 +5,16 @@ import { Faces } from "@/components/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import type { ListPlansOutput } from "@/lib/api.gen";
+import { cn } from "@/lib/utils";
 import { dayNumber, dayTag, pastDayLabel, timeLabel } from "@/lib/dates";
 
 export type Plan = ListPlansOutput["plans"][number];
 
-/** The day a plan falls on, as a small mint sticker. */
-function DayBlock({ date }: { date: string | null }) {
+/** The day a plan falls on, as a small sticker; `paper` is its colour, mint when the list sets none. */
+function DayBlock({ date, paper = "bg-mint" }: { date: string | null; paper?: string | undefined }) {
   return (
     <View
-      className="min-h-[56px] w-[52px] items-center justify-center rounded-control bg-mint"
+      className={cn("min-h-[56px] w-[52px] items-center justify-center rounded-control", paper)}
       accessibilityLabel={date ? undefined : "Date not set yet"}
     >
       {date ? (
@@ -30,14 +31,17 @@ function DayBlock({ date }: { date: string | null }) {
 
 /**
  * One plan in a list. With `onAnswer`, an invitation that still needs a reply shows its two answers; with `past`,
- * the line under the title is the full date, year included.
+ * the line under the title is the full date, year included. `papers` is the list's colour for each day
+ * (`dayPapers`), so plans on the same day match and different days differ.
  */
 export function PlanRow({
   plan,
   onAnswer,
   past,
+  papers,
 }: {
   plan: Plan;
+  papers?: Record<string, string>;
   past?: boolean;
   onAnswer?: (plan: Plan, status: "confirmed" | "declined") => void;
 }) {
@@ -56,7 +60,7 @@ export function PlanRow({
         onPress={() => router.push(`/plan/${plan.id}`)}
         className="flex-row items-center gap-item active:opacity-60"
       >
-        <DayBlock date={plan.date} />
+        <DayBlock date={plan.date} paper={plan.date ? papers?.[plan.date] : undefined} />
         <View className="flex-1">
           <Text className="font-display text-[17px] leading-[22px]" numberOfLines={2}>
             {plan.title}

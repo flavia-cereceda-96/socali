@@ -6,6 +6,7 @@ import { orderAttendees } from '@/lib/avatarRules';
 import { Link } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
+import { dayColorSlots } from '@/lib/dayColors';
 
 const STICKERS = ['bg-accent', 'bg-lilac', 'bg-secondary', 'bg-peach'];
 
@@ -27,6 +28,8 @@ export function ComingUp({
   groupHints: Record<string, GroupHint>;
 }) {
   const navigate = useNavigate();
+  // Plans on the same day share a sticker colour; a different day takes the next one.
+  const slots = dayColorSlots(events.map(e => e.date), STICKERS.length);
   return (
     <section className="mb-6">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -35,7 +38,7 @@ export function ComingUp({
       </div>
       {events.length === 0 && <p className="py-4 text-sm text-muted-foreground">A little room for something spontaneous. No plans in the next 7 days.</p>}
       <ul className="divide-y divide-border">
-        {events.map((e, i) => {
+        {events.map((e) => {
           const d = new Date(e.date + 'T00:00:00');
           const hosting = e.created_by === userId;
           const group = groupHints[e.id];
@@ -60,7 +63,7 @@ export function ComingUp({
                 className="flex cursor-pointer items-center gap-3 py-4"
               >
                 <span
-                  className={`flex w-[54px] shrink-0 flex-col items-center rounded-full py-2 text-foreground ${STICKERS[i % STICKERS.length]}`}
+                  className={`flex w-[54px] shrink-0 flex-col items-center rounded-full py-2 text-foreground ${STICKERS[slots[e.date] ?? 0]}`}
                 >
                   <span className="text-[10px] font-bold uppercase">{d.toLocaleDateString('en-US', { weekday: 'short' })}</span>
                   <span className="text-base font-bold leading-none">{d.getDate()}</span>

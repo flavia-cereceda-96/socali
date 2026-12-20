@@ -6,6 +6,7 @@ import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { Faces } from "@/components/Avatar";
 import { PlanRow, type Plan } from "@/components/PlanRow";
+import { dayPapers } from "@/lib/day-colors";
 import { NotificationPrimer } from "@/components/os/NotificationPrimer";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
@@ -125,6 +126,8 @@ export default function HomeScreen() {
   const { thisMonth, nextMonth, nextMonthName } = splitByMonth(later);
   const undated = later.filter((p) => !p.date);
   const memories = memoryData ?? [];
+  // One colour per day across the whole screen: the same day matches in every section.
+  const papers = dayPapers(plans);
 
   const rows: HomeRow[] = [];
   if (data && plans.length > 0) {
@@ -204,7 +207,7 @@ export default function HomeScreen() {
           </Text>
           <View className="mt-stack">
             {waiting.map((plan) => (
-              <PlanRow key={plan.id} plan={plan} onAnswer={answer} />
+              <PlanRow key={plan.id} plan={plan} papers={papers} onAnswer={answer} />
             ))}
           </View>
         </View>
@@ -241,7 +244,7 @@ export default function HomeScreen() {
         keyExtractor={(row) => row.key}
         renderItem={({ item }) =>
           item.kind === "plan" ? (
-            <PlanRow plan={item.plan} />
+            <PlanRow plan={item.plan} papers={papers} />
           ) : item.kind === "heading" ? (
             <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
               {item.title}

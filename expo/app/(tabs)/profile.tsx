@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { PlanRow } from "@/components/PlanRow";
+import { dayPapers } from "@/lib/day-colors";
 import { Row } from "@/components/Row";
 import { LoadFailed } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
@@ -138,6 +139,7 @@ export default function ProfileScreen() {
   );
   const missing = data ? [!data.me.avatarUrl && "a photo", !data.bio && "a line about you"].filter(Boolean) : [];
   const past = data?.history.pastPlans ?? [];
+  const papers = dayPapers(past);
   const pastCount = data?.history.pastCount ?? 0;
 
   const more = async () => {
@@ -280,7 +282,7 @@ export default function ProfileScreen() {
       className="flex-1 bg-background"
       data={showAll ? past : past.slice(0, PAST_PREVIEW)}
       keyExtractor={(plan) => plan.id}
-      renderItem={({ item }) => <PlanRow plan={item} past />}
+      renderItem={({ item }) => <PlanRow plan={item} past papers={papers} />}
       ListHeaderComponent={header}
       ListEmptyComponent={
         data ? (
