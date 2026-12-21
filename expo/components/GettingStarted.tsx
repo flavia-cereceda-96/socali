@@ -6,41 +6,76 @@ import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
+import { listHolidays } from "@/lib/api.gen";
+import { addDays, dayKey } from "@/lib/dates";
 import { showStart, startSteps, type StartFacts, type StartStep } from "@/lib/getting-started";
+import { useHolidayCountry } from "@/lib/holiday-country";
+import { longWeekendsBetween } from "@/lib/holidays";
 import { msg, useT } from "@/lib/i18n";
+import { SAMPLE_HOLIDAY_COUNTRY, sampleHolidays, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
+import { useLoad } from "@/lib/useLoad";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-const COPY: Record<StartStep["id"], { label: string; detail: string; to: "/edit-profile" | "/friends" | "/create" }> = {
+const COPY: Record<StartStep["id"], { label: string; detail: string; to: "/edit-profile" | "/friends" | "/create" | "/calendar" }> = {
   photo: { label: msg("Add a profile photo"), detail: msg("So friends recognize you."), to: "/edit-profile" },
   friends: { label: msg("Find your friends"), detail: msg("Search by name or username."), to: "/friends" },
   plan: { label: msg("Make your first plan"), detail: msg("Pick a day and invite people."), to: "/create" },
+  holidays: { label: msg("See your long weekends"), detail: msg("Public holidays are on your calendar."), to: "/calendar" },
 };
 
 const key = (userId: string) => `cali.startHidden.${userId}`;
+const seenKey = (userId: string) => `cali.longWeekendsSeen.${userId}`;
 
 /**
  * The first steps of a new account, on Home: each one opens where it is done and ticks off on its own. It leaves
  * once all are done, or when the person hides it (remembered on this phone, per account).
  */
-export function GettingStarted({ userId, facts }: { userId: string; facts: StartFacts }) {
+export function GettingStarted({ userId, facts }: { userId: string; facts: Omit<StartFacts, "seenLongWeekends"> }) {
   const t = useT();
   const colors = useThemeColors();
   const toast = useToast();
   // Hidden until the saved answer is read, so it never flashes for someone who dismissed it.
   const [hidden, setHidden] = useState(true);
+  const [seenLongWeekends, setSeenLongWeekends] = useState(false);
   useEffect(() => {
     let live = true;
-    AsyncStorage.getItem(key(userId))
-      .then((value) => live && setHidden(value === "1"))
+    Promise.all([AsyncStorage.getItem(key(userId)), AsyncStorage.getItem(seenKey(userId))])
+      .then(([hide, seen]) => {
+        if (!live) return;
+        setSeenLongWeekends(seen === "1");
+        setHidden(hide === "1");
+      })
       .catch(() => live && setHidden(false));
     return () => {
       live = false;
     };
   }, [userId]);
 
-  const steps = startSteps(facts);
+  // How many long weekends the coming twelve months hold where the person lives: the reason to open the calendar.
+  const sample = useSampleData();
+  const ownCountry = useHolidayCountry();
+  const country = sample ? SAMPLE_HOLIDAY_COUNTRY : ownCountry;
+  const { data: longWeekends } = useLoad(`start-long-weekends-${country}${sample ? "-sample" : ""}`, async () => {
+    if (!country) return null;
+    const now = new Date();
+    const years = [now.getFullYear(), now.getFullYear() + 1];
+    const lists = sample
+      ? years.map(sampleHolidays)
+      : await Promise.all(years.map(async (year) => (await listHolidays({ country, year })).holidays));
+    const days = new Set(lists.flat().map((holiday) => holiday.date));
+    return longWeekendsBetween(days, dayKey(now), dayKey(addDays(now, 364))).length;
+  });
+  const holidayDetail = !country
+    ? t("Choose your country on the calendar to see them.")
+    : longWeekends === 1
+      ? t("You have 1 long weekend in the next 12 months.")
+      : longWeekends
+        ? t("You have {count} long weekends in the next 12 months.", { count: longWeekends })
+        : t(COPY.holidays.detail);
+
+  const steps = startSteps({ ...facts, seenLongWeekends });
   if (!showStart(steps, hidden)) return null;
   const done = steps.filter((step) => step.done).length;
 
@@ -89,7 +124,14 @@ export function GettingStarted({ userId, facts }: { userId: string; facts: Start
                 accessibilityRole="button"
                 accessibilityLabel={step.done ? t("{step}, done", { step: t(copy.label) }) : t(copy.label)}
                 disabled={step.done}
-                onPress={() => router.push(copy.to)}
+                onPress={() => {
+                  // Looking is the step: it ticks off once the person has a country and opens the calendar.
+                  if (step.id === "holidays" && country) {
+                    setSeenLongWeekends(true);
+                    void AsyncStorage.setItem(seenKey(userId), "1").catch(() => undefined);
+                  }
+                  router.push(copy.to);
+                }}
                 className="min-h-[60px] flex-row items-center gap-item active:opacity-60"
               >
                 {step.done ? (
@@ -107,7 +149,7 @@ export function GettingStarted({ userId, facts }: { userId: string; facts: Start
                     {t(copy.label)}
                   </Text>
                   {step.done ? null : (
-                    <Text className="text-[13px] leading-[18px] text-muted-foreground">{t(copy.detail)}</Text>
+                    <Text className="text-[13px] leading-[18px] text-muted-foreground">{step.id === "holidays" ? holidayDetail : t(copy.detail)}</Text>
                   )}
                 </View>
                 {step.done ? null : (

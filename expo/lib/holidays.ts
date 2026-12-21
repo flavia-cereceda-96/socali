@@ -111,6 +111,23 @@ export function longWeekendDays(holidays: ReadonlySet<string>): Set<string> {
   return days;
 }
 
+/**
+ * The long weekends that touch the days `from` to `to`, earliest first: what a person has to look forward to.
+ * A stretch counts once, however many holidays are in it.
+ */
+export function longWeekendsBetween(
+  holidays: ReadonlySet<string>,
+  from: string,
+  to: string,
+): { from: string; to: string; days: number }[] {
+  const found = new Map<string, { from: string; to: string; days: number }>();
+  for (const holiday of holidays) {
+    const stretch = longWeekend(holiday, holidays);
+    if (stretch && stretch.to >= from && stretch.from <= to) found.set(stretch.from, stretch);
+  }
+  return [...found.values()].sort((a, b) => a.from.localeCompare(b.from));
+}
+
 /** What to do with the country picked on this phone and the one saved on the account. */
 export function reconcileHolidayCountry({
   chosen,

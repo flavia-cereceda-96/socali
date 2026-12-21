@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { longWeekendDays } from "./holidays";
+import { longWeekendDays, longWeekendsBetween } from "./holidays";
 import { countryForLocale, countryName, holidayName, holidaysByDay, longWeekend, reconcileHolidayCountry, searchCountries } from "./holidays";
 
 test("the phone's own country is suggested when the calendar has holidays for it", () => {
@@ -51,4 +51,16 @@ test("the country picked on this phone wins and is saved to the account; no pick
   expect(reconcileHolidayCountry({ chosen: "none", account: "FR" })).toEqual({ use: null, saveToAccount: true });
   expect(reconcileHolidayCountry({ chosen: null, account: "FR" })).toEqual({ use: "FR", saveToAccount: false });
   expect(reconcileHolidayCountry({ chosen: null, account: null })).toEqual({ use: null, saveToAccount: false });
+});
+
+test("long weekends ahead are counted once each, and only inside the period", () => {
+  // Christmas Day and the day after make one long weekend; a Wednesday holiday makes none.
+  const holidays = new Set(["2026-12-25", "2026-12-26", "2027-01-06", "2027-03-29", "2027-12-24"]);
+  expect(longWeekendsBetween(holidays, "2026-12-21", "2027-12-20")).toEqual([
+    { from: "2026-12-25", to: "2026-12-27", days: 3 },
+    { from: "2027-03-27", to: "2027-03-29", days: 3 },
+  ]);
+  // One that is already underway still counts; one that is over does not.
+  expect(longWeekendsBetween(holidays, "2026-12-26", "2027-01-31")).toHaveLength(1);
+  expect(longWeekendsBetween(holidays, "2026-12-28", "2027-01-31")).toHaveLength(0);
 });
