@@ -7,7 +7,6 @@ import Animated, {
   Extrapolation,
   interpolate,
   ReduceMotion,
-  useAnimatedKeyboard,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -20,7 +19,6 @@ import { tick } from "@/lib/haptics";
 import { useMaterial } from "@/lib/material";
 import { project, tempo, useReduceMotion } from "@/lib/motion";
 import { space, useThemeColors } from "@/lib/theme";
-import { useClaimedToastClearance } from "@/lib/toast-clearance";
 
 import type { ToastOptions } from "./Toast";
 
@@ -87,14 +85,13 @@ export function useToast() {
   return toast;
 }
 
-/** Mounted once, last in the root layout. Toasts clear whatever called `useToastClearance`; `bottomOffset` is the gap above that. */
-export function ToastHost({ bottomOffset = space.stack }: { bottomOffset?: number }) {
+/** Mounted once, last in the root layout. Toasts drop in from the top; `topOffset` is the gap below the top safe-area edge. */
+export function ToastHost({ topOffset = space.stack }: { topOffset?: number }) {
   const { item, waiting, leaving } = useSyncExternalStore(subscribe, read, read);
-  const lifted = useClaimedToastClearance() + bottomOffset;
   if (!item) return null;
   return (
     <View key={item.id} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      <Snackbar item={item} superseded={waiting > 0} leaving={leaving} bottomOffset={lifted} onGone={advance} />
+      <Snackbar item={item} superseded={waiting > 0} leaving={leaving} topOffset={topOffset} onGone={advance} />
     </View>
   );
 }
@@ -103,40 +100,37 @@ type SnackbarProps = {
   item: Item;
   superseded: boolean;
   leaving: boolean;
-  bottomOffset: number;
+  topOffset: number;
   onGone: (id: number) => void;
 };
 
 /**
- * A Material 3 snackbar: inverse surface, one optional text action, rising from the bottom edge.
+ * A Material 3 snackbar: inverse surface, one optional text action, dropping in from the top edge.
  *
  * It swipes away sideways, fading as it goes, the way Android snackbars do. Material snackbars carry no icon,
  * so `symbol` is not drawn.
  */
-function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarProps) {
+function Snackbar({ item, superseded, leaving, topOffset, onGone }: SnackbarProps) {
   const c = useThemeColors();
   const m = useMaterial();
   const insets = useSafeAreaInsets();
   const { width: screen } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const keyboard = useAnimatedKeyboard();
   const [height, setHeight] = useState(0);
   const shownAt = useRef(Date.now());
-  // Just past the bottom edge, so all of the enter and exit travel is seen.
   // Read when the toast leaves: the height is not known on the render that schedules the countdown.
   const tall = useSharedValue(0);
-  // Read when the snackbar leaves: the clearance can change while it is up, after the countdown was scheduled.
-  const lift = useSharedValue(bottomOffset);
+  const lift = useSharedValue(topOffset);
   useEffect(() => {
-    lift.value = bottomOffset;
-  }, [bottomOffset, lift]);
+    lift.value = topOffset;
+  }, [topOffset, lift]);
   const D = item.duration;
   const surface = m?.inverseSurface ?? c.foreground;
   const onSurface = m?.inverseOnSurface ?? c.background;
   const accent = m?.inversePrimary ?? c.primary;
 
   const x = useSharedValue(0);
-  const y = useSharedValue(reduceMotion ? 0 : 1000);
+  const y = useSharedValue(reduceMotion ? 0 : -1000);
   const fade = useSharedValue(reduceMotion ? 0 : 1);
   const progress = useSharedValue(1);
   const touching = useSharedValue(false);
@@ -162,7 +156,7 @@ function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarP
       );
       return;
     }
-    y.value = withTiming(tall.value + insets.bottom + lift.value + 12, { duration: 250, easing: Easing.in(Easing.cubic) }, () => scheduleOnRN(finish));
+    y.value = withTiming(-(tall.value + insets.top + lift.value + 12), { duration: 250, easing: Easing.in(Easing.cubic) }, () => scheduleOnRN(finish));
   };
 
   // Reanimated ends animations at once under Reduce Motion by default, which would end the toast.
@@ -247,7 +241,7 @@ function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarP
     opacity: fade.value * interpolate(Math.abs(x.value), [screen * 0.1, screen * 0.6], [1, 0], Extrapolation.CLAMP),
     transform: [
       { translateX: x.value },
-      { translateY: y.value - Math.max(0, keyboard.height.value - insets.bottom) },
+      { translateY: y.value },
     ],
   }));
 
@@ -264,15 +258,15 @@ function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarP
         <Animated.View
           onLayout={(e) => {
             const h = e.nativeEvent.layout.height;
-            // Rises once its height is known, from just below the edge.
+            // Drops in once its height is known, from just above the edge.
             if (height === 0 && !reduceMotion) {
-              y.value = h + insets.bottom + bottomOffset + 12;
+              y.value = -(h + insets.top + topOffset + 12);
               y.value = withSpring(0, ENTER);
             }
             tall.value = h;
             setHeight(h);
           }}
-          style={[styles.slot, { marginBottom: insets.bottom + bottomOffset }, motion]}
+          style={[styles.slot, { marginTop: insets.top + topOffset }, motion]}
           accessible
           accessibilityLabel={item.message}
           accessibilityHint={item.action ? `Double-tap to ${item.action.label.toLowerCase()}.` : undefined}
@@ -308,7 +302,7 @@ function Snackbar({ item, superseded, leaving, bottomOffset, onGone }: SnackbarP
 }
 
 const styles = StyleSheet.create({
-  stage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "flex-end", paddingHorizontal: 12 },
+  stage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "flex-start", paddingHorizontal: 12 },
   // Capped and centred, so the toast stays a toast on tablets and in landscape.
   slot: { width: "100%", maxWidth: 600, alignSelf: "center" },
   // Material 3 snackbar: 4 dp corners, level 3 elevation, 48 dp for one line and 68 dp for two.

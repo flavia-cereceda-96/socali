@@ -14,7 +14,7 @@ test("text is shown in the chosen language, with names filled in", () => {
   expect(translate("es", "Sign out")).toBe("Cerrar sesión");
   expect(translate("fr", "Sign out")).toBe("Se déconnecter");
   expect(translate("en", "Sign out")).toBe("Sign out");
-  expect(translate("es", "You joined {name}", { name: "Brunch club" })).toBe("Te uniste a Brunch club");
+  expect(translate("es", "You joined {name} 🎉", { name: "Brunch club" })).toBe("Te uniste a Brunch club 🎉");
 });
 
 test("a phone in a language the app has opens in it; any other opens in English", () => {

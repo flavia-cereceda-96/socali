@@ -177,7 +177,7 @@ const PeoplePage = () => {
   const cancelOutgoingRequest = async (requestId: string) => {
     const { error } = await supabase.from('friends').delete().eq('id', requestId);
     if (error) { toast.error(error.message); return; }
-    toast.success('Request cancelled');
+    toast.success('Request cancelled 👍');
     invalidateAll();
   };
 
@@ -189,7 +189,7 @@ const PeoplePage = () => {
 
     if (error) { toast.error(error.message); return; }
 
-    toast.success(status === 'accepted' ? 'Friend added! 🎉' : 'Request declined');
+    toast.success(status === 'accepted' ? 'Friend added! 🎉' : 'Request declined 👋');
     invalidateAll();
   };
 

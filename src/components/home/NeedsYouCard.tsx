@@ -76,7 +76,7 @@ export function NeedsYouCard({ events, userId }: { events: DbEventWithCreator[];
     const { error } = await supabase.from('event_participants').update({ status: value }).eq('id', participantId);
     setBusy(null);
     if (error) { toast.error(error.message); return; }
-    if (value === 'confirmed') mascotSuccessToast("You're in! 🎉"); else toast.success('RSVP updated');
+    if (value === 'confirmed') mascotSuccessToast("You're in! 🎉"); else toast.success('RSVP updated 👍');
     void maybeShowPushPrompt();
     qc.invalidateQueries({ queryKey: ['events'] });
   };

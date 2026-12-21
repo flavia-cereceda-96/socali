@@ -138,7 +138,7 @@ export default function PlanScreen() {
   });
   const { data: friends } = useLoad(`plan-friends-${id}${sample ? "-sample" : ""}`, async () => (sample ? sampleFriends() : listFriends()));
 
-  const failedToast = () => toast.show({ message: t("That didn't go through. Try again.") });
+  const failedToast = () => toast.show({ message: t("That didn't go through. Try again. 😕") });
   const plan = data?.plan;
 
   const answer = async (status: "confirmed" | "declined") => {
@@ -203,7 +203,7 @@ export default function PlanScreen() {
     try {
       await confirmPlanDate({ id, optionId });
       success();
-      toast.show({ message: t("Date set") });
+      toast.show({ message: t("Date set 📅") });
       await reload();
     } catch {
       failedToast();
@@ -219,7 +219,7 @@ export default function PlanScreen() {
       setDraft("");
       setData({ ...data, comments: [...data.comments, comment] });
     } catch {
-      toast.show({ message: t("Your comment wasn't sent. Try again.") });
+      toast.show({ message: t("Your comment wasn't sent. Try again. 😕") });
     } finally {
       setSending(false);
     }
@@ -253,9 +253,9 @@ export default function PlanScreen() {
       if (!picked) return;
       const photo = await addPlanPhoto({ id, imageBase64: picked.base64 });
       setData({ ...data, photos: [photo, ...data.photos] });
-      toast.show({ message: t("Photo shared") });
+      toast.show({ message: t("Photo shared 📸") });
     } catch {
-      toast.show({ message: t("Your photo wasn't shared. Try another one.") });
+      toast.show({ message: t("Your photo wasn't shared. Try another one. 😕") });
     } finally {
       setUploading(false);
     }
@@ -264,7 +264,7 @@ export default function PlanScreen() {
   const invite = async () => {
     try {
       await invitePeopleToPlan({ id, userIds: chosen });
-      toast.show({ message: chosen.length === 1 ? t("Invitation sent") : t("Invitations sent") });
+      toast.show({ message: chosen.length === 1 ? t("Invitation sent 💌") : t("Invitations sent 💌") });
       setChosen([]);
       setInviting(false);
       await reload();
@@ -287,10 +287,10 @@ export default function PlanScreen() {
       toast.show({
         message:
           asked.length === 0
-            ? t("They were already nudged in the last hour.")
+            ? t("They were already nudged in the last hour. ⏳")
             : asked.length === 1
-              ? t("Nudge sent")
-              : t("Nudge sent to {count} people", { count: asked.length }),
+              ? t("Nudge sent 👋")
+              : t("Nudge sent to {count} people 👋", { count: asked.length }),
       });
       if (asked.length > 0) success();
     } catch {
@@ -305,7 +305,7 @@ export default function PlanScreen() {
     if (!(await confirm(t("Delete {name}?", { name: plan.title }), t("The plan is removed for everyone invited. This can't be undone."), t("Delete")))) return;
     try {
       await deletePlan({ id });
-      toast.show({ message: t("Plan deleted") });
+      toast.show({ message: t("Plan deleted 🗑️") });
       router.back();
     } catch {
       failedToast();

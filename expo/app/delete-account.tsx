@@ -30,7 +30,7 @@ export default function DeleteAccountScreen() {
       await deleteMyAccount({ confirmation: "DELETE" });
       // The account is gone on the server, so only this phone's copy of the session is left to clear.
       await supabase.auth.signOut({ scope: "local" });
-      toast.show({ message: t("Your account was deleted") });
+      toast.show({ message: t("Your account was deleted 👋") });
       router.replace("/");
     } catch {
       setProblem(t("Your account wasn't deleted. Check your connection and try again."));

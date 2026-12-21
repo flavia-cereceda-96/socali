@@ -6,7 +6,6 @@ import Animated, {
   cancelAnimation,
   Easing,
   ReduceMotion,
-  useAnimatedKeyboard,
   useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
@@ -22,7 +21,6 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { tick } from "@/lib/haptics";
 import { project, rubberband, tempo, useReduceMotion } from "@/lib/motion";
 import { symbolProps } from "@/lib/symbols";
-import { useClaimedToastClearance } from "@/lib/toast-clearance";
 import { radius, space, useThemeColors } from "@/lib/theme";
 
 import { GlassSurface } from "./GlassSurface";
@@ -104,13 +102,12 @@ export function useToast() {
   return toast;
 }
 
-/** Mounted once, last in the root layout. Toasts clear whatever called `useToastClearance`; `bottomOffset` is the gap above that. */
-export function ToastHost({ bottomOffset = space.stack }: { bottomOffset?: number }) {
+/** Mounted once, last in the root layout. Toasts drop in from the top; `topOffset` is the gap below the top safe-area edge. */
+export function ToastHost({ topOffset = space.stack }: { topOffset?: number }) {
   const { item, waiting, leaving } = useSyncExternalStore(subscribe, read, read);
-  const lifted = useClaimedToastClearance() + bottomOffset;
   if (!item) return null;
   const view = (
-    <ToastView item={item} superseded={waiting > 0} leaving={leaving} bottomOffset={lifted} onGone={advance} />
+    <ToastView item={item} superseded={waiting > 0} leaving={leaving} topOffset={topOffset} onGone={advance} />
   );
   if (Platform.OS === "ios") {
     // A fresh overlay per toast joins the window above whatever sheet is presented now; a lasting one stays under it.
@@ -136,29 +133,27 @@ type ToastViewProps = {
   item: Item;
   superseded: boolean;
   leaving: boolean;
-  bottomOffset: number;
+  topOffset: number;
   onGone: (id: number) => void;
 };
 
-function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastViewProps) {
+function ToastView({ item, superseded, leaving, topOffset, onGone }: ToastViewProps) {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const keyboard = useAnimatedKeyboard();
   const [height, setHeight] = useState(0);
   const [readerOn, setReaderOn] = useState(false);
   const [seconds, setSeconds] = useState(Math.ceil(item.duration / 1000));
   const shownAt = useRef(Date.now());
   // Read when the toast leaves: the height is not known on the render that schedules the countdown.
   const tall = useSharedValue(0);
-  // Read when the toast leaves: the clearance can change while the toast is up, after the countdown was scheduled.
-  const lift = useSharedValue(bottomOffset);
+  const lift = useSharedValue(topOffset);
   useEffect(() => {
-    lift.value = bottomOffset;
-  }, [bottomOffset, lift]);
+    lift.value = topOffset;
+  }, [topOffset, lift]);
   const D = item.duration;
 
-  const y = useSharedValue(reduceMotion ? 0 : 1000);
+  const y = useSharedValue(reduceMotion ? 0 : -1000);
   const fade = useSharedValue(reduceMotion ? 0 : 1);
   const progress = useSharedValue(1);
   const touching = useSharedValue(false);
@@ -177,10 +172,10 @@ function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastVie
       fade.value = withTiming(0, { duration: 150, reduceMotion: ReduceMotion.Never }, () => scheduleOnRN(finish));
       return;
     }
-    // Just past the bottom edge, so all of the exit travel is seen.
-    const offscreen = tall.value + insets.bottom + lift.value + 12;
+    // Just past the top edge, so all of the exit travel is seen.
+    const offscreen = -(tall.value + insets.top + lift.value + 12);
     y.value =
-      velocity > 0
+      velocity < 0
         ? withSpring(offscreen, { dampingRatio: 1, duration: 300, velocity }, () => scheduleOnRN(finish))
         : withTiming(offscreen, { duration: 280, easing: Easing.in(Easing.cubic) }, () => scheduleOnRN(finish));
   };
@@ -256,12 +251,12 @@ function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastVie
     onUpdate: (e) => {
       "worklet";
       if (gone.value) return;
-      y.value = e.translationY > 0 ? e.translationY : rubberband(e.translationY, 120);
+      y.value = e.translationY < 0 ? e.translationY : rubberband(e.translationY, 120);
     },
     onDeactivate: (e) => {
       "worklet";
       if (gone.value) return;
-      if (y.value + project(e.velocityY) > height * 0.6) leave(e.velocityY);
+      if (y.value + project(e.velocityY) < -height * 0.6) leave(e.velocityY);
       else y.value = withSpring(0, { ...ENTER, velocity: e.velocityY });
     },
     onFinalize: () => {
@@ -273,7 +268,7 @@ function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastVie
 
   const motion = useAnimatedStyle(() => ({
     opacity: fade.value,
-    transform: [{ translateY: y.value - Math.max(0, keyboard.height.value - insets.bottom) }],
+    transform: [{ translateY: y.value }],
   }));
   const ring = useAnimatedProps(() => ({ strokeDashoffset: CIRCUMFERENCE * (1 - progress.value) }));
 
@@ -291,15 +286,15 @@ function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastVie
         <Animated.View
           onLayout={(e) => {
             const h = e.nativeEvent.layout.height;
-            // Rises once its height is known, from just below the edge.
+            // Drops in once its height is known, from just above the edge.
             if (height === 0 && !reduceMotion) {
-              y.value = h + insets.bottom + bottomOffset + 12;
+              y.value = -(h + insets.top + topOffset + 12);
               y.value = withSpring(0, ENTER);
             }
             tall.value = h;
             setHeight(h);
           }}
-          style={[styles.slot, { marginBottom: insets.bottom + bottomOffset }, motion]}
+          style={[styles.slot, { marginTop: insets.top + topOffset }, motion]}
           accessible
           accessibilityLabel={item.message}
           accessibilityHint={item.action ? `Double-tap to ${item.action.label.toLowerCase()}.` : undefined}
@@ -364,7 +359,7 @@ function ToastView({ item, superseded, leaving, bottomOffset, onGone }: ToastVie
 }
 
 const styles = StyleSheet.create({
-  stage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "flex-end", paddingHorizontal: space.margin },
+  stage: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, justifyContent: "flex-start", paddingHorizontal: space.margin },
   // Capped and centred, so the toast stays a toast on tablets and in landscape.
   slot: { width: "100%", maxWidth: 640, alignSelf: "center" },
   capsule: { alignSelf: "stretch", borderRadius: radius.hero, padding: 0 },

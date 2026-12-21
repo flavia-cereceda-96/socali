@@ -40,7 +40,7 @@ export default function PersonScreen() {
       toast.show({ message: done });
       await reload();
     } catch {
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 
@@ -48,10 +48,10 @@ export default function PersonScreen() {
     if (!(await confirm(t("Block {name}?", { name }), t("Their profile and everything they post is hidden from you. You can unblock them in Settings."), t("Block")))) return;
     try {
       await blockPerson({ userId: id });
-      toast.show({ message: t("{name} is blocked", { name }) });
+      toast.show({ message: t("{name} is blocked 🚫", { name }) });
       router.back();
     } catch {
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 
@@ -134,7 +134,7 @@ export default function PersonScreen() {
                     if (!requestId) return;
                     success();
                     setData({ ...data, relation: "friends", requestId: null });
-                    void act(() => respondToFriendRequest({ id: requestId, accept: true }), t("You and {name} are now friends", { name }));
+                    void act(() => respondToFriendRequest({ id: requestId, accept: true }), t("You and {name} are now friends 🤝", { name }));
                   }}
                 >
                   {t("Accept friend request")}
@@ -150,7 +150,7 @@ export default function PersonScreen() {
                 </Button>
               </>
             ) : relation === UNKNOWN_ENUM_VALUE ? null : (
-              <Button onPress={() => void act(() => sendFriendRequest({ userId: id }), t("Friend request sent to {name}", { name }))}>
+              <Button onPress={() => void act(() => sendFriendRequest({ userId: id }), t("Friend request sent to {name} 💌", { name }))}>
                 {t("Add friend")}
               </Button>
             )}

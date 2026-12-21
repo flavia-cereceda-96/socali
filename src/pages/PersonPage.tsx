@@ -119,7 +119,7 @@ const PersonPage = () => {
     if (!window.confirm(`Remove ${name} from your friends?`)) return;
     const { error } = await supabase.from('friends').delete().eq('id', friendship.id);
     if (error) { toast.error(error.message); return; }
-    toast.success('Friend removed');
+    toast.success('Friend removed 👋');
     refresh();
   };
 

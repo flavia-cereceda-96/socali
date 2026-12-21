@@ -45,7 +45,7 @@ export function EmailNotificationsPrompt({ userId }: Props) {
     }
     queryClient.invalidateQueries({ queryKey: ['email-notifications-pref'] });
     setOpen(false);
-    toast.success(value ? "You'll get email updates" : 'Email updates turned off');
+    toast.success(value ? "You'll get email updates 📬" : 'Email updates turned off 🔕');
   };
 
   return (

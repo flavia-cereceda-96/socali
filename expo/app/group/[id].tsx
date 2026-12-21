@@ -65,7 +65,7 @@ export default function GroupScreen() {
         await reload();
       }
     } catch {
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     } finally {
       setBusy(false);
     }
@@ -166,7 +166,7 @@ export default function GroupScreen() {
                   className="flex-1"
                   disabled={busy || !name.trim()}
                   onPress={() =>
-                    void run(() => updateGroup({ id, name: name.trim(), description: about.trim() || null }), t("Group saved"))
+                    void run(() => updateGroup({ id, name: name.trim(), description: about.trim() || null }), t("Group saved ✅"))
                   }
                 >
                   {t("Save")}
@@ -189,7 +189,7 @@ export default function GroupScreen() {
                 disabled={busy}
                 onPress={() => {
                   success();
-                  void run(() => respondToGroupInvitation({ id, accept: true }), t("You joined {name}", { name: group.name }));
+                  void run(() => respondToGroupInvitation({ id, accept: true }), t("You joined {name} 🎉", { name: group.name }));
                 }}
               >
                 {t("Join group")}
@@ -226,7 +226,7 @@ export default function GroupScreen() {
                     void run(async () => {
                       await inviteToGroup({ id, userIds: chosen });
                       setChosen([]);
-                    }, t("Invitations sent"))
+                    }, t("Invitations sent 💌"))
                   }
                 >
                   {t("Send invitations")}

@@ -166,7 +166,7 @@ const OnboardingPage = () => {
       toast.success('Verification code sent to your email! 📧');
       setStep('otp');
     } catch (err: any) {
-      toast.error(err.message || 'Something went wrong');
+      toast.error(err.message || 'Something went wrong 😕');
     } finally {
       setLoading(false);
     }
@@ -316,16 +316,16 @@ const OnboardingPage = () => {
     try {
       await navigator.clipboard.writeText(inviteLink);
       setLinkCopied(true);
-      toast.success('Link copied!');
+      toast.success('Link copied! 🔗');
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
-      toast.error('Could not copy link');
+      toast.error('Could not copy link 😕');
     }
   };
 
   const handleShareInvite = async () => {
     try { await shareAppLink({ title: 'Join me on C A L I', text: 'Let\'s plan things together on C A L I ✨', url: inviteLink }); }
-    catch { toast.error('Could not share link'); }
+    catch { toast.error('Could not share link 😕'); }
   };
 
   const handleContinue = () => {

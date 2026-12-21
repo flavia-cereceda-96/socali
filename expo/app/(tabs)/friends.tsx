@@ -94,11 +94,11 @@ export default function FriendsScreen() {
     });
     try {
       await respondToGroupInvitation({ id: group.id, accept });
-      toast.show({ message: accept ? t("You joined {name}", { name: group.name }) : t("Invitation declined") });
+      toast.show({ message: accept ? t("You joined {name} 🎉", { name: group.name }) : t("Invitation declined") });
       void groups.reload();
     } catch {
       groups.setData(before);
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 
@@ -132,11 +132,11 @@ export default function FriendsScreen() {
     setPendingFriendRequests(requests.length);
     try {
       await respondToFriendRequest({ id, accept });
-      toast.show({ message: accept ? t("You and {name} are now friends", { name: person.name }) : t("Request declined") });
+      toast.show({ message: accept ? t("You and {name} are now friends 🤝", { name: person.name }) : t("Request declined") });
     } catch {
       setData(before);
       setPendingFriendRequests(before.requests.length);
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 
@@ -144,10 +144,10 @@ export default function FriendsScreen() {
     setAsked((ids) => [...ids, person.userId]);
     try {
       await sendFriendRequest({ userId: person.userId });
-      toast.show({ message: t("Friend request sent to {name}", { name: person.name }) });
+      toast.show({ message: t("Friend request sent to {name} 💌", { name: person.name }) });
     } catch {
       setAsked((ids) => ids.filter((id) => id !== person.userId));
-      toast.show({ message: t("The request wasn't sent. Try again.") });
+      toast.show({ message: t("The request wasn't sent. Try again. 😕") });
     }
   };
 

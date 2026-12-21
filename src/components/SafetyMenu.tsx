@@ -34,14 +34,14 @@ export function SafetyMenu({ type, contentId, authorId, currentUserId, hideTrigg
       const { error } = await supabase.from('user_reports').insert({ reporter_id: currentUserId, reported_user_id: authorId, content_type: type, content_id: contentId, reason, details: details.trim() });
       if (error) throw error;
       setReportOpen(false);
-      toast.success(es ? 'Reporte enviado. Contenido ocultado.' : 'Report sent. Content hidden from your view.');
+      toast.success(es ? 'Reporte enviado. Contenido ocultado. 🚩' : 'Report sent. Content hidden from your view. 🚩');
       await refresh();
     } catch { toast.error(es ? 'No se pudo enviar el reporte' : 'Could not submit report'); }
     finally { setBusy(false); }
   };
   const confirmBlock = async () => {
     setBusy(true);
-    try { await block(authorId); setBlockOpen(false); toast.success(es ? 'Usuario bloqueado' : 'User blocked'); }
+    try { await block(authorId); setBlockOpen(false); toast.success(es ? 'Usuario bloqueado 🚫' : 'User blocked 🚫'); }
     catch { toast.error(es ? 'No se pudo bloquear' : 'Could not block user'); }
     finally { setBusy(false); }
   };

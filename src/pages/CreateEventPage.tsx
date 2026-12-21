@@ -321,7 +321,7 @@ const CreateEventPage = () => {
       navigate('/');
       void maybeShowPushPrompt();
     } catch (err: any) {
-      toast.error(err.message || 'Something went wrong');
+      toast.error(err.message || 'Something went wrong 😕');
     } finally {
       setSubmitting(false);
     }

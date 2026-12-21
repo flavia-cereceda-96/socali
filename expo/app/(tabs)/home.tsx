@@ -178,11 +178,11 @@ export default function HomeScreen() {
     try {
       await respondToPlan({ id: plan.id, status });
       if (status === "confirmed") success();
-      toast.show({ message: status === "confirmed" ? t("You're going to {title}", { title: plan.title }) : t("Declined {title}", { title: plan.title }) });
+      toast.show({ message: status === "confirmed" ? t("You're going to {title} 🎉", { title: plan.title }) : t("Declined {title}", { title: plan.title }) });
       void reload();
     } catch {
       setData(before);
-      toast.show({ message: t("Your reply wasn't saved. Try again.") });
+      toast.show({ message: t("Your reply wasn't saved. Try again. 😕") });
     }
   };
 

@@ -34,7 +34,7 @@ const ForgotPasswordPage = () => {
       toast.success('Reset code sent to your email! 📧');
       setStep('otp');
     } catch (err: any) {
-      toast.error(err.message || 'Something went wrong');
+      toast.error(err.message || 'Something went wrong 😕');
     } finally {
       setLoading(false);
     }
@@ -56,7 +56,7 @@ const ForgotPasswordPage = () => {
         toast.error(error.message);
         return;
       }
-      toast.success('Code verified! Set your new password.');
+      toast.success('Code verified! Set your new password. 🔑');
       setStep('newpass');
     } catch (err: any) {
       toast.error(err.message || 'Verification failed');
@@ -88,7 +88,7 @@ const ForgotPasswordPage = () => {
       toast.success('Password updated! 🎉');
       navigate('/login');
     } catch (err: any) {
-      toast.error(err.message || 'Something went wrong');
+      toast.error(err.message || 'Something went wrong 😕');
     } finally {
       setUpdating(false);
     }

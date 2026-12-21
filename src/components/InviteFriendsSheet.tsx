@@ -16,15 +16,15 @@ export function InviteFriendsSheet({ open, onOpenChange }: InviteFriendsSheetPro
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(INVITE_MESSAGE);
-      toast.success('Copied! ✓');
+      toast.success('Copied! 🔗');
     } catch {
-      toast.error("Couldn't copy — try again");
+      toast.error("Couldn't copy — try again 😕");
     }
   };
 
   const handleShare = async () => {
     try { await shareAppLink({ title: 'Join me on C A L I', text: INVITE_MESSAGE, url: INVITE_URL }); }
-    catch { toast.error('Could not share link'); }
+    catch { toast.error('Could not share link 😕'); }
   };
 
   return (

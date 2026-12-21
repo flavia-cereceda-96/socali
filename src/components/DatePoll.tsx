@@ -168,7 +168,7 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
       setNewDate(''); setNewStart(''); setNewEnd('');
       setAddOpen(false);
       queryClient.invalidateQueries({ queryKey: ['date-options', eventId] });
-      toast.success('Date added');
+      toast.success('Date added 📅');
     } finally {
       setAdding(false);
     }

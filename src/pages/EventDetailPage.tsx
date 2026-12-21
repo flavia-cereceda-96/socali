@@ -142,7 +142,7 @@ const EventDetailPage = () => {
         if (error) { toast.error(error.message); return; }
       }
       if (value === 'confirmed') mascotSuccessToast('RSVP updated');
-      else toast.success('RSVP updated');
+      else toast.success('RSVP updated 👍');
       void maybeShowPushPrompt();
       queryClient.invalidateQueries({ queryKey: ['events'] });
       setRsvpSheetOpen(false);
@@ -241,7 +241,7 @@ const EventDetailPage = () => {
     await supabase.from('event_invite_links').delete().eq('event_id', event.id);
     const { error } = await supabase.from('events').delete().eq('id', event.id);
     if (error) { toast.error(error.message); return; }
-    toast.success('Event deleted');
+    toast.success('Event deleted 🗑️');
     queryClient.invalidateQueries({ queryKey: ['events'] });
     navigate('/');
   };
@@ -260,7 +260,7 @@ const EventDetailPage = () => {
       event_id: event.id,
       source_user_id: userId,
     });
-    toast.success(`Invited @${friend.username}`);
+    toast.success(`Invited @${friend.username} 💌`);
     queryClient.invalidateQueries({ queryKey: ['events'] });
     setFriendSearch('');
   };
@@ -273,7 +273,7 @@ const EventDetailPage = () => {
       .eq('event_id', event.id)
       .eq('user_id', participantUserId);
     if (error) { toast.error(error.message); return; }
-    toast.success('Participant removed');
+    toast.success('Participant removed 👋');
     queryClient.invalidateQueries({ queryKey: ['events'] });
   };
 
@@ -285,7 +285,7 @@ const EventDetailPage = () => {
       .eq('event_id', event.id)
       .eq('user_id', participantUserId);
     if (error) { toast.error(error.message); return; }
-    toast.success(role === 'co-admin' ? 'Co-admin rights granted' : 'Co-admin rights removed');
+    toast.success(role === 'co-admin' ? 'Co-admin rights granted 👑' : 'Co-admin rights removed');
     queryClient.invalidateQueries({ queryKey: ['events'] });
     setRoleDialog(null);
   };
@@ -301,8 +301,8 @@ const EventDetailPage = () => {
       if (error) { toast.error(error.message); return; }
       const count = data?.length ?? 0;
       toast.success(count === 0
-        ? 'They were already nudged in the last hour'
-        : `Notifications sent to ${count} ${count === 1 ? 'person' : 'people'}`);
+        ? 'They were already nudged in the last hour ⏳'
+        : `Notifications sent to ${count} ${count === 1 ? 'person' : 'people'} 👋`);
       setNudgeCooldownUntil(Date.now() + 5 * 60 * 1000); // 5 min cooldown
       setNudgeOpen(false);
     } finally {

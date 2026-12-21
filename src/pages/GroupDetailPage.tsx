@@ -96,7 +96,7 @@ const GroupDetailPage = () => {
         groupId: group.id,
         userIds: toAdd.map(p => p.user_id),
       });
-      toast.success(`Added ${toAdd.length} member${toAdd.length === 1 ? '' : 's'}`);
+      toast.success(`Added ${toAdd.length} member${toAdd.length === 1 ? '' : 's'} 🙌`);
       setToAdd([]);
       setShowAdd(false);
     } catch (err: any) {
@@ -107,7 +107,7 @@ const GroupDetailPage = () => {
   const handleRemove = async (userId: string) => {
     try {
       await removeMember.mutateAsync({ groupId: group.id, userId });
-      toast.success('Member removed');
+      toast.success('Member removed 👋');
     } catch (err: any) {
       toast.error(err.message || 'Failed to remove');
     }
@@ -116,7 +116,7 @@ const GroupDetailPage = () => {
   const handlePromote = async (userId: string, username: string) => {
     try {
       await setRole.mutateAsync({ groupId: group.id, userId, role: 'admin' });
-      toast.success(`${username} is now an admin`);
+      toast.success(`${username} is now an admin 👑`);
     } catch (err: any) {
       toast.error(err.message || 'Failed to promote');
     }
@@ -134,7 +134,7 @@ const GroupDetailPage = () => {
   const handleDelete = async () => {
     try {
       await deleteGroup.mutateAsync(group.id);
-      toast.success('Group deleted');
+      toast.success('Group deleted 🗑️');
       navigate('/people', { replace: true });
     } catch (err: any) {
       toast.error(err.message || 'Failed to delete');
@@ -145,7 +145,7 @@ const GroupDetailPage = () => {
     if (!currentUserId) return;
     try {
       await removeMember.mutateAsync({ groupId: group.id, userId: currentUserId });
-      toast.success('You left the group');
+      toast.success('You left the group 👋');
       navigate('/people', { replace: true });
     } catch (err: any) {
       toast.error(err.message || 'Failed to leave');
@@ -182,7 +182,7 @@ const GroupDetailPage = () => {
     if (error) { toast.error(error.message); return; }
     queryClient.invalidateQueries({ queryKey: ['group', group.id] });
     queryClient.invalidateQueries({ queryKey: ['groups'] });
-    toast.success('Photo removed');
+    toast.success('Photo removed 🗑️');
   };
 
   const openEdit = () => {
@@ -205,7 +205,7 @@ const GroupDetailPage = () => {
     if (error) { toast.error(error.message); return; }
     queryClient.invalidateQueries({ queryKey: ['group', group.id] });
     queryClient.invalidateQueries({ queryKey: ['groups'] });
-    toast.success('Group updated');
+    toast.success('Group updated ✨');
     setShowEdit(false);
   };
 

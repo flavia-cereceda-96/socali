@@ -10,7 +10,7 @@ export function handleExternalLink(event: MouseEvent<HTMLAnchorElement>) {
   event.stopPropagation();
   if (!Capacitor.isNativePlatform()) return;
   event.preventDefault();
-  void Browser.open({ url }).catch(() => toast.error('Could not open link'));
+  void Browser.open({ url }).catch(() => toast.error('Could not open link 😕'));
 }
 
 export async function shareAppLink(data: { title: string; text: string; url: string }) {
@@ -23,5 +23,5 @@ export async function shareAppLink(data: { title: string; text: string; url: str
     catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; }
   }
   await navigator.clipboard.writeText(data.url);
-  toast.success('Link copied!');
+  toast.success('Link copied! 🔗');
 }

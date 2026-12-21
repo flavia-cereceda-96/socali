@@ -126,7 +126,7 @@ export const EventPhotos = ({ eventId, eventTitle }: EventPhotosProps) => {
       }
       exitSelect();
     } catch {
-      toast.error("Couldn't download — try again");
+      toast.error("Couldn't download — try again 😕");
     } finally {
       setDownloading(false);
     }

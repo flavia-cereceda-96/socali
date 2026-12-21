@@ -25,10 +25,10 @@ export default function BlockedScreen() {
     setData({ blocks: before.blocks.filter((b) => b.id !== block.id) });
     try {
       await unblockPerson({ id: block.id });
-      toast.show({ message: t("Unblocked") });
+      toast.show({ message: t("Unblocked ✅") });
     } catch {
       setData(before);
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 

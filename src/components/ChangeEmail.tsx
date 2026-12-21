@@ -36,7 +36,7 @@ export function ChangeEmail() {
     setPending(email);
     setOpen(false);
     setNext('');
-    toast.success('Check your inbox to confirm the change');
+    toast.success('Check your inbox to confirm the change 📧');
   };
 
   return (

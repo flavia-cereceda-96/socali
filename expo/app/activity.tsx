@@ -90,10 +90,10 @@ export default function ActivityScreen() {
     setData({ items: before.items.map((i) => (i.id === item.id ? { ...i, isRead: true } : i)) });
     try {
       await respondToGroupInvitation({ id: item.groupId, accept });
-      toast.show({ message: accept ? t("You joined {name}", { name: item.groupName ?? t("the group") }) : t("Invitation declined") });
+      toast.show({ message: accept ? t("You joined {name} 🎉", { name: item.groupName ?? t("the group") }) : t("Invitation declined") });
     } catch {
       setData(before);
-      toast.show({ message: t("That didn't go through. Try again.") });
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 

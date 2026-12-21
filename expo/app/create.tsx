@@ -93,7 +93,7 @@ export default function CreatePlanScreen() {
           location: place.trim() || null,
           notes: notes.trim() || null,
         });
-        toast.show({ message: t("Plan saved") });
+        toast.show({ message: t("Plan saved ✅") });
         router.back();
         return;
       }
@@ -105,7 +105,7 @@ export default function CreatePlanScreen() {
         inviteUserIds: invited,
       });
       success();
-      toast.show({ message: invited.length > 0 ? t("Plan made and invitations sent") : t("Plan made") });
+      toast.show({ message: invited.length > 0 ? t("Plan made and invitations sent 🎉") : t("Plan made 🎉") });
       router.back();
     } catch {
       setProblem(t("Your plan wasn't saved. Check your connection and try again."));

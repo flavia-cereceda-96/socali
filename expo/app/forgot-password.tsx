@@ -64,7 +64,7 @@ export default function ForgotPasswordScreen() {
         setProblem({ field: "password", text: t("Choose a stronger password: longer, and not a common one.") });
         return;
       }
-      toast.show({ message: t("Password changed") });
+      toast.show({ message: t("Password changed 🔒") });
       router.replace("/home");
     } finally {
       setBusy(false);

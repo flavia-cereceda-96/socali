@@ -226,8 +226,8 @@ export function ChatEventCreator({ friends, initial, submitting, onCreate, onMor
                     <button
                       type="button"
                       onClick={async () => {
-                        try { await navigator.clipboard.writeText(INVITE_MESSAGE); toast.success('Invite link copied! ✓'); }
-                        catch { toast.error("Couldn't copy — try again"); }
+                        try { await navigator.clipboard.writeText(INVITE_MESSAGE); toast.success('Invite link copied! 🔗'); }
+                        catch { toast.error("Couldn't copy — try again 😕"); }
                       }}
                       className="mt-2 flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
                     >

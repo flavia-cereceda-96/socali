@@ -57,10 +57,10 @@ const ResetPasswordPage = () => {
         toast.error(error.message);
         return;
       }
-      toast.success('Password updated successfully!');
+      toast.success('Password updated successfully! 🔒');
       navigate('/login');
     } catch (err: any) {
-      toast.error(err.message || 'Something went wrong');
+      toast.error(err.message || 'Something went wrong 😕');
     } finally {
       setLoading(false);
     }

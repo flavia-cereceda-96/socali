@@ -52,7 +52,7 @@ export function FriendAvailability({
   const add = (friend: Friend) => {
     tick();
     if (chosen.length >= MAX_COMPARED) {
-      toast.show({ message: t("You can compare up to {n} friends at once.", { n: MAX_COMPARED }) });
+      toast.show({ message: t("You can compare up to {n} friends at once. 👀", { n: MAX_COMPARED }) });
       return;
     }
     onChange([...chosen, friend.userId]);

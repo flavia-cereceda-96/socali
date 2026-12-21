@@ -142,9 +142,9 @@ const RequestsPage = () => {
       await supabase.from('activity_feed').update({ is_read: true }).eq('id', item.id);
       queryClient.invalidateQueries({ queryKey: ['activity-feed'] });
       queryClient.invalidateQueries({ queryKey: ['unread-activity-count'] });
-      toast.success(accept ? `You joined ${item.group?.name || 'the group'} 🎉` : 'Invite declined');
+      toast.success(accept ? `You joined ${item.group?.name || 'the group'} 🎉` : 'Invite declined 👋');
     } catch (e: any) {
-      toast.error(e.message || 'Something went wrong');
+      toast.error(e.message || 'Something went wrong 😕');
     }
   };
 

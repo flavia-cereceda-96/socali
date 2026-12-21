@@ -44,7 +44,7 @@ export default function SettingsScreen() {
       setData(await updateMe(patch));
     } catch {
       setData(before);
-      toast.show({ message: t("That setting wasn't saved. Try again.") });
+      toast.show({ message: t("That setting wasn't saved. Try again. 😕") });
     }
   };
 
@@ -55,21 +55,21 @@ export default function SettingsScreen() {
       return;
     }
     if (!pushSupported) {
-      toast.show({ message: t("Push notifications work in the Cali app on your phone.") });
+      toast.show({ message: t("Push notifications work in the Cali app on your phone. 📱") });
       return;
     }
     // The system asks only once; after a no, only the phone's own Settings can turn them back on.
     const allowed = permission.allowed || (permission.state !== "denied" && (await permission.ask()));
     if (!allowed) {
       toast.show({
-        message: t("Notifications are off for Cali on this phone."),
+        message: t("Notifications are off for Cali on this phone. 🔕"),
         action: { label: t("Open Settings"), onPress: () => void permission.openSettings() },
       });
       return;
     }
     await change({ pushNotifications: true });
     const added = await registerThisDevice().catch(() => false);
-    if (!added) toast.show({ message: t("This phone couldn't be set up for notifications. Try again later.") });
+    if (!added) toast.show({ message: t("This phone couldn't be set up for notifications. Try again later. 😕") });
   };
   // On only when both halves are: the account's choice and this phone's permission.
   const pushOn = (data?.pushNotifications ?? false) && permission.allowed;

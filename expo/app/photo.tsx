@@ -24,10 +24,10 @@ export default function PhotoScreen() {
     if (!(await confirm(t("Delete this photo?"), t("It's removed from the plan for everyone."), t("Delete")))) return;
     try {
       await deletePlanPhoto({ id: params.id });
-      toast.show({ message: t("Photo deleted") });
+      toast.show({ message: t("Photo deleted 🗑️") });
       router.back();
     } catch {
-      toast.show({ message: t("The photo wasn't deleted. Try again.") });
+      toast.show({ message: t("The photo wasn't deleted. Try again. 😕") });
     }
   };
 

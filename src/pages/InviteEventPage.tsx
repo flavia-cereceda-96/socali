@@ -82,7 +82,7 @@ const InviteEventPage = () => {
       return;
     }
     if (status === 'confirmed') mascotSuccessToast("You're in! 🎉");
-    else toast.success('Declined');
+    else toast.success('Declined 👋');
     navigate(`/event/${data}`, { replace: true });
   };
 

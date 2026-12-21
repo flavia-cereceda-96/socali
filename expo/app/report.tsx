@@ -51,7 +51,7 @@ export default function ReportScreen() {
         ...(details.trim() ? { details: details.trim() } : {}),
       });
       if (block) await blockPerson({ userId: params.authorId });
-      toast.show({ message: block ? t("Reported and blocked") : t("Report sent. It's now hidden from you.") });
+      toast.show({ message: block ? t("Reported and blocked 🚩") : t("Report sent. It's now hidden from you. 🚩") });
       router.back();
     } catch {
       setProblem(t("Your report wasn't sent. Check your connection and try again."));

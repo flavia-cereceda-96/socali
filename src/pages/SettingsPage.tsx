@@ -70,7 +70,7 @@ const SettingsPage = () => {
       return;
     }
     queryClient.setQueryData(['email-notifications-pref'], value);
-    toast.success(value ? 'Email notifications enabled' : 'Email notifications disabled');
+    toast.success(value ? 'Email notifications enabled 📬' : 'Email notifications disabled 🔕');
   };
 
   const { data: weekStart = 'monday' } = useQuery({
@@ -99,7 +99,7 @@ const SettingsPage = () => {
       return;
     }
     queryClient.setQueryData(['week-starts-on'], value);
-    toast.success(`Week now starts on ${value === 'monday' ? 'Monday' : 'Sunday'}`);
+    toast.success(`Week now starts on ${value === 'monday' ? 'Monday' : 'Sunday'} 📅`);
   };
 
   const handlePostUpdate = async () => {

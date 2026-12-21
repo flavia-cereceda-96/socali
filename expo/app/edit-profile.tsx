@@ -53,7 +53,7 @@ export default function EditProfileScreen() {
       if (!photo) return;
       const saved = await setMyAvatar({ imageBase64: photo.base64 });
       setAvatarUrl(saved.avatarUrl);
-      toast.show({ message: t("Photo updated") });
+      toast.show({ message: t("Photo updated 📸") });
     } catch {
       setProblems((p) => ({ ...p, photo: t("Your photo wasn't saved. Try another one.") }));
     } finally {
@@ -76,7 +76,7 @@ export default function EditProfileScreen() {
         bio: bio.trim(),
         inviteTo: inviteTo.trim() || null,
       });
-      toast.show({ message: t("Profile saved") });
+      toast.show({ message: t("Profile saved ✨") });
       router.back();
     } catch (cause) {
       setProblems(

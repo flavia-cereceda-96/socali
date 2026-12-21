@@ -79,12 +79,12 @@ export function InvitePicker({
       toast.show({
         message:
           fresh.length > 0
-            ? t("Added {n} from {name}", { n: fresh.length, name: group.name })
+            ? t("Added {n} from {name} 🙌", { n: fresh.length, name: group.name })
             : t("Everyone you can invite from {name} is already added", { name: group.name }),
       });
       setQuery("");
     } catch {
-      toast.show({ message: t("{name} couldn't be loaded. Try again.", { name: group.name }) });
+      toast.show({ message: t("{name} couldn't be loaded. Try again. 😕", { name: group.name }) });
     } finally {
       setAdding(null);
     }

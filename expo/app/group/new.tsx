@@ -36,7 +36,7 @@ export default function NewGroupScreen() {
     try {
       const group = await createGroup({ name: name.trim(), memberIds: members });
       success();
-      toast.show({ message: t("Group made and invitations sent") });
+      toast.show({ message: t("Group made and invitations sent 🎉") });
       router.replace(`/group/${group.id}`);
     } catch {
       setProblems({ members: t("Your group wasn't saved. Check your connection and try again.") });

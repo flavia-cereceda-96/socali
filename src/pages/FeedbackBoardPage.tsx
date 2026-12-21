@@ -630,7 +630,7 @@ function AddFeedbackDialog({
       toast.error(error.message);
       return;
     }
-    toast.success('Feedback posted!');
+    toast.success('Feedback posted! 💬');
     queryClient.invalidateQueries({ queryKey: ['feedback'] });
     onOpenChange(false);
   };
