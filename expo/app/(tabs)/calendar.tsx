@@ -15,7 +15,7 @@ import { useDatePalette } from "@/lib/date-palette";
 import { DATE_PALETTES } from "@/lib/day-colors";
 import { dayKey, dayLabel, planDays, shortDate } from "@/lib/dates";
 import { syncHolidayCountryWithAccount, useHolidayCountry } from "@/lib/holiday-country";
-import { countryName, HOLIDAY_PAPER, holidaysByDay, longWeekend } from "@/lib/holidays";
+import { countryName, HOLIDAY_PAPER, holidaysByDay, longWeekend, longWeekendDays } from "@/lib/holidays";
 import { readable } from "@/lib/layout";
 import { SAMPLE_HOLIDAY_COUNTRY, sampleBusyDays, sampleCalendar, sampleFriends, sampleHolidays, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
@@ -60,6 +60,7 @@ export default function CalendarScreen() {
   );
   const holidayOnSelected = holidays.get(selected);
   const weekend = useMemo(() => longWeekend(selected, new Set(holidays.keys())), [selected, holidays]);
+  const longWeekends = useMemo(() => longWeekendDays(new Set(holidays.keys())), [holidays]);
 
   // Friends whose busy days are compared with the month; only the days come back, never the plans.
   const [compared, setCompared] = useState<string[]>([]);
@@ -105,6 +106,7 @@ export default function CalendarScreen() {
         friendDots={compared.length > 0 ? friendDots : undefined}
         busyNames={busyNames}
         holidays={holidays}
+        longWeekends={longWeekends}
       />
       {country ? (
         <View className="mt-stack flex-row items-center gap-stack">

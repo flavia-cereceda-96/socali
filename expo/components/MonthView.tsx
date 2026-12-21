@@ -34,6 +34,7 @@ export function MonthView({
   friendDots,
   busyNames,
   holidays,
+  longWeekends,
 }: {
   month: YearMonth;
   onMonthChange: (month: YearMonth) => void;
@@ -47,6 +48,8 @@ export function MonthView({
   busyNames?: ReadonlyMap<string, string>;
   /** The public holidays of the month, by day; each takes the holiday paper and is read out with the day. */
   holidays?: ReadonlyMap<string, string>;
+  /** Every day of a long weekend; the whole stretch is joined by a band of the holiday paper. */
+  longWeekends?: ReadonlySet<string>;
 }) {
   const t = useT();
   const colors = useThemeColors();
@@ -159,6 +162,12 @@ export function MonthView({
             const hasPlans = marked.has(key);
             const busy = busyNames?.get(key);
             const holiday = holidays?.get(key);
+            // A long weekend is one band across its days, rounded where it starts, ends or meets the edge of the week.
+            const inWeekend = longWeekends?.has(key) ?? false;
+            const before = week[d - 1];
+            const after = week[d + 1];
+            const bandStarts = !before || !longWeekends?.has(dayKey(before));
+            const bandEnds = !after || !longWeekends?.has(dayKey(after));
             return (
               <Pressable
                 key={d}
@@ -166,7 +175,7 @@ export function MonthView({
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={`${weekdayNames()[date.getDay()]} ${date.getDate()}${hasPlans ? t(", has plans") : ""}${
                   busy ? t(", {names} busy", { names: busy }) : ""
-                }${holiday ? `, ${holiday}` : ""}${
+                }${holiday ? `, ${holiday}` : ""}${inWeekend ? t(", long weekend") : ""}${
                   key === today ? t(", today") : ""
                 }`}
                 onPress={() => {
@@ -175,6 +184,14 @@ export function MonthView({
                 }}
                 className="min-h-[48px] flex-1 items-center justify-center"
               >
+                <View
+                  className={cn(
+                    "h-[40px] items-center self-stretch",
+                    inWeekend && "bg-rose/40",
+                    inWeekend && bandStarts && "rounded-l-full",
+                    inWeekend && bandEnds && "rounded-r-full",
+                  )}
+                >
                 <View
                   className={cn(
                     "h-[40px] w-[40px] items-center justify-center rounded-full",
@@ -199,6 +216,7 @@ export function MonthView({
                       hasPlans ? (isSelected ? "bg-primary-foreground" : holiday ? "bg-ink" : "bg-primary") : "bg-transparent",
                     )}
                   />
+                </View>
                 </View>
                 {friendDots ? (
                   <View className="h-[6px] flex-row items-center gap-[3px]">

@@ -90,6 +90,17 @@ export function longWeekend(day: string, holidays: ReadonlySet<string>): { from:
   return days >= 3 ? { from: dayKey(from), to: dayKey(to), days } : null;
 }
 
+/** Every day that belongs to a long weekend made by these holidays, to highlight the whole stretch in the month. */
+export function longWeekendDays(holidays: ReadonlySet<string>): Set<string> {
+  const days = new Set<string>();
+  for (const holiday of holidays) {
+    const stretch = longWeekend(holiday, holidays);
+    if (!stretch) continue;
+    for (let day = parseDay(stretch.from); dayKey(day) <= stretch.to; day = addDays(day, 1)) days.add(dayKey(day));
+  }
+  return days;
+}
+
 /** What to do with the country picked on this phone and the one saved on the account. */
 export function reconcileHolidayCountry({
   chosen,

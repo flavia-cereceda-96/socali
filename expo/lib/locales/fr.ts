@@ -461,4 +461,5 @@ export const fr: Record<string, string> = {
   "Public holidays": "Jours fériés",
   "Where do you live?": "Où habites-tu ?",
   "Your calendar shows the public holidays there, so you can plan around them. You can change it later in Settings.": "Ton calendrier affiche les jours fériés de ce pays pour t'aider à planifier. Tu pourras le modifier plus tard dans les Réglages.",
+  ", long weekend": ", week-end prolongé",
 };

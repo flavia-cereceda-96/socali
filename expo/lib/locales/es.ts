@@ -461,4 +461,5 @@ export const es: Record<string, string> = {
   "Public holidays": "Festivos",
   "Where do you live?": "¿Dónde vives?",
   "Your calendar shows the public holidays there, so you can plan around them. You can change it later in Settings.": "Tu calendario muestra los festivos de ese país para que planees con ellos en mente. Puedes cambiarlo luego en Ajustes.",
+  ", long weekend": ", puente",
 };

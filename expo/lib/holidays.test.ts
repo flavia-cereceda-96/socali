@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { longWeekendDays } from "./holidays";
 import { countryForLocale, countryName, holidayName, holidaysByDay, longWeekend, reconcileHolidayCountry, searchCountries } from "./holidays";
 
 test("the phone's own country is suggested when the calendar has holidays for it", () => {
@@ -38,6 +39,10 @@ test("a holiday beside a weekend makes a long weekend; an ordinary weekend does 
   // A working day, and a holiday in the middle of the week, are not long weekends.
   expect(longWeekend("2026-12-24", christmas)).toBeNull();
   expect(longWeekend("2027-01-06", new Set(["2027-01-06"]))).toBeNull();
+});
+
+test("every day of a long weekend is highlighted, and a mid-week holiday highlights nothing more", () => {
+  expect([...longWeekendDays(new Set(["2026-12-25", "2027-01-06"]))].sort()).toEqual(["2026-12-25", "2026-12-26", "2026-12-27"]);
 });
 
 test("the country picked on this phone wins and is saved to the account; no pick follows the account", () => {
