@@ -28,7 +28,6 @@ export const TABS: AppTab[] = [
 ];
 
 // A light tint of the accent for Android's selected-tab pill when Material colours are unavailable.
-export const accentTint = "#ebe5ff";
 
 // Making a plan is the app's main action: it sits with the tab bar on every platform.
 export const tabAction: TabAction = { title: msg("New plan"), sf: "plus", md: "add", web: "add", href: "/create" };

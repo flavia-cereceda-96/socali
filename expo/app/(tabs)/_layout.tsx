@@ -6,7 +6,7 @@ import { tabActionTrigger } from "@/components/tab-action-trigger";
 import { usePendingFriendRequests } from "@/lib/badges";
 import { useSampleData } from "@/lib/sample-data";
 import { useSession } from "@/lib/supabase-auth";
-import { accentTint, tabAction, TABS } from "@/lib/tabs";
+import { tabAction, TABS } from "@/lib/tabs";
 import { useThemeColors } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 
@@ -28,7 +28,7 @@ export default function TabsLayout() {
     <NativeTabs
       {...tabs}
       tintColor={colors.primary}
-      indicatorColor={tabs.indicatorColor ?? accentTint}
+      indicatorColor={tabs.indicatorColor ?? colors.border}
       labelVisibilityMode="labeled"
     >
       {TABS.map((tab) => (

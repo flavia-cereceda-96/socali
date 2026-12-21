@@ -124,7 +124,7 @@ export default function SettingsScreen() {
       <SectionTitle>{t("Appearance")}</SectionTitle>
       <Toggle label={t("Dark mode")} value={dark} onChange={setDarkMode} />
 
-      <SectionTitle>{t("Date colors")}</SectionTitle>
+      <SectionTitle>{t("Colors")}</SectionTitle>
       <DatePalettePicker />
 
       <SectionTitle>{t("Language")}</SectionTitle>

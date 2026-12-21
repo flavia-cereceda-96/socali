@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { usePapers } from "@/lib/date-palette";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,6 +27,7 @@ import { useT } from "@/lib/i18n";
 
 export default function PersonScreen() {
   const t = useT();
+  const papers = usePapers();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -108,7 +111,7 @@ export default function PersonScreen() {
           ) : null}
           {data.bio ? <Text className="mt-item text-center text-[17px] leading-[22px]">{data.bio}</Text> : null}
           {data.inviteTo ? (
-            <View className="mt-group self-stretch rounded-card bg-mint p-inset">
+            <View className={cn("mt-group self-stretch rounded-card p-inset", papers[0])}>
               <Text className="font-display text-[13px] leading-[18px] text-ink">{t("Invite me to")}</Text>
               <Text className="mt-inline text-[17px] leading-[22px] text-ink">{data.inviteTo}</Text>
             </View>

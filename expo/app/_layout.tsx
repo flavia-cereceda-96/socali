@@ -10,8 +10,8 @@ import {
 import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { colorScheme } from "nativewind";
-import { useLayoutEffect, useState } from "react";
+import { colorScheme, vars } from "nativewind";
+import { useLayoutEffect, useState, useMemo } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -28,17 +28,18 @@ import { OSBridge } from "../components/os/OSBridge";
 import { PushBridge } from "../components/PushBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { loadAppearance } from "../lib/appearance";
-import { loadDatePalette } from "../lib/date-palette";
+import { loadDatePalette, useDatePalette } from "../lib/date-palette";
 import { loadHolidayCountry } from "../lib/holiday-country";
 import { loadLanguage, useT } from "../lib/i18n";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
+import { navigationTheme, themeColors, themeVars, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
   documentElement: {
     classList: { toggle(token: string, force?: boolean): void };
+    style: { setProperty(name: string, value: string): void };
   };
 };
 
@@ -108,6 +109,16 @@ export default function RootLayout() {
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
 
+  // The colour set picked in Settings recolours the whole app: its variables are laid over the stylesheet's.
+  const colorSet = useDatePalette();
+  const colorVars = useMemo(() => themeVars(scheme, colorSet), [scheme, colorSet]);
+  const navigation = useMemo(() => navigationTheme(scheme, colorSet), [scheme, colorSet]);
+  useLayoutEffect(() => {
+    // On web, layers drawn outside the app's root (toasts, menus) read the variables from the page itself.
+    if (Platform.OS !== "web") return;
+    for (const [name, value] of Object.entries(colorVars)) document.documentElement.style.setProperty(name, value);
+  }, [colorVars]);
+
   // Screens with a bar: the web preview needs the ground's colour set by hand, the phones use their own.
   const plainHeader = {
     headerShown: true,
@@ -115,7 +126,7 @@ export default function RootLayout() {
     headerBackTitle: t("Back"),
     headerStyle:
       Platform.OS === "web"
-        ? { backgroundColor: palette[scheme].background }
+        ? { backgroundColor: themeColors(scheme, colorSet).background }
         : undefined,
   };
 
@@ -125,12 +136,12 @@ export default function RootLayout() {
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={[{ flex: 1 }, vars(colorVars)]}>
       <SafeAreaProvider>
         <LovablePreviewErrorReporter>
           <LovablePreviewSafeArea>
             <LovableSimulatorGuard>
-              <ThemeProvider value={navigationThemes[scheme]}>
+              <ThemeProvider value={navigation}>
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />

@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { usePapers } from "@/lib/date-palette";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, type TextInputInstance, View } from "react-native";
@@ -14,6 +16,7 @@ import { useT } from "@/lib/i18n";
 
 export default function LoginScreen() {
   const t = useT();
+  const papers = usePapers();
   const insets = useSafeAreaInsets();
   const password = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState("");
@@ -53,7 +56,7 @@ export default function LoginScreen() {
           { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: insets.bottom + space.group },
         ]}
       >
-        <View className="h-[112px] w-[112px] items-center justify-center self-center rounded-full bg-mint">
+        <View className={cn("h-[112px] w-[112px] items-center justify-center self-center rounded-full", papers[0])}>
           <CalMascot mood="wink" size={92} />
         </View>
         <Text accessibilityRole="header" className="mt-inset text-center font-display text-[28px] leading-[34px]">

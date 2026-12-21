@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { usePapers } from "@/lib/date-palette";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
@@ -38,6 +40,7 @@ type Row =
 
 function GroupLine({ group, children }: { group: Group; children?: React.ReactNode }) {
   const t = useT();
+  const papers = usePapers();
   return (
     <View className="py-stack">
       <Pressable
@@ -46,7 +49,7 @@ function GroupLine({ group, children }: { group: Group; children?: React.ReactNo
         onPress={() => router.push(`/group/${group.id}`)}
         className="min-h-[52px] flex-row items-center gap-item active:opacity-60"
       >
-        <View className="h-[44px] w-[44px] items-center justify-center rounded-control bg-lilac">
+        <View className={cn("h-[44px] w-[44px] items-center justify-center rounded-control", papers[1])}>
           <Text className="text-[22px] leading-[28px]">{group.emoji}</Text>
         </View>
         <View className="flex-1">

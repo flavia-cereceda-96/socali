@@ -1,10 +1,11 @@
+import { cn } from "@/lib/utils";
 import { router } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
 import { PlanRow } from "@/components/PlanRow";
-import { useDatePalette } from "@/lib/date-palette";
+import { useDatePalette, usePapers } from "@/lib/date-palette";
 import { dayPapers } from "@/lib/day-colors";
 import { Row } from "@/components/Row";
 import { LoadFailed } from "@/components/ScreenStates";
@@ -123,6 +124,7 @@ function CatchUpCard({ item }: { item: CatchUp }) {
 
 export default function ProfileScreen() {
   const t = useT();
+  const stickers = usePapers();
   const palette = useDatePalette();
   const padding = useTabScreenPadding();
   const [loadingMore, setLoadingMore] = useState(false);
@@ -194,14 +196,14 @@ export default function ProfileScreen() {
 
       {data ? (
         <View className="mt-group flex-row gap-stack">
-          <Stat value={data.friendCount} label={data.friendCount === 1 ? t("Friend") : t("Friends")} paper="bg-lilac" />
-          <Stat value={data.history.upcomingCount} label={t("Coming up")} paper="bg-mint" />
-          <Stat value={pastCount} label={pastCount === 1 ? t("Past plan") : t("Past plans")} paper="bg-peach" />
+          <Stat value={data.friendCount} label={data.friendCount === 1 ? t("Friend") : t("Friends")} paper={stickers[1]} />
+          <Stat value={data.history.upcomingCount} label={t("Coming up")} paper={stickers[0]} />
+          <Stat value={pastCount} label={pastCount === 1 ? t("Past plan") : t("Past plans")} paper={stickers[3]} />
         </View>
       ) : null}
 
       {missing.length > 0 ? (
-        <View className="mt-group rounded-card bg-mint p-inset">
+        <View className={cn("mt-group rounded-card p-inset", stickers[0])}>
           <Text className="font-display text-[17px] leading-[22px] text-ink">{t("Almost there!")}</Text>
           <Text className="mt-inline text-[15px] leading-[20px] text-ink">
             {t("Add {things} so friends recognise you.", { things: missing.join(t(" and ")) })}

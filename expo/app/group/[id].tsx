@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { usePapers } from "@/lib/date-palette";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
@@ -36,6 +38,7 @@ type Row = { key: string; member: Member } | { key: string; invitedPerson: GetGr
 
 export default function GroupScreen() {
   const t = useT();
+  const papers = usePapers();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -138,7 +141,7 @@ export default function GroupScreen() {
       {failed && !data ? <LoadFailed what={t("this group")} onRetry={() => void reload()} /> : null}
       {group && data ? (
         <View>
-          <View className="h-[72px] w-[72px] items-center justify-center rounded-card bg-lilac">
+          <View className={cn("h-[72px] w-[72px] items-center justify-center rounded-card", papers[1])}>
             <Text className="text-[34px] leading-[42px]">{group.emoji}</Text>
           </View>
           {mode === "edit" ? (

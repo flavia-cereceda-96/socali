@@ -2,6 +2,10 @@ import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
 import { colorScheme, useColorScheme } from "nativewind";
 import { type ColorValue, DynamicColorIOS, Platform, StyleSheet } from "react-native";
 
+import { useDatePalette } from "./date-palette";
+import type { DatePalette } from "./day-colors";
+import { paletteTheme, themeVariables, type ThemeTokens } from "./palette-theme";
+
 export { innerRadius, radius } from "./radius";
 
 // Spacing steps in pt; the same names as the Tailwind spacing tokens.
@@ -65,7 +69,14 @@ export const depth = {
 } as const;
 
 export type ColorScheme = keyof typeof palette;
-export type ThemeColors = (typeof palette)[ColorScheme];
+export type ThemeColors = ThemeTokens;
+
+/** The app's colours in one appearance, recoloured by the colour set the person picked (lib/palette-theme.ts). */
+export const themeColors = (scheme: ColorScheme, colorSet: DatePalette): ThemeColors =>
+  paletteTheme<ThemeTokens>(palette[scheme], colorSet, scheme);
+
+/** The same colours as stylesheet variables, laid over global.css at the root so every class follows the pick. */
+export const themeVars = (scheme: ColorScheme, colorSet: DatePalette) => themeVariables(themeColors(scheme, colorSet));
 
 // NativeWind's store is what `dark:` utilities read, so hook colors and utilities cannot disagree.
 export function useAppColorScheme(): ColorScheme {
@@ -73,7 +84,7 @@ export function useAppColorScheme(): ColorScheme {
 }
 
 export function useThemeColors(): ThemeColors {
-  return palette[useAppColorScheme()];
+  return themeColors(useAppColorScheme(), useDatePalette());
 }
 
 /**
@@ -87,8 +98,10 @@ export function dynamicColor(light: string, dark: string): ColorValue {
   return colorScheme.get() === "dark" ? dark : light;
 }
 
-function navigationTheme(scheme: ColorScheme, base: Theme): Theme {
-  const colors = palette[scheme];
+/** The navigator's colours for an appearance and the person's colour set. */
+export function navigationTheme(scheme: ColorScheme, colorSet: DatePalette = "classic"): Theme {
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const colors = themeColors(scheme, colorSet);
   return {
     ...base,
     colors: {
@@ -103,6 +116,6 @@ function navigationTheme(scheme: ColorScheme, base: Theme): Theme {
 }
 
 export const navigationThemes: Record<ColorScheme, Theme> = {
-  light: navigationTheme("light", DefaultTheme),
-  dark: navigationTheme("dark", DarkTheme),
+  light: navigationTheme("light"),
+  dark: navigationTheme("dark"),
 };

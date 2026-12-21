@@ -2,16 +2,19 @@ import { Image } from "expo-image";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
+import { usePapers } from "@/lib/date-palette";
+import { cn } from "@/lib/utils";
 
 type AvatarPerson = { name: string; avatarUrl: string | null };
 
-/** A person's photo, or their initial on lilac paper. */
+/** A person's photo, or their initial on a paper from the person's colour set. */
 export function Avatar({ person, size = 44 }: { person: AvatarPerson; size?: number }) {
+  const papers = usePapers();
   const initial = person.name.replace(/^@/, "").charAt(0).toUpperCase() || "?";
   return (
     <View
       accessibilityLabel={person.name}
-      className="items-center justify-center overflow-hidden bg-lilac"
+      className={cn("items-center justify-center overflow-hidden", papers[1])}
       style={{ width: size, height: size, borderRadius: size / 2 }}
     >
       {/* The initial sits under the photo, so a slow or missing photo never leaves a blank disc. */}

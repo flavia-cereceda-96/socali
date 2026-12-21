@@ -17,13 +17,13 @@ const LABELS: Record<DatePalette, string> = {
   greys: msg("Greys"),
 };
 
-/** The colours the dates of plans take, one row per palette with its four papers; the choice applies at once. */
+/** The colour set of the whole app: its buttons and links, its surfaces and the dates of plans, one row per palette with its four papers; the choice applies at once. */
 export function DatePalettePicker() {
   const t = useT();
   const colors = useThemeColors();
   const chosen = useDatePalette();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t("Date colors")}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t("Colors")}>
       {DATE_PALETTE_NAMES.map((name) => (
         <Pressable
           key={name}

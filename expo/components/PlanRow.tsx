@@ -1,3 +1,4 @@
+import { usePapers } from "@/lib/date-palette";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 
@@ -11,8 +12,10 @@ import { useT } from "@/lib/i18n";
 
 export type Plan = ListPlansOutput["plans"][number];
 
-/** The day a plan falls on, as a small sticker; `paper` is its colour, mint when the list sets none. */
-function DayBlock({ date, paper = "bg-mint" }: { date: string | null; paper?: string | undefined }) {
+/** The day a plan falls on, as a small sticker; `paper` is its colour, the first of the person's colour set when the list sets none. */
+function DayBlock({ date, paper: given }: { date: string | null; paper?: string | undefined }) {
+  const first = usePapers()[0];
+  const paper = given ?? first;
   const t = useT();
   return (
     <View

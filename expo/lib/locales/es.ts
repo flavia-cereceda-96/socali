@@ -462,4 +462,6 @@ export const es: Record<string, string> = {
   "Where do you live?": "¿Dónde vives?",
   "Your calendar shows the public holidays there, so you can plan around them. You can change it later in Settings.": "Tu calendario muestra los festivos de ese país para que planees con ellos en mente. Puedes cambiarlo luego en Ajustes.",
   ", long weekend": ", puente",
+  "Colors": "Colores",
+  "They color the whole app, from buttons to your plans. You can change them later in Settings.": "Dan color a toda la app, desde los botones hasta tus planes. Puedes cambiarlos luego en Ajustes.",
 };

@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
-import { datePaletteFor, type DatePalette } from "./day-colors";
+import { DATE_PALETTES, datePaletteFor, type DatePalette } from "./day-colors";
 
 const KEY = "cali.datePalette";
 
@@ -37,4 +37,12 @@ const read = () => current;
 
 export function useDatePalette(): DatePalette {
   return useSyncExternalStore(subscribe, read, read);
+}
+
+/**
+ * The four papers of the person's colour set, for stickers that are not dates: avatars without a photo, group
+ * icons, the numbers on Profile. Every paper carries ink lettering.
+ */
+export function usePapers(): readonly [string, string, string, string] {
+  return DATE_PALETTES[useDatePalette()];
 }

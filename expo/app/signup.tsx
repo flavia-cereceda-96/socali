@@ -149,7 +149,7 @@ export default function SignUpScreen() {
               {t("Choose your colors")}
             </Text>
             <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
-              {t("They color your plans and their dates. You can change them later in Settings.")}
+              {t("They color the whole app, from buttons to your plans. You can change them later in Settings.")}
             </Text>
             <View className="mt-inset">
               <DatePalettePicker />
