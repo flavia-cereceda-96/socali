@@ -17,7 +17,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { getMe, listMemories, listPlans, respondToPlan, updateMe, type ListMemoriesOutput } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
-import { datedDayLabel, dayKey, deviceTimeZone, pastDayLabel, splitByMonth, timeLabel } from "@/lib/dates";
+import { datedDayLabel, dayKey, deviceTimeZone, pastDayLabel, splitByMonth, timeLabel, monthInSentence } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { turnOnPush } from "@/lib/push";
@@ -149,7 +149,7 @@ export default function HomeScreen() {
 
   const rows: HomeRow[] = [];
   if (data && plans.length > 0) {
-    rows.push({ kind: "heading", key: "h-this", title: t("Coming up this month") });
+    rows.push({ kind: "heading", key: "h-this", title: t("Coming soon in {month}", { month: monthInSentence() }) });
     if (thisMonth.length === 0) {
       rows.push({ kind: "note", key: "n-this", text: next ? t("Nothing else planned this month.") : t("Nothing planned this month yet.") });
     }

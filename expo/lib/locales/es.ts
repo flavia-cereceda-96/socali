@@ -464,4 +464,5 @@ export const es: Record<string, string> = {
   ", long weekend": ", puente",
   "Colors": "Colores",
   "They color the whole app, from buttons to your plans. You can change them later in Settings.": "Dan color a toda la app, desde los botones hasta tus planes. Puedes cambiarlos luego en Ajustes.",
+  "Coming soon in {month}": "Próximamente en {month}",
 };

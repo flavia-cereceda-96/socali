@@ -49,11 +49,13 @@ export const weekdayLetters = () => names().letters;
 export const monthNames = () => names().months;
 
 export const weekdayTag = (key: string) => names().weekdays[parseDay(key).getDay()] ?? "";
-/** The small line over a day number: the weekday within the coming week, the month beyond it. */
-export function dayTag(key: string, today: Date = new Date()): string {
-  const d = parseDay(key);
-  const soon = key >= dayKey(today) && key < dayKey(addDays(today, 7));
-  return soon ? (names().weekdays[d.getDay()] ?? "") : (names().months[d.getMonth()] ?? "").replace(".", "").toUpperCase();
+/** The small line over a day number on a plan's card: always the weekday, so every card reads the same way. */
+export const dayTag = weekdayTag;
+
+/** A month's name inside a sentence: "December", and "diciembre" or "décembre" where months take no capital. */
+export function monthInSentence(date: Date = new Date()): string {
+  const name = names().monthsLong[date.getMonth()] ?? "";
+  return getLanguage() === "en" ? name : name.toLowerCase();
 }
 export const dayNumber = (key: string) => String(parseDay(key).getDate());
 export const monthTitle = (year: number, month: number) => `${names().monthsLong[month] ?? ""} ${year}`;

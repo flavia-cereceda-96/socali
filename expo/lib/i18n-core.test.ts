@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { afterEach, expect, test } from "bun:test";
 
-import { dayLabel, dayTag, lastSeenLabel, monthTitle } from "./dates";
+import { dayLabel, dayTag, lastSeenLabel, monthInSentence, monthTitle } from "./dates";
 import { applyLanguage, languageForLocale, reconcileLanguage, translate } from "./i18n-core";
 import { es } from "./locales/es";
 import { fr } from "./locales/fr";
@@ -41,13 +41,15 @@ test("dates follow the chosen language", () => {
   applyLanguage("es");
   expect(dayLabel("2026-12-18", today)).toBe("Hoy");
   expect(dayLabel("2026-12-20", today)).toBe("Dom 20 dic");
-  expect(dayTag("2026-12-26", today)).toBe("DIC");
+  expect(dayTag("2026-12-26")).toBe("SÁB");
+  expect(monthInSentence(today)).toBe("diciembre");
   expect(monthTitle(2026, 11)).toBe("Diciembre 2026");
   expect(lastSeenLabel("2026-11-13", today)).toBe("Os visteis hace 5 semanas");
   applyLanguage("fr");
   expect(dayLabel("2026-12-19", today)).toBe("Demain");
-  expect(dayTag("2026-12-20", today)).toBe("DIM");
-  expect(dayTag("2027-02-10", today)).toBe("FÉVR");
+  expect(dayTag("2026-12-20")).toBe("DIM");
+  expect(dayTag("2027-02-10")).toBe("MER");
+  expect(monthInSentence(new Date(2027, 1, 10))).toBe("février");
 });
 
 /** Every text the screens pass to `t()` or `msg()`. */

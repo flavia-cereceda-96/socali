@@ -7,7 +7,7 @@ import type { Language } from "./i18n-core";
 export type Holiday = { date: string; name: string; localName: string };
 
 /** The colour of a public holiday in the month: a paper no date palette uses, with ink lettering. */
-export const HOLIDAY_PAPER = "bg-rose";
+export const HOLIDAY_PAPER = "bg-sun";
 
 const byCode = new Map(HOLIDAY_COUNTRIES.map((country) => [country.code, country]));
 

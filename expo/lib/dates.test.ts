@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { monthInSentence } from "./dates";
 import { datedDayLabel, dayKey, dayLabel, dayTag, lastSeenLabel, parseDay, planDays, splitByMonth } from "./dates";
 
 test("a day key round-trips through a local date", () => {
@@ -26,11 +27,15 @@ test("the next plan card names today and tomorrow together with their date", () 
   expect(datedDayLabel("2026-12-26", today)).toBe("Sat 26 Dec");
 });
 
-test("a day beyond the coming week is tagged with its month, so two Saturdays are not confused", () => {
-  const today = new Date(2026, 11, 18);
-  expect(dayTag("2026-12-20", today)).toBe("SUN");
-  expect(dayTag("2026-12-26", today)).toBe("DEC");
-  expect(dayTag("2027-01-23", today)).toBe("JAN");
+test("every plan card is tagged with its weekday, near or far", () => {
+  expect(dayTag("2026-12-20")).toBe("SUN");
+  expect(dayTag("2026-12-26")).toBe("SAT");
+  expect(dayTag("2026-12-27")).toBe("SUN");
+  expect(dayTag("2027-01-23")).toBe("SAT");
+});
+
+test("the coming-soon title names the current month", () => {
+  expect(monthInSentence(new Date(2026, 11, 20))).toBe("December");
 });
 
 test("coming up shows this month and one more month, nothing further out", () => {

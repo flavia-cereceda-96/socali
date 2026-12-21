@@ -12,7 +12,7 @@ import { Text } from "@/components/ui/Text";
 import { getMe, listFriendBusyDays, listFriends, listHolidays, listPlans } from "@/lib/api.gen";
 import { busyByDay, friendDot } from "@/lib/availability";
 import { useDatePalette } from "@/lib/date-palette";
-import { DATE_PALETTES } from "@/lib/day-colors";
+import { DATE_PALETTES, dayColorSlots } from "@/lib/day-colors";
 import { dayKey, dayLabel, planDays, shortDate } from "@/lib/dates";
 import { syncHolidayCountryWithAccount, useHolidayCountry } from "@/lib/holiday-country";
 import { countryName, HOLIDAY_PAPER, holidaysByDay, longWeekend, longWeekendDays } from "@/lib/holidays";
@@ -90,8 +90,14 @@ export default function CalendarScreen() {
   }, [data]);
   const marked = useMemo(() => new Set(byDay.keys()), [byDay]);
   const dayPlans = byDay.get(selected) ?? [];
-  // The plans listed all sit on the chosen day, so they share the palette's first paper.
-  const paper = DATE_PALETTES[useDatePalette()][0];
+  // Each day with plans takes a paper from the person's colour set, in the month and on its plans' cards alike.
+  const colorSet = useDatePalette();
+  const dayPaper = useMemo(() => {
+    const set = DATE_PALETTES[colorSet];
+    const slots = dayColorSlots([...marked].sort(), set.length);
+    return new Map(Object.entries(slots).map(([day, slot]) => [day, set[slot] ?? set[0]]));
+  }, [marked, colorSet]);
+  const paper = dayPaper.get(selected) ?? DATE_PALETTES[colorSet][0];
 
   const header = (
     <View>
@@ -107,6 +113,7 @@ export default function CalendarScreen() {
         busyNames={busyNames}
         holidays={holidays}
         longWeekends={longWeekends}
+        papers={dayPaper}
       />
       {country ? (
         <View className="mt-stack flex-row items-center gap-stack">

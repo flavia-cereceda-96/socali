@@ -35,6 +35,7 @@ export function MonthView({
   busyNames,
   holidays,
   longWeekends,
+  papers,
 }: {
   month: YearMonth;
   onMonthChange: (month: YearMonth) => void;
@@ -50,6 +51,8 @@ export function MonthView({
   holidays?: ReadonlyMap<string, string>;
   /** Every day of a long weekend; the whole stretch is joined by a band of the holiday paper. */
   longWeekends?: ReadonlySet<string>;
+  /** The paper of each day with plans, from the person's colour set; such a day is drawn on its paper. */
+  papers?: ReadonlyMap<string, string>;
 }) {
   const t = useT();
   const colors = useThemeColors();
@@ -162,6 +165,8 @@ export function MonthView({
             const hasPlans = marked.has(key);
             const busy = busyNames?.get(key);
             const holiday = holidays?.get(key);
+            // A holiday keeps its own paper; any other day with plans takes the paper of its date.
+            const paper = holiday ? HOLIDAY_PAPER : hasPlans ? papers?.get(key) : undefined;
             // A long weekend is one band across its days, rounded where it starts, ends or meets the edge of the week.
             const inWeekend = longWeekends?.has(key) ?? false;
             const before = week[d - 1];
@@ -187,7 +192,7 @@ export function MonthView({
                 <View
                   className={cn(
                     "h-[40px] items-center self-stretch",
-                    inWeekend && "bg-rose/40",
+                    inWeekend && "bg-sun/40",
                     inWeekend && bandStarts && "rounded-l-full",
                     inWeekend && bandEnds && "rounded-r-full",
                   )}
@@ -195,16 +200,16 @@ export function MonthView({
                 <View
                   className={cn(
                     "h-[40px] w-[40px] items-center justify-center rounded-full",
-                    holiday && HOLIDAY_PAPER,
+                    paper,
                     isSelected && "bg-primary",
                   )}
                 >
                   <Text
                     className={cn(
                       "text-[17px] leading-[22px]",
-                      // The holiday paper is the same in both appearances, so its lettering is always ink.
-                      holiday && "text-ink",
-                      key === today && (holiday ? "font-display" : "font-display text-primary"),
+                      // Papers are the same in both appearances, so their lettering is always ink.
+                      paper && "text-ink",
+                      key === today && (paper ? "font-display" : "font-display text-primary"),
                       isSelected && "font-display text-primary-foreground",
                     )}
                   >
@@ -213,7 +218,13 @@ export function MonthView({
                   <View
                     className={cn(
                       "h-[5px] w-[5px] rounded-full",
-                      hasPlans ? (isSelected ? "bg-primary-foreground" : holiday ? "bg-ink" : "bg-primary") : "bg-transparent",
+                      hasPlans && (holiday || !paper || isSelected)
+                        ? isSelected
+                          ? "bg-primary-foreground"
+                          : holiday
+                            ? "bg-ink"
+                            : "bg-primary"
+                        : "bg-transparent",
                     )}
                   />
                 </View>
