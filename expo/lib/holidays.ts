@@ -1,4 +1,5 @@
 import { addDays, dayKey, parseDay } from "./dates";
+import type { DatePalette } from "./day-colors";
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from "./holiday-countries";
 import type { Language } from "./i18n-core";
 
@@ -6,8 +7,17 @@ import type { Language } from "./i18n-core";
 
 export type Holiday = { date: string; name: string; localName: string };
 
-/** The colour of a public holiday in the month: a paper no date palette uses, with ink lettering. */
-export const HOLIDAY_PAPER = "bg-sun";
+/**
+ * The colour of public holidays in each colour set: a yellow tuned to sit with that set's papers and unlike any
+ * of them, with ink lettering. `band` is the lighter stretch that joins the days of a long weekend. The classes
+ * are written out in full so the stylesheet includes them.
+ */
+export const HOLIDAY_PAPERS: Record<DatePalette, { paper: string; band: string }> = {
+  classic: { paper: "bg-sun", band: "bg-sun/40" },
+  blues: { paper: "bg-sun-cool", band: "bg-sun-cool/50" },
+  greens: { paper: "bg-sun-gold", band: "bg-sun-gold/40" },
+  greys: { paper: "bg-sun-sand", band: "bg-sun-sand/50" },
+};
 
 const byCode = new Map(HOLIDAY_COUNTRIES.map((country) => [country.code, country]));
 

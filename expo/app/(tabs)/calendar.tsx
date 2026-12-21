@@ -15,7 +15,7 @@ import { useDatePalette } from "@/lib/date-palette";
 import { DATE_PALETTES, dayColorSlots } from "@/lib/day-colors";
 import { dayKey, dayLabel, planDays, shortDate } from "@/lib/dates";
 import { syncHolidayCountryWithAccount, useHolidayCountry } from "@/lib/holiday-country";
-import { countryName, HOLIDAY_PAPER, holidaysByDay, longWeekend, longWeekendDays } from "@/lib/holidays";
+import { countryName, HOLIDAY_PAPERS, holidaysByDay, longWeekend, longWeekendDays } from "@/lib/holidays";
 import { readable } from "@/lib/layout";
 import { SAMPLE_HOLIDAY_COUNTRY, sampleBusyDays, sampleCalendar, sampleFriends, sampleHolidays, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
@@ -26,6 +26,7 @@ import { useLanguage, useT } from "@/lib/i18n";
 
 export default function CalendarScreen() {
   const t = useT();
+  const holidayPaper = HOLIDAY_PAPERS[useDatePalette()];
   const padding = useTabScreenPadding();
   const [selected, setSelected] = useState(() => dayKey(new Date()));
   const [month, setMonth] = useState<YearMonth>(() => {
@@ -117,7 +118,7 @@ export default function CalendarScreen() {
       />
       {country ? (
         <View className="mt-stack flex-row items-center gap-stack">
-          <View className={cn("h-[10px] w-[10px] rounded-full", HOLIDAY_PAPER)} />
+          <View className={cn("h-[10px] w-[10px] rounded-full", holidayPaper.paper)} />
           <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">
             {t("Public holidays in {country}", { country: countryName(country, language) })}
           </Text>
@@ -128,7 +129,7 @@ export default function CalendarScreen() {
           onPress={() => router.push("/settings")}
           className="mt-stack min-h-[44px] flex-row items-center gap-stack active:opacity-60"
         >
-          <View className={cn("h-[10px] w-[10px] rounded-full", HOLIDAY_PAPER)} />
+          <View className={cn("h-[10px] w-[10px] rounded-full", holidayPaper.paper)} />
           <Text className="flex-1 text-[15px] leading-[20px] text-primary">
             {t("Choose your country to see public holidays")}
           </Text>
@@ -142,7 +143,7 @@ export default function CalendarScreen() {
         {dayLabel(selected)}
       </Text>
       {holidayOnSelected || weekend ? (
-        <View className={cn("mb-inset gap-stack rounded-card p-inset", HOLIDAY_PAPER)}>
+        <View className={cn("mb-inset gap-stack rounded-card p-inset", holidayPaper.paper)}>
           {holidayOnSelected ? (
             <View>
               <Text className="font-display text-[17px] leading-[22px] text-ink">{holidayOnSelected}</Text>

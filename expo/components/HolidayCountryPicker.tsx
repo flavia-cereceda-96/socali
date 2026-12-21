@@ -1,10 +1,11 @@
+import { useDatePalette } from "@/lib/date-palette";
 import { SymbolView } from "expo-symbols";
 import { useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
 import { tick } from "@/lib/haptics";
-import { countryName, HOLIDAY_PAPER, searchCountries } from "@/lib/holidays";
+import { countryName, HOLIDAY_PAPERS, searchCountries } from "@/lib/holidays";
 import { useLanguage, useT } from "@/lib/i18n";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -24,6 +25,7 @@ export function HolidayCountryPicker({
   onChange: (country: string | null) => void;
 }) {
   const t = useT();
+  const holidayPaper = HOLIDAY_PAPERS[useDatePalette()];
   const language = useLanguage();
   const colors = useThemeColors();
   const [query, setQuery] = useState("");
@@ -34,7 +36,7 @@ export function HolidayCountryPicker({
   return (
     <View>
       <View className="min-h-[52px] flex-row items-center gap-item">
-        <View className={cn("h-[12px] w-[12px] rounded-full", value ? HOLIDAY_PAPER : "bg-muted")} />
+        <View className={cn("h-[12px] w-[12px] rounded-full", value ? holidayPaper.paper : "bg-muted")} />
         <Text className="flex-1 text-[17px] leading-[22px]">{value ? chosen : t("No country chosen")}</Text>
         {value ? (
           <Pressable

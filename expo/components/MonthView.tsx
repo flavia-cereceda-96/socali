@@ -1,3 +1,4 @@
+import { useDatePalette } from "@/lib/date-palette";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -5,7 +6,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import { dayKey, monthNames, monthTitle, weekdayLetters, weekdayNames } from "@/lib/dates";
 import { tick } from "@/lib/haptics";
-import { HOLIDAY_PAPER } from "@/lib/holidays";
+import { HOLIDAY_PAPERS } from "@/lib/holidays";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function MonthView({
   papers?: ReadonlyMap<string, string>;
 }) {
   const t = useT();
+  const holidayPaper = HOLIDAY_PAPERS[useDatePalette()];
   const colors = useThemeColors();
   const first = weekStartsOnSunday ? 0 : 1;
   const today = dayKey(new Date());
@@ -166,7 +168,7 @@ export function MonthView({
             const busy = busyNames?.get(key);
             const holiday = holidays?.get(key);
             // A holiday keeps its own paper; any other day with plans takes the paper of its date.
-            const paper = holiday ? HOLIDAY_PAPER : hasPlans ? papers?.get(key) : undefined;
+            const paper = holiday ? holidayPaper.paper : hasPlans ? papers?.get(key) : undefined;
             // A long weekend is one band across its days, rounded where it starts, ends or meets the edge of the week.
             const inWeekend = longWeekends?.has(key) ?? false;
             const before = week[d - 1];
@@ -192,7 +194,7 @@ export function MonthView({
                 <View
                   className={cn(
                     "h-[40px] items-center self-stretch",
-                    inWeekend && "bg-sun/40",
+                    inWeekend && holidayPaper.band,
                     inWeekend && bandStarts && "rounded-l-full",
                     inWeekend && bandEnds && "rounded-r-full",
                   )}
