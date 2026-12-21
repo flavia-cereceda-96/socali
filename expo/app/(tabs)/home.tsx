@@ -1,10 +1,11 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useGlobalSearchParams } from "expo-router";
 import { useState } from "react";
 import { SymbolView } from "expo-symbols";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 
 import { Faces } from "@/components/Avatar";
+import { GettingStarted } from "@/components/GettingStarted";
 import { PlanRow, type Plan } from "@/components/PlanRow";
 import { useDatePalette } from "@/lib/date-palette";
 import { NEXT_PLAN_PAPERS, dayPapers } from "@/lib/day-colors";
@@ -22,7 +23,7 @@ import { readable } from "@/lib/layout";
 import { turnOnPush } from "@/lib/push";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
-import { sampleHome, useSampleData } from "@/lib/sample-data";
+import { sampleHome, sampleNewHome, useSampleData } from "@/lib/sample-data";
 import { symbolProps } from "@/lib/symbols";
 import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
@@ -112,9 +113,11 @@ export default function HomeScreen() {
   const unread = useUnreadActivity();
   const [refreshing, setRefreshing] = useState(false);
   const sample = useSampleData();
-  const { data, setData, failed, loading, reload } = useLoad(sample ? "home-sample" : "home", async () => {
+  // Store screenshots of the first day: `lovable-sample-new=1` shows the sample account before it has anything.
+  const fresh = useGlobalSearchParams()["lovable-sample-new"] === "1";
+  const { data, setData, failed, loading, reload } = useLoad(sample ? `home-sample-${fresh}` : "home", async () => {
     // Store screenshots: made-up plans in place of the signed-in account.
-    if (sample) return sampleHome();
+    if (sample) return fresh ? sampleNewHome() : sampleHome();
     const today = dayKey(new Date());
     const [me, plans] = await Promise.all([getMe(), listPlans({ from: today })]);
     setPendingFriendRequests(me.pendingFriendRequests);
@@ -127,8 +130,8 @@ export default function HomeScreen() {
     return { me, plans: plans.plans };
   });
   // Memories are an extra and the slowest read, so the plans show without waiting for them.
-  const { data: memoryData, reload: reloadMemories } = useLoad(sample ? "home-memories-sample" : "home-memories", async () =>
-    sample ? sampleHome().memories : (await listMemories({ today: dayKey(new Date()) })).memories,
+  const { data: memoryData, reload: reloadMemories } = useLoad(sample ? `home-memories-sample-${fresh}` : "home-memories", async () =>
+    sample ? (fresh ? [] : sampleHome().memories) : (await listMemories({ today: dayKey(new Date()) })).memories,
   );
 
   const plans = data?.plans ?? [];
@@ -212,6 +215,18 @@ export default function HomeScreen() {
         <View className="mt-group">
           <NextPlan plan={next} />
         </View>
+      ) : null}
+      {data ? (
+        <GettingStarted
+          userId={data.me.me.userId}
+          facts={{
+            hasPhoto: !!data.me.me.avatarUrl,
+            friendCount: data.me.friendCount,
+            // A server from before these counts leaves them out: read as none.
+            sentFriendRequests: data.me.sentFriendRequests ?? 0,
+            plansMade: data.me.plansMade ?? 0,
+          }}
+        />
       ) : null}
       {waiting.length > 0 ? (
         <View className="mt-group">

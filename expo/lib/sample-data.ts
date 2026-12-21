@@ -163,6 +163,8 @@ const ME: GetMeOutput = {
   language: "en",
   timeZone: "Europe/Amsterdam",
   friendCount: FRIENDS.length,
+  sentFriendRequests: 0,
+  plansMade: 4,
   pendingFriendRequests: 0,
   unreadActivity: 2,
 };
@@ -319,5 +321,14 @@ export function samplePlan(
       by: found.going[i % found.going.length] ?? MAYA,
       isMine: false,
     })),
+  };
+}
+
+/** Home as a brand-new account sees it: no photo, no friends and no plans yet. */
+export function sampleNewHome(): ReturnType<typeof sampleHome> {
+  return {
+    me: { ...ME, me: { ...ME.me, avatarUrl: null }, friendCount: 0, sentFriendRequests: 0, plansMade: 0, unreadActivity: 0 },
+    plans: [],
+    memories: [],
   };
 }

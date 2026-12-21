@@ -20,6 +20,9 @@ const Me = z.object({
   /** The time zone reminders are timed in, such as "America/New_York". */
   timeZone: z.string(),
   friendCount: z.number().int(),
+  /** Friend requests the caller sent that are still waiting, and plans they made: the getting-started steps read both. */
+  sentFriendRequests: z.number().int(),
+  plansMade: z.number().int(),
   pendingFriendRequests: z.number().int(),
   unreadActivity: z.number().int(),
 });
@@ -35,7 +38,7 @@ function isTimeZone(value: string): boolean {
 
 async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promise<z.input<typeof Me>> {
   // One round trip's wait for all four, not four: Home and Calendar both open with this.
-  const [profileRead, friendRead, pendingRead, unreadRead] = await Promise.all([
+  const [profileRead, friendRead, pendingRead, unreadRead, sentRead, madeRead] = await Promise.all([
     supabase
       .from("profiles")
       .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language, notification_timezone")
@@ -52,6 +55,8 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .eq("is_read", false),
+    supabase.from("friends").select("id", { count: "exact", head: true }).eq("status", "pending").eq("user_id", userId),
+    supabase.from("events").select("id", { count: "exact", head: true }).eq("created_by", userId),
   ]);
   const profile = profileRead.data;
   if (profileRead.error) throw profileRead.error;
@@ -59,6 +64,8 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
   if (friendRead.error) throw friendRead.error;
   if (pendingRead.error) throw pendingRead.error;
   if (unreadRead.error) throw unreadRead.error;
+  if (sentRead.error) throw sentRead.error;
+  if (madeRead.error) throw madeRead.error;
   const friendCount = friendRead.count;
   const pending = pendingRead.count;
   const unread = unreadRead.count;
@@ -74,6 +81,8 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
     language: profile.preferred_language,
     timeZone: profile.notification_timezone,
     friendCount: friendCount ?? 0,
+    sentFriendRequests: sentRead.count ?? 0,
+    plansMade: madeRead.count ?? 0,
     pendingFriendRequests: pending ?? 0,
     unreadActivity: unread ?? 0,
   };

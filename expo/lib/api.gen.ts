@@ -275,6 +275,8 @@ export interface GetMeOutput {
   language: string;
   timeZone: string;
   friendCount: number;
+  sentFriendRequests: number;
+  plansMade: number;
   pendingFriendRequests: number;
   unreadActivity: number;
 }
@@ -876,6 +878,8 @@ export interface UpdateMeOutput {
   language: string;
   timeZone: string;
   friendCount: number;
+  sentFriendRequests: number;
+  plansMade: number;
   pendingFriendRequests: number;
   unreadActivity: number;
 }
