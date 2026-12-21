@@ -1,10 +1,11 @@
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DatePalettePicker } from "@/components/DatePalettePicker";
+import { HolidayCountryPicker } from "@/components/HolidayCountryPicker";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Toggle } from "@/components/native";
 import { Row, SectionTitle } from "@/components/Row";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { getMe, updateMe, type UpdateMeInput } from "@/lib/api.gen";
 import { setDarkMode, useDarkMode } from "@/lib/appearance";
+import { setHolidayCountry, useHolidayCountry } from "@/lib/holiday-country";
 import { readable } from "@/lib/layout";
 import { useNotificationPermission } from "@/lib/os/notifications";
 import { forgetThisDevice, pushSupported, registerThisDevice } from "@/lib/push";
@@ -28,6 +30,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const dark = useDarkMode();
+  const holidayCountry = useHolidayCountry();
   const [leaving, setLeaving] = useState(false);
   const permission = useNotificationPermission();
   const { data, setData, failed, reload } = useLoad("settings", getMe);
@@ -72,8 +75,14 @@ export default function SettingsScreen() {
   const pushOn = (data?.pushNotifications ?? false) && permission.allowed;
 
   return (
+    <KeyboardAvoidingView
+      className="bg-background"
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
       className="flex-1 bg-background"
       contentContainerStyle={[
         readable,
@@ -109,6 +118,9 @@ export default function SettingsScreen() {
         onChange={(value) => void change({ weekStartsOnSunday: value })}
       />
 
+      <SectionTitle>{t("Public holidays")}</SectionTitle>
+      <HolidayCountryPicker value={holidayCountry} onChange={(country) => setHolidayCountry(country, true)} />
+
       <SectionTitle>{t("Appearance")}</SectionTitle>
       <Toggle label={t("Dark mode")} value={dark} onChange={setDarkMode} />
 
@@ -142,5 +154,6 @@ export default function SettingsScreen() {
         <Row label={t("Delete account")} destructive onPress={() => router.push("/delete-account")} />
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

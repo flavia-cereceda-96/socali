@@ -29,6 +29,7 @@ import { PushBridge } from "../components/PushBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { loadAppearance } from "../lib/appearance";
 import { loadDatePalette } from "../lib/date-palette";
+import { loadHolidayCountry } from "../lib/holiday-country";
 import { loadLanguage, useT } from "../lib/i18n";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
@@ -98,7 +99,7 @@ export default function RootLayout() {
   const [appearanceReady, setAppearanceReady] = useState(false);
   useLayoutEffect(() => {
     // The saved language is read alongside, so the first screen is never drawn in the wrong one.
-    void Promise.all([loadAppearance(), loadLanguage(), loadDatePalette()]).finally(() => setAppearanceReady(true));
+    void Promise.all([loadAppearance(), loadLanguage(), loadDatePalette(), loadHolidayCountry()]).finally(() => setAppearanceReady(true));
   }, []);
 
   useLayoutEffect(() => {

@@ -31,6 +31,7 @@ import { Route as ApiPublicActivityRouteImport } from './routes/api/public/activ
 import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
 import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
 import { Route as ApiPublicGroupsRouteImport } from './routes/api/public/groups'
+import { Route as ApiPublicHolidaysRouteImport } from './routes/api/public/holidays'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicMemoriesRouteImport } from './routes/api/public/memories'
 import { Route as ApiPublicPeopleRouteImport } from './routes/api/public/people'
@@ -171,6 +172,11 @@ const ApiPublicFriendsRoute = ApiPublicFriendsRouteImport.update({
 const ApiPublicGroupsRoute = ApiPublicGroupsRouteImport.update({
   id: '/api/public/groups',
   path: '/api/public/groups',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHolidaysRoute = ApiPublicHolidaysRouteImport.update({
+  id: '/api/public/holidays',
+  path: '/api/public/holidays',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
+  '/api/public/holidays': typeof ApiPublicHolidaysRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
@@ -415,6 +422,7 @@ export interface FileRoutesByTo {
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
+  '/api/public/holidays': typeof ApiPublicHolidaysRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
@@ -471,6 +479,7 @@ export interface FileRoutesById {
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
+  '/api/public/holidays': typeof ApiPublicHolidaysRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks'
     | '/api/public/friends'
     | '/api/public/groups'
+    | '/api/public/holidays'
     | '/api/public/me'
     | '/api/public/memories'
     | '/api/public/people'
@@ -583,6 +593,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks'
     | '/api/public/friends'
     | '/api/public/groups'
+    | '/api/public/holidays'
     | '/api/public/me'
     | '/api/public/memories'
     | '/api/public/people'
@@ -638,6 +649,7 @@ export interface FileRouteTypes {
     | '/api/public/blocks'
     | '/api/public/friends'
     | '/api/public/groups'
+    | '/api/public/holidays'
     | '/api/public/me'
     | '/api/public/memories'
     | '/api/public/people'
@@ -694,6 +706,7 @@ export interface RootRouteChildren {
   ApiPublicBlocksRoute: typeof ApiPublicBlocksRouteWithChildren
   ApiPublicFriendsRoute: typeof ApiPublicFriendsRouteWithChildren
   ApiPublicGroupsRoute: typeof ApiPublicGroupsRouteWithChildren
+  ApiPublicHolidaysRoute: typeof ApiPublicHolidaysRoute
   ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
   ApiPublicMemoriesRoute: typeof ApiPublicMemoriesRoute
   ApiPublicPeopleRoute: typeof ApiPublicPeopleRouteWithChildren
@@ -865,6 +878,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/groups'
       fullPath: '/api/public/groups'
       preLoaderRoute: typeof ApiPublicGroupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/holidays': {
+      id: '/api/public/holidays'
+      path: '/api/public/holidays'
+      fullPath: '/api/public/holidays'
+      preLoaderRoute: typeof ApiPublicHolidaysRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/me': {
@@ -1219,6 +1239,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBlocksRoute: ApiPublicBlocksRouteWithChildren,
   ApiPublicFriendsRoute: ApiPublicFriendsRouteWithChildren,
   ApiPublicGroupsRoute: ApiPublicGroupsRouteWithChildren,
+  ApiPublicHolidaysRoute: ApiPublicHolidaysRoute,
   ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
   ApiPublicMemoriesRoute: ApiPublicMemoriesRoute,
   ApiPublicPeopleRoute: ApiPublicPeopleRouteWithChildren,

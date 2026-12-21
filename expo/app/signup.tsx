@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DatePalettePicker } from "@/components/DatePalettePicker";
 import { Field } from "@/components/Field";
+import { HolidayCountryPicker } from "@/components/HolidayCountryPicker";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { supabase } from "@/integrations/supabase/client";
 import { success } from "@/lib/haptics";
+import { deviceCountry, setHolidayCountry, useHolidayCountry } from "@/lib/holiday-country";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { getLanguage, setLanguage, useT } from "@/lib/i18n";
@@ -20,7 +22,10 @@ type Problems = { username?: string; email?: string; password?: string; code?: s
 export default function SignUpScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<"language" | "colors" | "details" | "code">("language");
+  const [step, setStep] = useState<"language" | "colors" | "country" | "details" | "code">("language");
+  // The country picked on this phone before, else the one the phone itself is set to.
+  const savedCountry = useHolidayCountry();
+  const [country, setCountry] = useState<string | null>(() => savedCountry ?? deviceCountry());
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -149,10 +154,35 @@ export default function SignUpScreen() {
             <View className="mt-inset">
               <DatePalettePicker />
             </View>
-            <Button className="mt-group" onPress={() => setStep("details")}>
+            <Button className="mt-group" onPress={() => setStep("country")}>
               {t("Continue")}
             </Button>
             <Button className="mt-stack" variant="ghost" onPress={() => setStep("language")}>
+              {t("Back")}
+            </Button>
+          </>
+        ) : step === "country" ? (
+          <>
+            <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
+              {t("Where do you live?")}
+            </Text>
+            <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
+              {t("Your calendar shows the public holidays there, so you can plan around them. You can change it later in Settings.")}
+            </Text>
+            <View className="mt-inset">
+              <HolidayCountryPicker value={country} onChange={setCountry} />
+            </View>
+            <Button
+              className="mt-group"
+              onPress={() => {
+                // Remembered on this phone and saved to the new account once it is signed in.
+                setHolidayCountry(country, false);
+                setStep("details");
+              }}
+            >
+              {t("Continue")}
+            </Button>
+            <Button className="mt-stack" variant="ghost" onPress={() => setStep("colors")}>
               {t("Back")}
             </Button>
           </>

@@ -999,6 +999,16 @@
           "timeZone": {
             "type": "string"
           },
+          "holidayCountry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "friendCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -1036,6 +1046,7 @@
           "pushNotifications",
           "language",
           "timeZone",
+          "holidayCountry",
           "friendCount",
           "sentFriendRequests",
           "plansMade",
@@ -2464,6 +2475,68 @@
       }
     },
     {
+      "name": "listHolidays",
+      "method": "GET",
+      "path": "/api/public/holidays",
+      "file": "src/routes/api/public/holidays.ts",
+      "summary": "The country-wide public holidays of one country in one year, in date order.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "country",
+          "year"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "holidays": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "localName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "date",
+                "name",
+                "localName"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "holidays"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMemories",
       "method": "GET",
       "path": "/api/public/memories",
@@ -3652,6 +3725,17 @@
           "timeZone": {
             "type": "string",
             "maxLength": 64
+          },
+          "holidayCountry": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -3740,6 +3824,16 @@
           "timeZone": {
             "type": "string"
           },
+          "holidayCountry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "friendCount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -3777,6 +3871,7 @@
           "pushNotifications",
           "language",
           "timeZone",
+          "holidayCountry",
           "friendCount",
           "sentFriendRequests",
           "plansMade",
@@ -4009,10 +4104,12 @@
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
     "src/lib/api-schemas/group.ts": "sha256:92b8d8cf90384f97f7280e22005bfab0594a265dfaead728a0b4b05883930301",
+    "src/lib/api-schemas/holidays.ts": "sha256:13d755dd3b4a157b3662440aa3169ab05122b9bde29741997be7935986b87aa4",
     "src/lib/api-schemas/person.ts": "sha256:f4f44199613b25db0144751933fb81c87a70469c41f952f1bb6b7f39226543ae",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
+    "src/lib/holidays.server.ts": "sha256:f1b794c0c63d5aa882f57271a251186c443c12b4533413e6d2c070f252a2d3e1",
     "src/lib/server-supabase.ts": "sha256:fff836bcf02c7af27b3b1190ff7fdb909a6b49153dc2a56dc5a7b5e846c4847a",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/activity.ts": "sha256:d0b6feefda7b8a604251d4399e2580581617f51a547c88ccdcf6caea906515c6",
@@ -4028,10 +4125,11 @@
     "src/routes/api/public/groups.$id.members.ts": "sha256:893bfedd0a781445079962c59d914cde250ac6f649e54e32c4113bc0b3bdd744",
     "src/routes/api/public/groups.$id.ts": "sha256:11c6b526fa9de494da8202158f42e4a3fcfd9e8dfbcbf5724f68dc34c089c8cf",
     "src/routes/api/public/groups.ts": "sha256:8465faacccfb32cbd0b07d9187bac494f5b887b7588dbec0f654c8ea4beb3a03",
+    "src/routes/api/public/holidays.ts": "sha256:a3c99b3e0154e9a41464ce51cab5df08f58aa8897207c0d25bb1ed6391df5d52",
     "src/routes/api/public/idea-options.$id.vote.ts": "sha256:b3b687de3414fe4fc1a9499a93b1db68d724afb8e955c23e2cc80d1012df9dd0",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
     "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
-    "src/routes/api/public/me.ts": "sha256:8af61be0837dc92d0f0712adab01c051d7debc0bd3b3e1eac511146016f7aa1d",
+    "src/routes/api/public/me.ts": "sha256:4b0153374c4e47fe734c678f68fddd0866ce01a93ca56533cc33205a3179c587",
     "src/routes/api/public/memories.ts": "sha256:0326497cb8d5932589f04d95cda4e30e2afedafb22810fb068c6daabebb033b3",
     "src/routes/api/public/people.$id.ts": "sha256:eee92b851b241d996546aded2a3ad1027e1c37cdd1ebcedeccd6beb01b7e905d",
     "src/routes/api/public/people.ts": "sha256:e00bfa0eb35744745e9a7610f5851f93ca9c493567d46952b422ce5a0d578f1d",

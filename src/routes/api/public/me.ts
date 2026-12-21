@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 import type { Database } from "@/integrations/supabase/types";
 import { apiDelete, apiError, apiGet, apiHandlers, apiPatch } from "@/lib/api-route";
+import { CountryCode } from "@/lib/api-schemas/holidays";
 import { Person, toPerson } from "@/lib/api-schemas/person";
 
 const Me = z.object({
@@ -19,6 +20,8 @@ const Me = z.object({
   language: z.string(),
   /** The time zone reminders are timed in, such as "America/New_York". */
   timeZone: z.string(),
+  /** The two-letter country whose public holidays the person sees on their calendar; null shows none. */
+  holidayCountry: z.string().nullable(),
   friendCount: z.number().int(),
   /** Friend requests the caller sent that are still waiting, and plans they made: the getting-started steps read both. */
   sentFriendRequests: z.number().int(),
@@ -41,7 +44,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
   const [profileRead, friendRead, pendingRead, unreadRead, sentRead, madeRead] = await Promise.all([
     supabase
       .from("profiles")
-      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language, notification_timezone")
+      .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language, notification_timezone, holiday_country")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -80,6 +83,7 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
     pushNotifications: profile.push_notifications === true,
     language: profile.preferred_language,
     timeZone: profile.notification_timezone,
+    holidayCountry: profile.holiday_country,
     friendCount: friendCount ?? 0,
     sentFriendRequests: sentRead.count ?? 0,
     plansMade: madeRead.count ?? 0,
@@ -118,6 +122,8 @@ export const Route = createFileRoute("/api/public/me")({
           language: z.enum(["en", "es", "fr"]).optional(),
           // The phone's own time zone, so 9:00 AM reminders arrive at 9:00 AM where the person is.
           timeZone: z.string().max(64).refine(isTimeZone, "Unknown time zone").optional(),
+          // Where the person lives, for public holidays on their calendar; null turns them off.
+          holidayCountry: CountryCode.nullable().optional(),
         }),
         output: Me,
         handler: async ({ input, supabase, userId }) => {
@@ -133,6 +139,7 @@ export const Route = createFileRoute("/api/public/me")({
             ...(input.pushNotifications !== undefined ? { push_notifications: input.pushNotifications } : {}),
             ...(input.language !== undefined ? { preferred_language: input.language } : {}),
             ...(input.timeZone !== undefined ? { notification_timezone: input.timeZone } : {}),
+            ...(input.holidayCountry !== undefined ? { holiday_country: input.holidayCountry } : {}),
           };
           if (Object.keys(changes).length > 0) {
             const { error } = await supabase.from("profiles").update(changes).eq("user_id", userId);

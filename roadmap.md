@@ -116,3 +116,7 @@
 - [x] Color-code going / can't go / invited on the phone's plan screen.
 - [x] Let organisers nudge one pending guest or all of them, with a push.
 - [x] Send a push to everyone on a plan when someone comments.
+
+# Public holidays on the calendar (asked 20 Dec)
+
+- [x] Person picks their country (sign-up and Settings); country-wide holidays show on the phone calendar in their own color, with long weekends pointed out (tried in Quick view with sample holidays; the live lookup for a signed-in account not tried).

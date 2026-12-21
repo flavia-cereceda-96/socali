@@ -59,7 +59,7 @@ export const dayNumber = (key: string) => String(parseDay(key).getDate());
 export const monthTitle = (year: number, month: number) => `${names().monthsLong[month] ?? ""} ${year}`;
 
 /** "Sat 20 Dec" in the app's language. */
-function shortDate(key: string): string {
+export function shortDate(key: string): string {
   const d = parseDay(key);
   const weekday = names().weekdays[d.getDay()] ?? "";
   return `${weekday.charAt(0)}${weekday.slice(1).toLowerCase()} ${d.getDate()} ${names().months[d.getMonth()] ?? ""}`;

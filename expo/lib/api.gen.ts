@@ -274,6 +274,7 @@ export interface GetMeOutput {
   pushNotifications: boolean;
   language: string;
   timeZone: string;
+  holidayCountry: string | null;
   friendCount: number;
   sentFriendRequests: number;
   plansMade: number;
@@ -558,6 +559,22 @@ export interface ListGroupsOutput {
 /** The groups the caller belongs to and the group invitations waiting for their answer. */
 export function listGroups(): Promise<ListGroupsOutput> {
   return api.get<ListGroupsOutput>(`/api/public/groups`);
+}
+
+export interface ListHolidaysInput {
+  country: string;
+  year: number;
+}
+export interface ListHolidaysOutput {
+  holidays: {
+    date: string;
+    name: string;
+    localName: string;
+  }[];
+}
+/** The country-wide public holidays of one country in one year, in date order. */
+export function listHolidays(input: ListHolidaysInput): Promise<ListHolidaysOutput> {
+  return api.get<ListHolidaysOutput>(`/api/public/holidays` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface ListMemoriesInput {
@@ -860,6 +877,7 @@ export interface UpdateMeInput {
   pushNotifications?: boolean;
   language?: "en" | "es" | "fr";
   timeZone?: string;
+  holidayCountry?: string | null;
 }
 export interface UpdateMeOutput {
   me: {
@@ -877,6 +895,7 @@ export interface UpdateMeOutput {
   pushNotifications: boolean;
   language: string;
   timeZone: string;
+  holidayCountry: string | null;
   friendCount: number;
   sentFriendRequests: number;
   plansMade: number;

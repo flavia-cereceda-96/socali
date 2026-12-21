@@ -8,6 +8,7 @@ import type {
   GetMyPlanHistoryOutput,
   GetPlanOutput,
   ListFriendBusyDaysOutput,
+  ListHolidaysOutput,
   ListFriendsOutput,
   ListFriendsToCatchUpOutput,
   ListGroupsOutput,
@@ -162,6 +163,7 @@ const ME: GetMeOutput = {
   pushNotifications: false,
   language: "en",
   timeZone: "Europe/Amsterdam",
+  holidayCountry: "NL",
   friendCount: FRIENDS.length,
   sentFriendRequests: 0,
   plansMade: 4,
@@ -204,6 +206,18 @@ export function sampleProfile(now: Date = new Date()): GetMeOutput & { history: 
     ...ME,
     history: { upcomingCount: upcoming.length + todays.length, pastCount: past.length, pastPlans: past, nextOffset: null },
   };
+}
+
+/** The country the sample account lives in. */
+export const SAMPLE_HOLIDAY_COUNTRY = "NL";
+
+/** The Netherlands' public holidays that fall on the same date every year, for the sample calendar. */
+export function sampleHolidays(year: number): ListHolidaysOutput["holidays"] {
+  return [
+    { date: `${year}-01-01`, name: "New Year's Day", localName: "Nieuwjaarsdag" },
+    { date: `${year}-12-25`, name: "Christmas Day", localName: "Eerste Kerstdag" },
+    { date: `${year}-12-26`, name: "St. Stephen's Day", localName: "Tweede Kerstdag" },
+  ];
 }
 
 /** Made-up busy days for the sample friends: a few days a month each, different per friend. */

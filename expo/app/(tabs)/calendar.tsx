@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
 import { FriendAvailability } from "@/components/FriendAvailability";
 import { MonthView, type YearMonth } from "@/components/MonthView";
@@ -9,18 +9,20 @@ import { LoadFailed } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getMe, listFriendBusyDays, listFriends, listPlans } from "@/lib/api.gen";
+import { getMe, listFriendBusyDays, listFriends, listHolidays, listPlans } from "@/lib/api.gen";
 import { busyByDay, friendDot } from "@/lib/availability";
 import { useDatePalette } from "@/lib/date-palette";
 import { DATE_PALETTES } from "@/lib/day-colors";
-import { dayKey, dayLabel, planDays } from "@/lib/dates";
+import { dayKey, dayLabel, planDays, shortDate } from "@/lib/dates";
+import { syncHolidayCountryWithAccount, useHolidayCountry } from "@/lib/holiday-country";
+import { countryName, HOLIDAY_PAPER, holidaysByDay, longWeekend } from "@/lib/holidays";
 import { readable } from "@/lib/layout";
-import { sampleBusyDays, sampleCalendar, sampleFriends, useSampleData } from "@/lib/sample-data";
+import { SAMPLE_HOLIDAY_COUNTRY, sampleBusyDays, sampleCalendar, sampleFriends, sampleHolidays, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
 import { useLoad } from "@/lib/useLoad";
 import { cn } from "@/lib/utils";
-import { useT } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
 
 export default function CalendarScreen() {
   const t = useT();
@@ -38,8 +40,26 @@ export default function CalendarScreen() {
     // Store screenshots: made-up plans in place of the signed-in account.
     if (sample) return sampleCalendar(from, to);
     const [me, plans] = await Promise.all([getMe(), listPlans({ from, to })]);
+    // A country picked on this phone goes to the account; a phone with no pick follows the account.
+    void syncHolidayCountryWithAccount(me.holidayCountry);
     return { weekStartsOnSunday: me.weekStartsOnSunday, plans: plans.plans };
   });
+
+  // Public holidays where the person lives: an extra, so the month shows without waiting for them.
+  const language = useLanguage();
+  const ownCountry = useHolidayCountry();
+  const country = sample ? SAMPLE_HOLIDAY_COUNTRY : ownCountry;
+  const holidayLoad = useLoad(`calendar-holidays-${country}-${month.year}${sample ? "-sample" : ""}`, async () => {
+    if (!country) return [];
+    if (sample) return sampleHolidays(month.year);
+    return (await listHolidays({ country, year: month.year })).holidays;
+  });
+  const holidays = useMemo(
+    () => (country ? holidaysByDay(holidayLoad.data ?? [], country, language) : new Map<string, string>()),
+    [holidayLoad.data, country, language],
+  );
+  const holidayOnSelected = holidays.get(selected);
+  const weekend = useMemo(() => longWeekend(selected, new Set(holidays.keys())), [selected, holidays]);
 
   // Friends whose busy days are compared with the month; only the days come back, never the plans.
   const [compared, setCompared] = useState<string[]>([]);
@@ -84,11 +104,62 @@ export default function CalendarScreen() {
         weekStartsOnSunday={data?.weekStartsOnSunday ?? false}
         friendDots={compared.length > 0 ? friendDots : undefined}
         busyNames={busyNames}
+        holidays={holidays}
       />
+      {country ? (
+        <View className="mt-stack flex-row items-center gap-stack">
+          <View className={cn("h-[10px] w-[10px] rounded-full", HOLIDAY_PAPER)} />
+          <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">
+            {t("Public holidays in {country}", { country: countryName(country, language) })}
+          </Text>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/settings")}
+          className="mt-stack min-h-[44px] flex-row items-center gap-stack active:opacity-60"
+        >
+          <View className={cn("h-[10px] w-[10px] rounded-full", HOLIDAY_PAPER)} />
+          <Text className="flex-1 text-[15px] leading-[20px] text-primary">
+            {t("Choose your country to see public holidays")}
+          </Text>
+        </Pressable>
+      )}
+      {country && holidayLoad.failed ? (
+        <LoadFailed what={t("public holidays")} onRetry={() => void holidayLoad.reload()} />
+      ) : null}
       {failed ? <LoadFailed what={t("this month's plans")} onRetry={() => void reload()} /> : null}
       <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
         {dayLabel(selected)}
       </Text>
+      {holidayOnSelected || weekend ? (
+        <View className={cn("mb-inset gap-stack rounded-card p-inset", HOLIDAY_PAPER)}>
+          {holidayOnSelected ? (
+            <View>
+              <Text className="font-display text-[17px] leading-[22px] text-ink">{holidayOnSelected}</Text>
+              <Text className="text-[13px] leading-[18px] text-ink">{t("Public holiday")}</Text>
+            </View>
+          ) : null}
+          {weekend ? (
+            <>
+              <Text className="text-[15px] leading-[20px] text-ink">
+                {t("Long weekend: {days} days off, {from} to {to}", {
+                  days: weekend.days,
+                  from: shortDate(weekend.from),
+                  to: shortDate(weekend.to),
+                })}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: "/create", params: { date: weekend.from } })}
+                className="min-h-[44px] items-center justify-center self-start rounded-full bg-ink px-margin active:opacity-60"
+              >
+                <Text className="font-strong text-[15px] leading-[20px] text-white">{t("Plan the long weekend")}</Text>
+              </Pressable>
+            </>
+          ) : null}
+        </View>
+      ) : null}
       {compared.length > 0 && busy.failed ? (
         <LoadFailed what={t("your friends' availability")} onRetry={() => void busy.reload()} />
       ) : null}

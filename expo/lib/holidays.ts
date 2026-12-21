@@ -1,0 +1,105 @@
+import { addDays, dayKey, parseDay } from "./dates";
+import { HOLIDAY_COUNTRIES, type HolidayCountry } from "./holiday-countries";
+import type { Language } from "./i18n-core";
+
+/** Public holidays on Calendar: which country, what each day is called, and the long weekends they make. */
+
+export type Holiday = { date: string; name: string; localName: string };
+
+/** The colour of a public holiday in the month: a paper no date palette uses, with ink lettering. */
+export const HOLIDAY_PAPER = "bg-rose";
+
+const byCode = new Map(HOLIDAY_COUNTRIES.map((country) => [country.code, country]));
+
+export const holidayCountry = (code: string | null | undefined): HolidayCountry | undefined =>
+  code ? byCode.get(code) : undefined;
+
+/** A country's name in the app's language; nothing for a country the calendar has no holidays for. */
+export const countryName = (code: string | null | undefined, language: Language): string =>
+  holidayCountry(code)?.[language] ?? "";
+
+/** The country a phone is set to, from a locale such as "es-MX" or "en_GB"; null when it names none we know. */
+export function countryForLocale(locale: string | null | undefined): string | null {
+  const region = (locale ?? "").split(/[-_]/).find((part, place) => place > 0 && /^[A-Za-z]{2}$/.test(part));
+  const code = region?.toUpperCase();
+  return code && byCode.has(code) ? code : null;
+}
+
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+/**
+ * Countries matching what was typed, in any of the app's languages and without minding accents or capitals;
+ * names that start with it come first.
+ */
+export function searchCountries(query: string, language: Language): HolidayCountry[] {
+  const typed = fold(query);
+  if (!typed) return [];
+  const rank = (country: HolidayCountry) => {
+    const names = [country[language], country.en, country.es, country.fr].map(fold);
+    if (names.some((name) => name.startsWith(typed))) return 0;
+    if (names.some((name) => name.includes(typed))) return 1;
+    return 2;
+  };
+  return HOLIDAY_COUNTRIES.map((country) => ({ country, rank: rank(country) }))
+    .filter((entry) => entry.rank < 2)
+    .sort((a, b) => a.rank - b.rank || a.country[language].localeCompare(b.country[language]))
+    .map((entry) => entry.country);
+}
+
+/**
+ * What a holiday is called on screen: its local name when the app is in the country's own language, and its
+ * English name otherwise.
+ */
+export function holidayName(holiday: Holiday, country: string | null | undefined, language: Language): string {
+  return holidayCountry(country)?.language === language ? holiday.localName : holiday.name;
+}
+
+/** The holidays on each day, as names joined for display. */
+export function holidaysByDay(
+  holidays: readonly Holiday[],
+  country: string | null | undefined,
+  language: Language,
+): Map<string, string> {
+  const days = new Map<string, string>();
+  for (const holiday of holidays) {
+    const name = holidayName(holiday, country, language);
+    const before = days.get(holiday.date);
+    days.set(holiday.date, before ? `${before} · ${name}` : name);
+  }
+  return days;
+}
+
+/**
+ * The long weekend a day belongs to: three or more days off in a row, counting Saturdays, Sundays and public
+ * holidays. Null for a working day and for an ordinary weekend.
+ */
+export function longWeekend(day: string, holidays: ReadonlySet<string>): { from: string; to: string; days: number } | null {
+  const off = (date: Date) => date.getDay() === 0 || date.getDay() === 6 || holidays.has(dayKey(date));
+  const start = parseDay(day);
+  if (!off(start)) return null;
+  let from = start;
+  let to = start;
+  while (off(addDays(from, -1))) from = addDays(from, -1);
+  while (off(addDays(to, 1))) to = addDays(to, 1);
+  const days = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1;
+  return days >= 3 ? { from: dayKey(from), to: dayKey(to), days } : null;
+}
+
+/** What to do with the country picked on this phone and the one saved on the account. */
+export function reconcileHolidayCountry({
+  chosen,
+  account,
+}: {
+  /** What this phone remembers: a country, "none" for holidays turned off, or null before any pick. */
+  chosen: string | null;
+  account: string | null;
+}): { use: string | null; saveToAccount: boolean } {
+  if (chosen === null) return { use: holidayCountry(account)?.code ?? null, saveToAccount: false };
+  const use = chosen === "none" ? null : (holidayCountry(chosen)?.code ?? null);
+  return { use, saveToAccount: use !== account };
+}

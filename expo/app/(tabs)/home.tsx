@@ -28,6 +28,7 @@ import { symbolProps } from "@/lib/symbols";
 import { depth, useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/useLoad";
 import { cn } from "@/lib/utils";
+import { syncHolidayCountryWithAccount } from "@/lib/holiday-country";
 import { syncLanguageWithAccount, useT } from "@/lib/i18n";
 
 /** The next plan the person is going to, as the card that leads the screen in their date colours, date included. */
@@ -124,6 +125,7 @@ export default function HomeScreen() {
     setUnreadActivity(me.unreadActivity);
     // A language picked on this phone goes to the account; a phone with no pick follows the account.
     void syncLanguageWithAccount(me.language);
+    void syncHolidayCountryWithAccount(me.holidayCountry);
     // Reminders are timed where the person is: the account follows this phone's time zone.
     const zone = deviceTimeZone();
     if (zone && zone !== me.timeZone) void updateMe({ timeZone: zone }).catch(() => undefined);

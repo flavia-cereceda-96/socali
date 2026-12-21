@@ -99,6 +99,13 @@
       "when": 1797810403646,
       "tag": "0013_restore_activity_announcements_and_rsvp_nudges",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797812525751,
+      "tag": "0014_public_holidays_by_country",
+      "breakpoints": true
     }
   ]
 }

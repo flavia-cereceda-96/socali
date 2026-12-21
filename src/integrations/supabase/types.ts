@@ -792,6 +792,7 @@ export type Database = {
           display_name: string | null
           email: string
           email_notifications: boolean | null
+          holiday_country: string | null
           id: string
           invite_to: string | null
           notification_timezone: string
@@ -815,6 +816,7 @@ export type Database = {
           display_name?: string | null
           email: string
           email_notifications?: boolean | null
+          holiday_country?: string | null
           id?: string
           invite_to?: string | null
           notification_timezone?: string
@@ -837,6 +839,7 @@ export type Database = {
           display_name?: string | null
           email?: string
           email_notifications?: boolean | null
+          holiday_country?: string | null
           id?: string
           invite_to?: string | null
           notification_timezone?: string
@@ -851,6 +854,47 @@ export type Database = {
           user_id?: string
           username?: string
           week_starts_on?: string
+        }
+        Relationships: []
+      }
+      public_holiday_years: {
+        Row: {
+          country_code: string
+          fetched_at: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          fetched_at?: string
+          year: number
+        }
+        Update: {
+          country_code?: string
+          fetched_at?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      public_holidays: {
+        Row: {
+          country_code: string
+          day: string
+          local_name: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          day: string
+          local_name: string
+          name: string
+        }
+        Update: {
+          country_code?: string
+          day?: string
+          local_name?: string
+          name?: string
         }
         Relationships: []
       }

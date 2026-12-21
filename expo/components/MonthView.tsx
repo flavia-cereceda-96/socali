@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import { dayKey, monthNames, monthTitle, weekdayLetters, weekdayNames } from "@/lib/dates";
 import { tick } from "@/lib/haptics";
+import { HOLIDAY_PAPER } from "@/lib/holidays";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function MonthView({
   weekStartsOnSunday,
   friendDots,
   busyNames,
+  holidays,
 }: {
   month: YearMonth;
   onMonthChange: (month: YearMonth) => void;
@@ -43,6 +45,8 @@ export function MonthView({
   friendDots?: ReadonlyMap<string, readonly string[]>;
   /** The names of the friends busy on a day, read out with the day. */
   busyNames?: ReadonlyMap<string, string>;
+  /** The public holidays of the month, by day; each takes the holiday paper and is read out with the day. */
+  holidays?: ReadonlyMap<string, string>;
 }) {
   const t = useT();
   const colors = useThemeColors();
@@ -154,6 +158,7 @@ export function MonthView({
             const isSelected = key === selected;
             const hasPlans = marked.has(key);
             const busy = busyNames?.get(key);
+            const holiday = holidays?.get(key);
             return (
               <Pressable
                 key={d}
@@ -161,7 +166,7 @@ export function MonthView({
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={`${weekdayNames()[date.getDay()]} ${date.getDate()}${hasPlans ? t(", has plans") : ""}${
                   busy ? t(", {names} busy", { names: busy }) : ""
-                }${
+                }${holiday ? `, ${holiday}` : ""}${
                   key === today ? t(", today") : ""
                 }`}
                 onPress={() => {
@@ -173,13 +178,16 @@ export function MonthView({
                 <View
                   className={cn(
                     "h-[40px] w-[40px] items-center justify-center rounded-full",
+                    holiday && HOLIDAY_PAPER,
                     isSelected && "bg-primary",
                   )}
                 >
                   <Text
                     className={cn(
                       "text-[17px] leading-[22px]",
-                      key === today && "font-display text-primary",
+                      // The holiday paper is the same in both appearances, so its lettering is always ink.
+                      holiday && "text-ink",
+                      key === today && (holiday ? "font-display" : "font-display text-primary"),
                       isSelected && "font-display text-primary-foreground",
                     )}
                   >
@@ -188,7 +196,7 @@ export function MonthView({
                   <View
                     className={cn(
                       "h-[5px] w-[5px] rounded-full",
-                      hasPlans ? (isSelected ? "bg-primary-foreground" : "bg-primary") : "bg-transparent",
+                      hasPlans ? (isSelected ? "bg-primary-foreground" : holiday ? "bg-ink" : "bg-primary") : "bg-transparent",
                     )}
                   />
                 </View>

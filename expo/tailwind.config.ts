@@ -50,6 +50,8 @@ export default {
         pine: "#1c7a4a",
         graphite: "#454d5a",
         // Dots for friends' busy days on Calendar (lib/availability.ts): readable on the page in both appearances.
+        // Public holidays on Calendar (lib/holidays.ts): a paper no date palette uses, with ink lettering.
+        rose: "#ffb3d1",
         coral: "#f2674a",
         teal: "#12a594",
         ocean: "#2f8fe0",
