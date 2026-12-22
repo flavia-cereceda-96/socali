@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/Avatar";
 import { DatePalettePicker } from "@/components/DatePalettePicker";
 import { Field } from "@/components/Field";
 import { HolidayCountryPicker } from "@/components/HolidayCountryPicker";
@@ -11,18 +12,20 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { supabase } from "@/integrations/supabase/client";
+import { setMyAvatar, updateMe } from "@/lib/api.gen";
 import { success } from "@/lib/haptics";
 import { deviceCountry, setHolidayCountry, useHolidayCountry } from "@/lib/holiday-country";
 import { readable } from "@/lib/layout";
+import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
 import { space } from "@/lib/theme";
 import { getLanguage, setLanguage, useT } from "@/lib/i18n";
 
-type Problems = { username?: string; email?: string; password?: string; code?: string; form?: string };
+type Problems = { username?: string; email?: string; password?: string; code?: string; form?: string; photo?: string };
 
 export default function SignUpScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<"language" | "colors" | "country" | "details" | "code">("language");
+  const [step, setStep] = useState<"language" | "colors" | "country" | "details" | "code" | "profile">("language");
   // The country picked on this phone before, else the one the phone itself is set to.
   const savedCountry = useHolidayCountry();
   const [country, setCountry] = useState<string | null>(() => savedCountry ?? deviceCountry());
@@ -34,6 +37,9 @@ export default function SignUpScreen() {
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
   const [resent, setResent] = useState(false);
+  const [bio, setBio] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   // People type usernames with capitals, spaces and an @ in front; it is stored the way the app writes them.
   const handle = username.trim().replace(/^@/, "").toLowerCase();
@@ -70,7 +76,7 @@ export default function SignUpScreen() {
       }
       if (data.session) {
         success();
-        router.replace("/home");
+        setStep("profile");
         return;
       }
       setStep("code");
@@ -94,7 +100,42 @@ export default function SignUpScreen() {
         return;
       }
       success();
+      setStep("profile");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // The account exists by now, so the photo is saved the moment it is picked.
+  const addPhoto = async () => {
+    setProblems({});
+    setUploading(true);
+    try {
+      const photo = await pickPhoto(512, true);
+      if (!photo) return;
+      const saved = await setMyAvatar({ imageBase64: photo.base64 });
+      setAvatarUrl(saved.avatarUrl);
+    } catch {
+      setProblems({ photo: t("Your photo wasn't saved. Try another one.") });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Both are optional here: an empty bio is left for later rather than saved as blank.
+  const finish = async () => {
+    const about = bio.trim();
+    if (!about) {
       router.replace("/home");
+      return;
+    }
+    setBusy(true);
+    setProblems({});
+    try {
+      await updateMe({ bio: about });
+      router.replace("/home");
+    } catch {
+      setProblems({ form: t("Your profile wasn't saved. Check your connection and try again.") });
     } finally {
       setBusy(false);
     }
@@ -260,6 +301,46 @@ export default function SignUpScreen() {
             >
               <Text className="text-[13px] text-primary">{t("Read the terms and privacy notice")}</Text>
             </Pressable>
+          </>
+        ) : step === "profile" ? (
+          <>
+            <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
+              {t("Show friends it's you")}
+            </Text>
+            <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
+              {t("Add a photo and a line about you. You can change both later in your profile.")}
+            </Text>
+            <View className="mt-group items-center gap-item">
+              <Avatar person={{ name: name.trim() || handle || "?", avatarUrl }} size={112} />
+              {photoPickingAvailable ? (
+                <Button variant="tinted" disabled={uploading} onPress={() => void addPhoto()}>
+                  {uploading ? t("Saving photo…") : avatarUrl ? t("Change photo") : t("Add a photo")}
+                </Button>
+              ) : null}
+              {problems.photo ? (
+                <Text accessibilityLiveRegion="polite" className="text-[13px] leading-[18px] text-destructive">
+                  {problems.photo}
+                </Text>
+              ) : null}
+            </View>
+            <Field label={t("About you")} problem={problems.form} hint={`${bio.length}/200`}>
+              <Input
+                value={bio}
+                onChangeText={setBio}
+                accessibilityLabel={t("About you")}
+                placeholder={t("Coffee first, plans second")}
+                multiline
+                maxLength={200}
+                className="min-h-[88px]"
+                textAlignVertical="top"
+              />
+            </Field>
+            <Button className="mt-group" disabled={busy || uploading} onPress={() => void finish()}>
+              {busy ? t("Saving…") : t("Continue")}
+            </Button>
+            <Button className="mt-stack" variant="ghost" disabled={busy} onPress={() => router.replace("/home")}>
+              {t("Skip for now")}
+            </Button>
           </>
         ) : (
           <>
