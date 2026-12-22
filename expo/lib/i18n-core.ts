@@ -1,16 +1,20 @@
 import { es } from "./locales/es";
+import { de } from "./locales/de";
 import { fr } from "./locales/fr";
+import { nl } from "./locales/nl";
 
 /** The languages the app is written in, each under its own name. English is the text in the code itself. */
 export const LANGUAGES = [
   { code: "en", name: "English" },
   { code: "es", name: "Español" },
   { code: "fr", name: "Français" },
+  { code: "nl", name: "Nederlands" },
+  { code: "de", name: "Deutsch" },
 ] as const;
 
 export type Language = (typeof LANGUAGES)[number]["code"];
 
-const DICTIONARIES: Record<Language, Record<string, string>> = { en: {}, es, fr };
+const DICTIONARIES: Record<Language, Record<string, string>> = { en: {}, es, fr, nl, de };
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && LANGUAGES.some((l) => l.code === value);

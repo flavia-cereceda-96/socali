@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { monthInSentence } from "./dates";
+import { rangeLabel } from "./dates";
 import { datedDayLabel, dayKey, dayLabel, dayTag, lastSeenLabel, parseDay, planDays, splitByMonth } from "./dates";
 
 test("a day key round-trips through a local date", () => {
@@ -55,4 +56,11 @@ test("how long since a friend was last seen is said in weeks, then months", () =
   expect(lastSeenLabel("2026-08-18", today)).toBe("Last seen 4 months ago");
   expect(lastSeenLabel("2025-06-01", today)).toBe("Last seen over a year ago");
   expect(lastSeenLabel(null, today)).toBe("No plans together yet");
+});
+
+test("a plan over several days reads as a range, a one-day plan as its day", () => {
+  const today = new Date(2026, 11, 1);
+  expect(rangeLabel("2026-12-28", "2027-01-02", today)).toBe("Mon 28 Dec – Sat 2 Jan");
+  expect(rangeLabel("2026-12-28", null, today)).toBe("Mon 28 Dec");
+  expect(rangeLabel("2026-12-28", "2026-12-28", today)).toBe("Mon 28 Dec");
 });

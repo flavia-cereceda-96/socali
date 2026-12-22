@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 
 import { loadPeople, unknownPerson } from "@/lib/api-people.server";
 import { apiDelete, apiError, apiGet, apiHandlers, apiPatch } from "@/lib/api-route";
+import { LinkLabel, LinkUrl } from "@/lib/api-schemas/link";
 import { Person } from "@/lib/api-schemas/person";
 import { Plan, RsvpStatus, toPlan, type EventRow } from "@/lib/api-schemas/plan";
 
@@ -17,6 +18,11 @@ const PlanDetail = z.object({
   plan: Plan,
   notes: z.string().nullable(),
   linkUrl: z.string().nullable(),
+  // The words the organiser chose for the link; null shows the address itself.
+  linkLabel: z.string().nullable(),
+  // Where the place is on the map, when it was picked from the place search.
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
   organiser: Person,
   // The organiser and co-organisers can edit the plan and invite people.
   canManage: z.boolean(),
@@ -66,7 +72,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             supabase
               .from("events")
               .select(
-                "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, confirmed_what_option_id",
+                "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id",
               )
               .eq("id", input.id)
               .maybeSingle(),
@@ -166,6 +172,9 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             plan: toPlan(event as EventRow, userId, mine?.status, going),
             notes: event.notes,
             linkUrl: event.link_url,
+            linkLabel: event.link_label,
+            latitude: event.latitude,
+            longitude: event.longitude,
             organiser,
             canManage,
             guests,
@@ -176,7 +185,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
       }),
       apiPatch({
         name: "updatePlan",
-        summary: "Changes a plan's name, day, time, place or notes; fields left out stay as they are.",
+        summary: "Changes a plan's name, days, time, place, link or notes; fields left out stay as they are.",
         input: z.object({
           id: z.uuid(),
           title: z.string().trim().min(1).max(120).optional(),
@@ -188,10 +197,26 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             .optional(),
           location: z.string().trim().max(200).nullable().optional(),
           notes: z.string().trim().max(1000).nullable().optional(),
+          // The last day of a plan over several days; null makes it a one-day plan again.
+          endDate: z.iso.date().nullable().optional(),
+          linkUrl: LinkUrl.nullable().optional(),
+          linkLabel: LinkLabel.nullable().optional(),
+          latitude: z.number().min(-90).max(90).nullable().optional(),
+          longitude: z.number().min(-180).max(180).nullable().optional(),
         }),
         output: z.object({ id: z.uuid() }),
         handler: async ({ input, supabase }) => {
+          if (input.endDate && input.date && input.endDate < input.date) {
+            throw apiError(400, "The last day is before the first day");
+          }
           const changes = {
+            ...(input.endDate !== undefined
+              ? { end_date: input.endDate && (!input.date || input.endDate > input.date) ? input.endDate : null }
+              : {}),
+            ...(input.linkUrl !== undefined ? { link_url: input.linkUrl || null } : {}),
+            ...(input.linkLabel !== undefined ? { link_label: input.linkLabel || null } : {}),
+            ...(input.latitude !== undefined ? { latitude: input.latitude } : {}),
+            ...(input.longitude !== undefined ? { longitude: input.longitude } : {}),
             ...(input.title !== undefined ? { title: input.title } : {}),
             ...(input.date !== undefined ? { date: input.date, date_confirmed: true } : {}),
             ...(input.time !== undefined ? { time: input.time } : {}),

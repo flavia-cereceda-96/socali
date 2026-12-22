@@ -58,6 +58,10 @@ function describe(item: Item): string {
       return t("You have plans coming up this week. Don't forget!");
     case "friend_request":
       return t("{who} sent you a friend request", { who });
+    case "calendar_request":
+      return t("{who} wants to share calendars with you", { who });
+    case "calendar_accepted":
+      return t("You and {who} now share calendars", { who });
     case "friend_accepted":
       return t("{who} accepted your friend request", { who });
     default:

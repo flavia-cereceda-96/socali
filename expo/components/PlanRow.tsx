@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import type { ListPlansOutput } from "@/lib/api.gen";
 import { cn } from "@/lib/utils";
-import { dayNumber, dayTag, pastDayLabel, timeLabel } from "@/lib/dates";
+import { dayNumber, dayTag, pastDayLabel, shortDate, timeLabel } from "@/lib/dates";
 import { useT } from "@/lib/i18n";
 
 export type Plan = ListPlansOutput["plans"][number];
@@ -55,9 +55,11 @@ export function PlanRow({
     ? t("Date to be decided")
     : past
       ? pastDayLabel(plan.date)
-      : plan.time
-        ? timeLabel(plan.time)
-        : t("All day");
+      : plan.endDate && plan.endDate > plan.date
+        ? t("Until {day}", { day: shortDate(plan.endDate) })
+        : plan.time
+          ? timeLabel(plan.time)
+          : t("All day");
   return (
     <View className="py-stack">
       <Pressable

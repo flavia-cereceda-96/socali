@@ -37,6 +37,13 @@ export const Route = createFileRoute("/api/public/blocks")({
               { onConflict: "blocker_id,blocked_user_id", ignoreDuplicates: true },
             );
           if (error) throw error;
+          // Blocking someone also closes a shared calendar with them.
+          await supabase
+            .from("calendar_shares")
+            .delete()
+            .or(
+              `and(requester_id.eq.${userId},recipient_id.eq.${input.userId}),and(requester_id.eq.${input.userId},recipient_id.eq.${userId})`,
+            );
           return { ok: true as const };
         },
       }),

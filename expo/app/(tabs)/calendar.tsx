@@ -9,11 +9,19 @@ import { LoadFailed } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getMe, listFriendBusyDays, listFriends, listHolidays, listPlans } from "@/lib/api.gen";
+import {
+  getMe,
+  listCalendarShares,
+  listFriendBusyDays,
+  listFriends,
+  listHolidays,
+  listPlans,
+  listSharedCalendarPlans,
+} from "@/lib/api.gen";
 import { busyByDay, friendDot } from "@/lib/availability";
 import { useDatePalette } from "@/lib/date-palette";
 import { DATE_PALETTES } from "@/lib/day-colors";
-import { dayKey, dayLabel, planDays, shortDate } from "@/lib/dates";
+import { dayKey, dayLabel, planDays, shortDate, timeLabel } from "@/lib/dates";
 import { syncHolidayCountryWithAccount, useHolidayCountry } from "@/lib/holiday-country";
 import { countryName, HOLIDAY_PAPERS, holidaysByDay, longWeekend, longWeekendDays } from "@/lib/holidays";
 import { readable } from "@/lib/layout";
@@ -81,6 +89,19 @@ export default function CalendarScreen() {
     [...busyDays].map(([day, places]) => [day, places.map((place) => firstName(compared[place] ?? "")).join(", ")]),
   );
   const busyOnSelected = busyDays.get(selected) ?? [];
+
+  // Friends who agreed to share calendars show their plans by name; everyone else stays a dot.
+  const shareList = useLoad(`calendar-shares${sample ? "-sample" : ""}`, async () =>
+    sample ? [] : (await listCalendarShares()).shares.filter((s) => s.state === "sharing").map((s) => s.person.userId),
+  );
+  const sharing = compared.filter((id) => (shareList.data ?? []).includes(id));
+  const shared = useLoad(`calendar-shared-${from}-${sharing.join(",")}`, async () =>
+    sharing.length === 0 ? [] : (await listSharedCalendarPlans({ friendIds: sharing, from, to })).friends,
+  );
+  const sharedOnSelected = (id: string) =>
+    shared.data
+      ?.find((friend) => friend.userId === id)
+      ?.plans.filter((plan) => planDays(plan.date, plan.endDate).includes(selected));
 
   const byDay = useMemo(() => {
     const map = new Map<string, NonNullable<typeof data>["plans"]>();
@@ -171,16 +192,30 @@ export default function CalendarScreen() {
       ) : null}
       {compared.length > 0 && !busy.failed && busy.data ? (
         <View className="mb-inset gap-stack">
-          {compared.map((id, place) => (
-            <View key={id} className="flex-row items-center gap-stack">
-              <View className={cn("h-[10px] w-[10px] rounded-full", friendDot(place))} />
-              <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground">
-                {busyOnSelected.includes(place)
-                  ? t("{name} is busy", { name: firstName(id) })
-                  : t("{name} is free", { name: firstName(id) })}
-              </Text>
-            </View>
-          ))}
+          {compared.map((id, place) => {
+            const theirs = sharing.includes(id) ? sharedOnSelected(id) : undefined;
+            return (
+              <View key={id}>
+                <View className="flex-row items-center gap-stack">
+                  <View className={cn("h-[10px] w-[10px] rounded-full", friendDot(place))} />
+                  <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground">
+                    {theirs && theirs.length > 0
+                      ? t("{name}'s plans", { name: firstName(id) })
+                      : busyOnSelected.includes(place)
+                        ? t("{name} is busy", { name: firstName(id) })
+                        : t("{name} is free", { name: firstName(id) })}
+                  </Text>
+                </View>
+                {theirs?.map((plan, index) => (
+                  <Text key={`${plan.title}-${index}`} className="ml-[18px] mt-inline text-[15px] leading-[20px]">
+                    {plan.emoji} {plan.title}
+                    {plan.time ? ` · ${timeLabel(plan.time)}` : ""}
+                    {plan.endDate ? ` · ${t("Until {day}", { day: shortDate(plan.endDate) })}` : ""}
+                  </Text>
+                ))}
+              </View>
+            );
+          })}
         </View>
       ) : null}
     </View>

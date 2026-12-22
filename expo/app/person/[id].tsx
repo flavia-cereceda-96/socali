@@ -11,7 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
+  acceptCalendarShare,
   blockPerson,
+  endCalendarShare,
+  requestCalendarShare,
   getPerson,
   removeFriend,
   respondToFriendRequest,
@@ -60,7 +63,13 @@ export default function PersonScreen() {
     await act(() => removeFriend({ id }), t("Friend removed"));
   };
 
+  const stopSharing = async () => {
+    if (!(await confirm(t("Stop sharing calendars with {name}?", { name }), t("You'll both go back to seeing only busy days."), t("Stop sharing")))) return;
+    await act(() => endCalendarShare({ id }), t("Calendars are no longer shared"));
+  };
+
   const relation = data?.relation;
+  const share = data?.calendarShare;
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -155,6 +164,53 @@ export default function PersonScreen() {
               </Button>
             )}
           </View>
+
+          {relation === "friends" && share && share !== UNKNOWN_ENUM_VALUE ? (
+            <View className="mt-group self-stretch gap-stack rounded-card bg-card p-inset">
+              <Text accessibilityRole="header" className="font-display text-[17px] leading-[22px]">
+                {t("Shared calendars")}
+              </Text>
+              <Text className="text-[15px] leading-[20px] text-muted-foreground">
+                {share === "sharing"
+                  ? t("You and {name} see each other's plans by name on the calendar.", { name })
+                  : share === "incoming"
+                    ? t("{name} wants to share calendars. You'd both see each other's plans by name, not just busy days.", { name })
+                    : share === "requested"
+                      ? t("Waiting for {name} to accept.", { name })
+                      : t("See each other's plans by name on the calendar, not just busy days. Good for couples and close friends.")}
+              </Text>
+              {share === "sharing" ? (
+                <Button variant="tinted" onPress={() => void stopSharing()}>
+                  {t("Stop sharing")}
+                </Button>
+              ) : share === "incoming" ? (
+                <>
+                  <Button
+                    onPress={() => {
+                      success();
+                      void act(() => acceptCalendarShare({ id }), t("You and {name} now share calendars 📅", { name }));
+                    }}
+                  >
+                    {t("Share calendars")}
+                  </Button>
+                  <Button variant="tinted" onPress={() => void act(() => endCalendarShare({ id }), t("Request declined"))}>
+                    {t("Decline")}
+                  </Button>
+                </>
+              ) : share === "requested" ? (
+                <Button variant="tinted" onPress={() => void act(() => endCalendarShare({ id }), t("Request withdrawn"))}>
+                  {t("Withdraw request")}
+                </Button>
+              ) : (
+                <Button
+                  variant="tinted"
+                  onPress={() => void act(() => requestCalendarShare({ userId: id }), t("Calendar request sent to {name} 📅", { name }))}
+                >
+                  {t("Ask to share calendars")}
+                </Button>
+              )}
+            </View>
+          ) : null}
         </View>
       ) : null}
     </ScrollView>

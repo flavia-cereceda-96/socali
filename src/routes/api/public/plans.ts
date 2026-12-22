@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { buildPlans } from "@/lib/api-plans.server";
+import { LinkLabel, LinkUrl } from "@/lib/api-schemas/link";
 import { toPerson } from "@/lib/api-schemas/person";
 import { EVENT_COLUMNS, Plan, toPlan, type EventRow } from "@/lib/api-schemas/plan";
 
@@ -45,10 +46,20 @@ export const Route = createFileRoute("/api/public/plans")({
             .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
             .optional(),
           location: z.string().trim().max(200).optional(),
+          // The last day of a plan that runs over several days; left out for a plan on one day.
+          endDate: z.iso.date().optional(),
+          // A page for the plan, such as where to buy tickets, and the words shown for it.
+          linkUrl: LinkUrl.optional(),
+          linkLabel: LinkLabel.optional(),
+          // Where the place is on the map, when it was picked from the place search.
+          latitude: z.number().min(-90).max(90).optional(),
+          longitude: z.number().min(-180).max(180).optional(),
           inviteUserIds: z.array(z.uuid()).max(50).optional(),
         }),
         output: Plan,
         handler: async ({ input, supabase, userId }) => {
+          if (input.endDate && input.endDate < input.date) throw apiError(400, "The last day is before the first day");
+          const located = input.location && input.latitude !== undefined && input.longitude !== undefined;
           // Only accepted friends can be invited, whatever the phone sends.
           const wanted = [...new Set(input.inviteUserIds ?? [])].filter((id) => id !== userId);
           let invitees: string[] = [];
@@ -71,6 +82,11 @@ export const Route = createFileRoute("/api/public/plans")({
               date: input.date,
               time: input.time ?? null,
               location: input.location || null,
+              end_date: input.endDate && input.endDate > input.date ? input.endDate : null,
+              link_url: input.linkUrl ?? null,
+              link_label: input.linkUrl ? input.linkLabel || null : null,
+              latitude: located ? (input.latitude ?? null) : null,
+              longitude: located ? (input.longitude ?? null) : null,
               date_confirmed: true,
               created_by: userId,
             })

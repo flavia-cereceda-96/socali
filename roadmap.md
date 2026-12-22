@@ -120,3 +120,12 @@
 # Public holidays on the calendar (asked 20 Dec)
 
 - [x] Person picks their country (sign-up and Settings); country-wide holidays show on the phone calendar in their own color, with long weekends pointed out (tried in Quick view with sample holidays; the live lookup for a signed-in account not tried).
+
+# Plans, places, languages and shared calendars (phone)
+
+- [x] Dutch and German, with the language chosen from a dropdown (sign-up and Settings).
+- [x] Plans that run over several days: end day when making or editing a plan, shown as a range.
+- [x] A named link on a plan ("Buy tickets here").
+- [x] Free place search when typing where a plan is; tapping the place opens the phone's map.
+- [x] Shared calendars between two friends: request, accept, stop; plan names and times on the calendar.
+- [x] Link name is typed by the person making the plan (one link per plan).

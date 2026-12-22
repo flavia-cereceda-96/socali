@@ -35,6 +35,18 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AcceptCalendarShareInput {
+  id: string;
+}
+export interface AcceptCalendarShareOutput {
+  state: "none" | "requested" | "incoming" | "sharing" | "__unknown__";
+}
+/** Accepts a friend's request to share calendars; `id` is that friend's user id. */
+export function acceptCalendarShare(input: AcceptCalendarShareInput): Promise<AcceptCalendarShareOutput> {
+  const { id, ...rest } = input;
+  return api.patch<AcceptCalendarShareOutput>(`/api/public/calendar-shares/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"state":{"enum":["none","requested","incoming","sharing"]}}}) as AcceptCalendarShareOutput);
+}
+
 export interface AddPlanCommentInput {
   id: string;
   text: string;
@@ -131,6 +143,11 @@ export interface CreatePlanInput {
   date: string;
   time?: string;
   location?: string;
+  endDate?: string;
+  linkUrl?: string;
+  linkLabel?: string;
+  latitude?: number;
+  longitude?: number;
   /**
    * @maxItems 50
    */
@@ -218,6 +235,18 @@ export interface DeletePlanPhotoOutput {
 export function deletePlanPhoto(input: DeletePlanPhotoInput): Promise<DeletePlanPhotoOutput> {
   const { id, ...rest } = input;
   return api.delete<DeletePlanPhotoOutput>(`/api/public/photos/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface EndCalendarShareInput {
+  id: string;
+}
+export interface EndCalendarShareOutput {
+  state: "none" | "requested" | "incoming" | "sharing" | "__unknown__";
+}
+/** Stops sharing calendars with a person, declines their request or withdraws the caller's own; `id` is that person's user id. */
+export function endCalendarShare(input: EndCalendarShareInput): Promise<EndCalendarShareOutput> {
+  const { id, ...rest } = input;
+  return api.delete<EndCalendarShareOutput>(`/api/public/calendar-shares/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"state":{"enum":["none","requested","incoming","sharing"]}}}) as EndCalendarShareOutput);
 }
 
 export interface GetGroupInput {
@@ -334,11 +363,12 @@ export interface GetPersonOutput {
   inviteTo: string | null;
   relation: "self" | "friends" | "requested" | "incoming" | "none" | "__unknown__";
   requestId: string | null;
+  calendarShare: "none" | "requested" | "incoming" | "sharing" | "__unknown__";
 }
 /** Another person's profile and how the caller is connected to them. */
 export function getPerson(input: GetPersonInput): Promise<GetPersonOutput> {
   const { id, ...rest } = input;
-  return api.get<GetPersonOutput>(`/api/public/people/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"relation":{"enum":["self","friends","requested","incoming","none"]}}}) as GetPersonOutput);
+  return api.get<GetPersonOutput>(`/api/public/people/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"relation":{"enum":["self","friends","requested","incoming","none"]},"calendarShare":{"enum":["none","requested","incoming","sharing"]}}}) as GetPersonOutput);
 }
 
 export interface GetPlanInput {
@@ -367,6 +397,9 @@ export interface GetPlanOutput {
   };
   notes: string | null;
   linkUrl: string | null;
+  linkLabel: string | null;
+  latitude: number | null;
+  longitude: number | null;
   organiser: {
     userId: string;
     name: string;
@@ -475,6 +508,22 @@ export interface ListBlocksOutput {
 /** The people the caller has blocked, newest first. Their profiles stay hidden, so only the date is given. */
 export function listBlocks(): Promise<ListBlocksOutput> {
   return api.get<ListBlocksOutput>(`/api/public/blocks`);
+}
+
+export interface ListCalendarSharesOutput {
+  shares: {
+    person: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+    state: "none" | "requested" | "incoming" | "sharing" | "__unknown__";
+  }[];
+}
+/** The friends the caller shares calendars with, and the requests still waiting either way. */
+export function listCalendarShares(): Promise<ListCalendarSharesOutput> {
+  return api.get<ListCalendarSharesOutput>(`/api/public/calendar-shares`).then((data) => _knownEnums(data, {"props":{"shares":{"items":{"props":{"state":{"enum":["none","requested","incoming","sharing"]}}}}}}) as ListCalendarSharesOutput);
 }
 
 export interface ListFriendBusyDaysInput {
@@ -673,6 +722,33 @@ export function listPlans(input: ListPlansInput = {}): Promise<ListPlansOutput> 
   return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}}}}) as ListPlansOutput);
 }
 
+export interface ListSharedCalendarPlansInput {
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  friendIds: string[];
+  from: string;
+  to: string;
+}
+export interface ListSharedCalendarPlansOutput {
+  friends: {
+    userId: string;
+    plans: {
+      title: string;
+      emoji: string;
+      date: string;
+      endDate: string | null;
+      time: string | null;
+      endTime: string | null;
+    }[];
+  }[];
+}
+/** The plans, from `from` to `to`, of each chosen friend who shares calendars with the caller: what and when, for plans they made or said yes to. A friend who does not share calendars comes back with no plans. */
+export function listSharedCalendarPlans(input: ListSharedCalendarPlansInput): Promise<ListSharedCalendarPlansOutput> {
+  return api.get<ListSharedCalendarPlansOutput>(`/api/public/calendar-shares/plans` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface MarkActivityReadOutput {
   ok: true | "__unknown__";
 }
@@ -761,6 +837,17 @@ export function reportContent(input: ReportContentInput): Promise<ReportContentO
   return api.post<ReportContentOutput>(`/api/public/reports`, input).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as ReportContentOutput);
 }
 
+export interface RequestCalendarShareInput {
+  userId: string;
+}
+export interface RequestCalendarShareOutput {
+  state: "none" | "requested" | "incoming" | "sharing" | "__unknown__";
+}
+/** Asks a friend to share calendars, so both see each other's plans by name. When that friend already asked the caller, this accepts their request. */
+export function requestCalendarShare(input: RequestCalendarShareInput): Promise<RequestCalendarShareOutput> {
+  return api.post<RequestCalendarShareOutput>(`/api/public/calendar-shares`, input).then((data) => _knownEnums(data, {"props":{"state":{"enum":["none","requested","incoming","sharing"]}}}) as RequestCalendarShareOutput);
+}
+
 export interface RespondToFriendRequestInput {
   id: string;
   accept: boolean;
@@ -819,6 +906,23 @@ export function searchPeople(input: SearchPeopleInput): Promise<SearchPeopleOutp
   return api.get<SearchPeopleOutput>(`/api/public/people` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface SearchPlacesInput {
+  query: string;
+  language?: string;
+}
+export interface SearchPlacesOutput {
+  places: {
+    name: string;
+    detail: string;
+    latitude: number;
+    longitude: number;
+  }[];
+}
+/** Places matching what the person typed for where a plan is, from OpenStreetMap. An empty list when nothing matches or the map search cannot be reached, so the typed text can still be used as it is. */
+export function searchPlaces(input: SearchPlacesInput): Promise<SearchPlacesOutput> {
+  return api.get<SearchPlacesOutput>(`/api/public/places` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface SendFriendRequestInput {
   userId: string;
 }
@@ -875,7 +979,7 @@ export interface UpdateMeInput {
   weekStartsOnSunday?: boolean;
   emailNotifications?: boolean;
   pushNotifications?: boolean;
-  language?: "en" | "es" | "fr";
+  language?: "en" | "es" | "fr" | "nl" | "de";
   timeZone?: string;
   holidayCountry?: string | null;
 }
@@ -914,11 +1018,16 @@ export interface UpdatePlanInput {
   time?: string | null;
   location?: string | null;
   notes?: string | null;
+  endDate?: string | null;
+  linkUrl?: string | null;
+  linkLabel?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 export interface UpdatePlanOutput {
   id: string;
 }
-/** Changes a plan's name, day, time, place or notes; fields left out stay as they are. */
+/** Changes a plan's name, days, time, place, link or notes; fields left out stay as they are. */
 export function updatePlan(input: UpdatePlanInput): Promise<UpdatePlanOutput> {
   const { id, ...rest } = input;
   return api.patch<UpdatePlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}`, rest);

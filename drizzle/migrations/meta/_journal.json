@@ -113,6 +113,20 @@
       "when": 1797972786324,
       "tag": "0015_reply_reminder_two_days_before",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797976419512,
+      "tag": "0016_languages_nl_de_and_calendar_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797976615096,
+      "tag": "0017_announce_calendar_shares",
+      "breakpoints": true
     }
   ]
 }

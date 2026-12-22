@@ -50,7 +50,7 @@ export function searchCountries(query: string, language: Language): HolidayCount
   const typed = fold(query);
   if (!typed) return [];
   const rank = (country: HolidayCountry) => {
-    const names = [country[language], country.en, country.es, country.fr].map(fold);
+    const names = [country[language], country.en, country.es, country.fr, country.nl, country.de].map(fold);
     if (names.some((name) => name.startsWith(typed))) return 0;
     if (names.some((name) => name.includes(typed))) return 1;
     return 2;

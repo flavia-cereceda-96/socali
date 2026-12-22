@@ -34,7 +34,9 @@ import {
   type ListPlanCommentsOutput,
 } from "@/lib/api.gen";
 import { confirm } from "@/lib/confirm";
-import { dayLabel, timeAgo, timeLabel } from "@/lib/dates";
+import { dayLabel, rangeLabel, timeAgo, timeLabel } from "@/lib/dates";
+import { linkTitle } from "@/lib/links";
+import { mapUrl } from "@/lib/maps";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { byRsvp, nudgeable, RSVP_PAPER, rsvpCounts, rsvpOf, type Rsvp } from "@/lib/rsvp";
@@ -318,7 +320,7 @@ export default function PlanScreen() {
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
   const when = !plan?.date
     ? t("Date to be decided")
-    : [dayLabel(plan.date), plan.time ? timeLabel(plan.time) : null, plan.endTime ? t("to {time}", { time: timeLabel(plan.endTime) }) : null]
+    : [rangeLabel(plan.date, plan.endDate), plan.time ? timeLabel(plan.time) : null, plan.endTime ? t("to {time}", { time: timeLabel(plan.endTime) }) : null]
         .filter(Boolean)
         .join(", ");
 
@@ -362,17 +364,35 @@ export default function PlanScreen() {
           </Text>
           <Text className="mt-stack text-[17px] leading-[22px]">{when}</Text>
           {plan.location ? (
-            <Text className="mt-inline text-[17px] leading-[22px] text-muted-foreground">{plan.location}</Text>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t("Open {place} in Maps", { place: plan.location })}
+              onPress={() =>
+                void Linking.openURL(
+                  mapUrl(Platform.OS, { label: plan.location ?? "", latitude: data.latitude, longitude: data.longitude }),
+                ).catch(() => toast.show({ message: t("The map couldn't be opened. 😕") }))
+              }
+              className="mt-inline min-h-[44px] flex-row items-center gap-stack active:opacity-60"
+            >
+              <SymbolView {...symbolProps("mappin")} size={18} tintColor={colors.primary} />
+              <Text className="flex-1 text-[17px] leading-[22px] text-primary">{plan.location}</Text>
+            </Pressable>
           ) : null}
           {data.notes ? <Text className="mt-item text-[17px] leading-[22px]">{data.notes}</Text> : null}
           {data.linkUrl ? (
             <Pressable
               accessibilityRole="link"
-              onPress={() => void Linking.openURL(data.linkUrl ?? "")}
-              className="min-h-[44px] justify-center active:opacity-60"
+              accessibilityLabel={linkTitle(data.linkLabel, data.linkUrl)}
+              onPress={() =>
+                void Linking.openURL(data.linkUrl ?? "").catch(() =>
+                  toast.show({ message: t("That link couldn't be opened. 😕") }),
+                )
+              }
+              className="mt-item min-h-[44px] flex-row items-center justify-center gap-stack self-start rounded-full bg-secondary px-margin active:opacity-60"
             >
-              <Text className="text-[17px] leading-[22px] text-primary" numberOfLines={1}>
-                {data.linkUrl}
+              <SymbolView {...symbolProps("link")} size={16} tintColor={colors.primary} />
+              <Text className="font-strong text-[15px] leading-[20px] text-primary" numberOfLines={1}>
+                {linkTitle(data.linkLabel, data.linkUrl)}
               </Text>
             </Pressable>
           ) : null}

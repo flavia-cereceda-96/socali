@@ -6,7 +6,9 @@ import { afterEach, expect, test } from "bun:test";
 import { dayLabel, dayTag, lastSeenLabel, monthInSentence, monthTitle } from "./dates";
 import { applyLanguage, languageForLocale, reconcileLanguage, translate } from "./i18n-core";
 import { es } from "./locales/es";
+import { de } from "./locales/de";
 import { fr } from "./locales/fr";
+import { nl } from "./locales/nl";
 
 afterEach(() => applyLanguage("en"));
 
@@ -20,7 +22,9 @@ test("text is shown in the chosen language, with names filled in", () => {
 test("a phone in a language the app has opens in it; any other opens in English", () => {
   expect(languageForLocale("es-MX")).toBe("es");
   expect(languageForLocale("fr_CA")).toBe("fr");
-  expect(languageForLocale("de-DE")).toBe("en");
+  expect(languageForLocale("de-DE")).toBe("de");
+  expect(languageForLocale("nl-NL")).toBe("nl");
+  expect(languageForLocale("pt-BR")).toBe("en");
   expect(languageForLocale(null)).toBe("en");
 });
 
@@ -72,12 +76,23 @@ function textsInCode(): string[] {
   return [...texts];
 }
 
-test("every text on screen has a Spanish and a French version, with the same names to fill in", () => {
+test("every text on screen has a Spanish, French, Dutch and German version, with the same names to fill in", () => {
   const texts = textsInCode();
   expect(texts.length).toBeGreaterThan(300);
   const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join();
-  for (const [name, words] of [["Spanish", es], ["French", fr]] as const) {
+  for (const [name, words] of [["Spanish", es], ["French", fr], ["Dutch", nl], ["German", de]] as const) {
     expect({ language: name, missing: texts.filter((text) => !words[text]) }).toEqual({ language: name, missing: [] });
     expect({ language: name, wrong: texts.filter((text) => places(words[text] ?? "") !== places(text)) }).toEqual({ language: name, wrong: [] });
   }
+});
+
+test("the app reads in Dutch and German, dates included", () => {
+  expect(translate("nl", "Sign out")).toBe("Uitloggen");
+  expect(translate("de", "Sign out")).toBe("Abmelden");
+  applyLanguage("nl");
+  expect(dayTag("2026-12-26")).toBe("ZA");
+  expect(monthTitle(2026, 11)).toBe("December 2026");
+  applyLanguage("de");
+  expect(dayTag("2026-12-26")).toBe("SA");
+  expect(monthInSentence(new Date(2026, 11, 1))).toBe("Dezember");
 });

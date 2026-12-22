@@ -32,5 +32,18 @@ describe('native push rules', () => {
   });
   it('supports Spanish notifications', () => expect(buildNotification('event_reminder', '', 'Cena', '', 'es').body).toBe('Cena es hoy'));
   it('supports French notifications', () => expect(buildNotification('invitation', 'Maya', 'Dîner', '', 'fr').body).toBe("Maya t'a invité à Dîner"));
-  it('falls back to English for other languages', () => expect(buildNotification('event_reminder', '', 'Dinner', '', 'de').body).toBe('Dinner is today'));
+  it('falls back to English for other languages', () => expect(buildNotification('event_reminder', '', 'Dinner', '', 'pt').body).toBe('Dinner is today'));
+  it('alerts arrive in Dutch and German for accounts set to them', () => {
+    expect(buildNotification('event_reminder', '', 'Brunch', '', 'nl').body).toBe('Brunch is vandaag');
+    expect(buildNotification('event_reminder', '', 'Brunch', '', 'de').body).toBe('Brunch ist heute');
+    expect(buildNotification('invitation', 'Ana', 'Brunch', '', 'de').body).toBe('Ana hat dich zu Brunch eingeladen');
+    expect(buildNotification('event_reminder', '', 'Brunch', '', 'pt').body).toBe('Brunch is today');
+  });
+  it('a request to share calendars alerts the friend and opens the profile of who asked', () => {
+    expect(buildNotification('calendar_request', 'Ana').body).toBe('Ana wants to share calendars with you 📅');
+    expect(notificationPath({ type: 'calendar_request', source_user_id: id })).toBe(`/person/${id}`);
+    expect(notificationPath({ type: 'calendar_accepted', source_user_id: id })).toBe(`/person/${id}`);
+    expect(pushAllowed(all, 'calendar_request', false)).toBe(true);
+    expect(pushAllowed({ ...all, push_friends: false }, 'calendar_request', false)).toBe(false);
+  });
 });

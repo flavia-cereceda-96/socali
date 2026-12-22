@@ -173,6 +173,46 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_shares: {
+        Row: {
+          created_at: string
+          id: string
+          recipient_id: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          recipient_id: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          recipient_id?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_shares_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "calendar_shares_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       comment_votes: {
         Row: {
           comment_id: string
@@ -1098,6 +1138,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_share_calendar_with: { Args: { _other: string }; Returns: boolean }
       claim_push_delivery: {
         Args: { _id: string }
         Returns: {
@@ -1281,6 +1322,18 @@ export type Database = {
           display_name: string
           user_id: string
           username: string
+        }[]
+      }
+      shared_calendar_plans: {
+        Args: { _friend_id: string; _from: string; _to: string }
+        Returns: {
+          emoji: string
+          end_time: string
+          event_id: string
+          first_day: string
+          last_day: string
+          start_time: string
+          title: string
         }[]
       }
     }

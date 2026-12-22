@@ -39,6 +39,20 @@ const NAMES: Record<Language, Names> = {
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
     monthsLong: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
   },
+  nl: {
+    weekdays: ["ZO", "MA", "DI", "WO", "DO", "VR", "ZA"],
+    weekdaysLong: ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"],
+    letters: ["Z", "M", "D", "W", "D", "V", "Z"],
+    months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
+    monthsLong: ["Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December"],
+  },
+  de: {
+    weekdays: ["SO", "MO", "DI", "MI", "DO", "FR", "SA"],
+    weekdaysLong: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
+    letters: ["S", "M", "D", "M", "D", "F", "S"],
+    months: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."],
+    monthsLong: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+  },
 };
 const names = () => NAMES[getLanguage()];
 
@@ -55,7 +69,8 @@ export const dayTag = weekdayTag;
 /** A month's name inside a sentence: "December", and "diciembre" or "décembre" where months take no capital. */
 export function monthInSentence(date: Date = new Date()): string {
   const name = names().monthsLong[date.getMonth()] ?? "";
-  return getLanguage() === "en" ? name : name.toLowerCase();
+  // English and German write months with a capital inside a sentence.
+  return getLanguage() === "en" || getLanguage() === "de" ? name : name.toLowerCase();
 }
 export const dayNumber = (key: string) => String(parseDay(key).getDate());
 export const monthTitle = (year: number, month: number) => `${names().monthsLong[month] ?? ""} ${year}`;
@@ -72,6 +87,11 @@ export function dayLabel(key: string, today: Date = new Date()): string {
   if (key === dayKey(today)) return t("Today");
   if (key === dayKey(addDays(today, 1))) return t("Tomorrow");
   return shortDate(key);
+}
+
+/** A plan's days: "Mon 28 Dec" for one day, "Mon 28 Dec – Sat 2 Jan" when it runs over several. */
+export function rangeLabel(date: string, endDate: string | null, today: Date = new Date()): string {
+  return endDate && endDate > date ? `${dayLabel(date, today)} – ${shortDate(endDate)}` : dayLabel(date, today);
 }
 
 /** Like dayLabel, but today and tomorrow keep their date: "Today · Sun 20 Dec". */

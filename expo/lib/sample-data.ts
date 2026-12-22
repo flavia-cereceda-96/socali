@@ -310,6 +310,9 @@ export function samplePlan(
     plan: found,
     notes: "Table booked for six by the window. Bring an appetite!",
     linkUrl: null,
+    linkLabel: null,
+    latitude: null,
+    longitude: null,
     organiser,
     canManage: found.isMine,
     guests: [

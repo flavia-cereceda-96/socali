@@ -9,8 +9,10 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { InvitePicker } from "@/components/InvitePicker";
+import { PlaceField, type Spot } from "@/components/PlaceField";
 import { createPlan, getGroup, getPlan, listFriends, listGroups, updatePlan } from "@/lib/api.gen";
-import { dayKey, parseDay } from "@/lib/dates";
+import { addDays, dayKey, parseDay } from "@/lib/dates";
+import { normalizeLink } from "@/lib/links";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
@@ -29,6 +31,12 @@ export default function CreatePlanScreen() {
   const [title, setTitle] = useState("");
   const [place, setPlace] = useState("");
   const [day, setDay] = useState(() => (params.date && DAY.test(params.date) ? parseDay(params.date) : new Date()));
+  // A plan over several days ends on a later day than it starts.
+  const [severalDays, setSeveralDays] = useState(false);
+  const [lastDay, setLastDay] = useState(() => addDays(day, 1));
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [link, setLink] = useState("");
+  const [linkName, setLinkName] = useState("");
   const [timed, setTimed] = useState(false);
   const [time, setTime] = useState(() => new Date(2000, 0, 1, 19, 0));
   // "Suggest a plan" on a friend opens this screen with that friend already ticked.
@@ -53,12 +61,21 @@ export default function CreatePlanScreen() {
     if (!editing) return;
     let current = true;
     getPlan({ id: editing })
-      .then(({ plan, notes: saved }) => {
+      .then(({ plan, notes: saved, linkUrl, linkLabel, latitude, longitude }) => {
         if (!current) return;
         setTitle(plan.title);
         setPlace(plan.location ?? "");
         setNotes(saved ?? "");
+        setLink(linkUrl ?? "");
+        setLinkName(linkLabel ?? "");
+        if (latitude !== null && longitude !== null) setSpot({ latitude, longitude });
         if (plan.date) setDay(parseDay(plan.date));
+        if (plan.date && plan.endDate && plan.endDate > plan.date) {
+          setSeveralDays(true);
+          setLastDay(parseDay(plan.endDate));
+        } else if (plan.date) {
+          setLastDay(addDays(parseDay(plan.date), 1));
+        }
         if (plan.time) {
           const [h, m] = plan.time.split(":").map(Number);
           setTimed(true);
@@ -80,6 +97,18 @@ export default function CreatePlanScreen() {
       setProblem(t("Give your plan a name."));
       return;
     }
+    const endDate = severalDays ? dayKey(lastDay) : null;
+    if (endDate !== null && endDate <= dayKey(day)) {
+      setProblem(t("The last day has to be after the first day."));
+      return;
+    }
+    const linkUrl = normalizeLink(link);
+    if (link.trim() && !linkUrl) {
+      setProblem(t("That link doesn't look like a web address. Try something like tickets.example.com."));
+      return;
+    }
+    const linkLabel = linkUrl ? linkName.trim() || null : null;
+    const where = place.trim();
     setBusy(true);
     setProblem(null);
     const clock = `${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
@@ -90,7 +119,12 @@ export default function CreatePlanScreen() {
           title: name,
           date: dayKey(day),
           time: timed ? clock : null,
-          location: place.trim() || null,
+          location: where || null,
+          latitude: where && spot ? spot.latitude : null,
+          longitude: where && spot ? spot.longitude : null,
+          endDate,
+          linkUrl,
+          linkLabel,
           notes: notes.trim() || null,
         });
         toast.show({ message: t("Plan saved ✅") });
@@ -101,7 +135,11 @@ export default function CreatePlanScreen() {
         title: name,
         date: dayKey(day),
         ...(timed ? { time: clock } : {}),
-        ...(place.trim() ? { location: place.trim() } : {}),
+        ...(where ? { location: where } : {}),
+        ...(where && spot ? { latitude: spot.latitude, longitude: spot.longitude } : {}),
+        ...(endDate ? { endDate } : {}),
+        ...(linkUrl ? { linkUrl } : {}),
+        ...(linkUrl && linkLabel ? { linkLabel } : {}),
         inviteUserIds: invited,
       });
       success();
@@ -143,20 +181,54 @@ export default function CreatePlanScreen() {
         />
 
         <View className="mt-group gap-item">
-          <DateField label={t("Day")} value={day} onChange={setDay} />
+          <DateField
+            label={severalDays ? t("First day") : t("Day")}
+            value={day}
+            onChange={(next) => {
+              setDay(next);
+              // The last day keeps following a first day moved past it.
+              if (dayKey(lastDay) <= dayKey(next)) setLastDay(addDays(next, 1));
+            }}
+          />
+          <Toggle label={t("More than one day")} value={severalDays} onChange={setSeveralDays} />
+          {severalDays ? <DateField label={t("Last day")} value={lastDay} onChange={setLastDay} /> : null}
           <Toggle label={t("Set a time")} value={timed} onChange={setTimed} />
           {timed ? <DateField label={t("Time")} value={time} onChange={setTime} mode="time" /> : null}
         </View>
 
         <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">Where (optional)</Text>
-        <Input
+        <PlaceField
           value={place}
-          onChangeText={setPlace}
-          accessibilityLabel={t("Where")}
-          placeholder={t("A place or address")}
-          maxLength={200}
+          search={!sample}
+          onChange={(text, picked) => {
+            setPlace(text);
+            setSpot(picked);
+          }}
+        />
+
+        <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">{t("Link (optional)")}</Text>
+        <Input
+          value={link}
+          onChangeText={setLink}
+          accessibilityLabel={t("Link")}
+          placeholder={t("Paste a web address")}
+          maxLength={500}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
           returnKeyType="done"
         />
+        {link.trim() ? (
+          <Input
+            className="mt-stack"
+            value={linkName}
+            onChangeText={setLinkName}
+            accessibilityLabel={t("Name of the link")}
+            placeholder={t("Name it, such as “Buy tickets here”")}
+            maxLength={60}
+            returnKeyType="done"
+          />
+        ) : null}
 
         {editing ? (
           <>

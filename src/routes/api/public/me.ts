@@ -119,7 +119,7 @@ export const Route = createFileRoute("/api/public/me")({
           weekStartsOnSunday: z.boolean().optional(),
           emailNotifications: z.boolean().optional(),
           pushNotifications: z.boolean().optional(),
-          language: z.enum(["en", "es", "fr"]).optional(),
+          language: z.enum(["en", "es", "fr", "nl", "de"]).optional(),
           // The phone's own time zone, so 9:00 AM reminders arrive at 9:00 AM where the person is.
           timeZone: z.string().max(64).refine(isTimeZone, "Unknown time zone").optional(),
           // Where the person lives, for public holidays on their calendar; null turns them off.

@@ -29,12 +29,14 @@ import { Route as PeopleIndexRouteImport } from './routes/people/index'
 import { Route as PersonUserIdRouteImport } from './routes/person/$userId'
 import { Route as ApiPublicActivityRouteImport } from './routes/api/public/activity'
 import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
+import { Route as ApiPublicCalendarSharesRouteImport } from './routes/api/public/calendar-shares'
 import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
 import { Route as ApiPublicGroupsRouteImport } from './routes/api/public/groups'
 import { Route as ApiPublicHolidaysRouteImport } from './routes/api/public/holidays'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicMemoriesRouteImport } from './routes/api/public/memories'
 import { Route as ApiPublicPeopleRouteImport } from './routes/api/public/people'
+import { Route as ApiPublicPlacesRouteImport } from './routes/api/public/places'
 import { Route as ApiPublicPlansRouteImport } from './routes/api/public/plans'
 import { Route as ApiPublicPushDevicesRouteImport } from './routes/api/public/push-devices'
 import { Route as ApiPublicReportsRouteImport } from './routes/api/public/reports'
@@ -43,6 +45,8 @@ import { Route as InviteEventTokenRouteImport } from './routes/invite/event/$tok
 import { Route as PeopleGroupsIdRouteImport } from './routes/people/groups/$id'
 import { Route as PeopleGroupsNewRouteImport } from './routes/people/groups/new'
 import { Route as ApiPublicBlocksIdRouteImport } from './routes/api/public/blocks.$id'
+import { Route as ApiPublicCalendarSharesIdRouteImport } from './routes/api/public/calendar-shares.$id'
+import { Route as ApiPublicCalendarSharesPlansRouteImport } from './routes/api/public/calendar-shares.plans'
 import { Route as ApiPublicCommentsIdRouteImport } from './routes/api/public/comments.$id'
 import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/public/friend-requests.$id'
 import { Route as ApiPublicFriendsBusyDaysRouteImport } from './routes/api/public/friends.busy-days'
@@ -164,6 +168,11 @@ const ApiPublicBlocksRoute = ApiPublicBlocksRouteImport.update({
   path: '/api/public/blocks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCalendarSharesRoute = ApiPublicCalendarSharesRouteImport.update({
+  id: '/api/public/calendar-shares',
+  path: '/api/public/calendar-shares',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFriendsRoute = ApiPublicFriendsRouteImport.update({
   id: '/api/public/friends',
   path: '/api/public/friends',
@@ -192,6 +201,11 @@ const ApiPublicMemoriesRoute = ApiPublicMemoriesRouteImport.update({
 const ApiPublicPeopleRoute = ApiPublicPeopleRouteImport.update({
   id: '/api/public/people',
   path: '/api/public/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPlacesRoute = ApiPublicPlacesRouteImport.update({
+  id: '/api/public/places',
+  path: '/api/public/places',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPlansRoute = ApiPublicPlansRouteImport.update({
@@ -234,6 +248,18 @@ const ApiPublicBlocksIdRoute = ApiPublicBlocksIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicBlocksRoute,
 } as any)
+const ApiPublicCalendarSharesIdRoute =
+  ApiPublicCalendarSharesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicCalendarSharesRoute,
+  } as any)
+const ApiPublicCalendarSharesPlansRoute =
+  ApiPublicCalendarSharesPlansRouteImport.update({
+    id: '/plans',
+    path: '/plans',
+    getParentRoute: () => ApiPublicCalendarSharesRoute,
+  } as any)
 const ApiPublicCommentsIdRoute = ApiPublicCommentsIdRouteImport.update({
   id: '/api/public/comments/$id',
   path: '/api/public/comments/$id',
@@ -364,12 +390,14 @@ export interface FileRoutesByFullPath {
   '/people/': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
+  '/api/public/calendar-shares': typeof ApiPublicCalendarSharesRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/holidays': typeof ApiPublicHolidaysRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
+  '/api/public/places': typeof ApiPublicPlacesRoute
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
   '/api/public/push-devices': typeof ApiPublicPushDevicesRoute
   '/api/public/reports': typeof ApiPublicReportsRoute
@@ -378,6 +406,8 @@ export interface FileRoutesByFullPath {
   '/people/groups/$id': typeof PeopleGroupsIdRoute
   '/people/groups/new': typeof PeopleGroupsNewRoute
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
+  '/api/public/calendar-shares/$id': typeof ApiPublicCalendarSharesIdRoute
+  '/api/public/calendar-shares/plans': typeof ApiPublicCalendarSharesPlansRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
@@ -420,12 +450,14 @@ export interface FileRoutesByTo {
   '/people': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
+  '/api/public/calendar-shares': typeof ApiPublicCalendarSharesRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/holidays': typeof ApiPublicHolidaysRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
+  '/api/public/places': typeof ApiPublicPlacesRoute
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
   '/api/public/push-devices': typeof ApiPublicPushDevicesRoute
   '/api/public/reports': typeof ApiPublicReportsRoute
@@ -434,6 +466,8 @@ export interface FileRoutesByTo {
   '/people/groups/$id': typeof PeopleGroupsIdRoute
   '/people/groups/new': typeof PeopleGroupsNewRoute
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
+  '/api/public/calendar-shares/$id': typeof ApiPublicCalendarSharesIdRoute
+  '/api/public/calendar-shares/plans': typeof ApiPublicCalendarSharesPlansRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
@@ -477,12 +511,14 @@ export interface FileRoutesById {
   '/people/': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
+  '/api/public/calendar-shares': typeof ApiPublicCalendarSharesRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
   '/api/public/groups': typeof ApiPublicGroupsRouteWithChildren
   '/api/public/holidays': typeof ApiPublicHolidaysRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
   '/api/public/memories': typeof ApiPublicMemoriesRoute
   '/api/public/people': typeof ApiPublicPeopleRouteWithChildren
+  '/api/public/places': typeof ApiPublicPlacesRoute
   '/api/public/plans': typeof ApiPublicPlansRouteWithChildren
   '/api/public/push-devices': typeof ApiPublicPushDevicesRoute
   '/api/public/reports': typeof ApiPublicReportsRoute
@@ -491,6 +527,8 @@ export interface FileRoutesById {
   '/people/groups/$id': typeof PeopleGroupsIdRoute
   '/people/groups/new': typeof PeopleGroupsNewRoute
   '/api/public/blocks/$id': typeof ApiPublicBlocksIdRoute
+  '/api/public/calendar-shares/$id': typeof ApiPublicCalendarSharesIdRoute
+  '/api/public/calendar-shares/plans': typeof ApiPublicCalendarSharesPlansRoute
   '/api/public/comments/$id': typeof ApiPublicCommentsIdRoute
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
@@ -535,12 +573,14 @@ export interface FileRouteTypes {
     | '/people/'
     | '/api/public/activity'
     | '/api/public/blocks'
+    | '/api/public/calendar-shares'
     | '/api/public/friends'
     | '/api/public/groups'
     | '/api/public/holidays'
     | '/api/public/me'
     | '/api/public/memories'
     | '/api/public/people'
+    | '/api/public/places'
     | '/api/public/plans'
     | '/api/public/push-devices'
     | '/api/public/reports'
@@ -549,6 +589,8 @@ export interface FileRouteTypes {
     | '/people/groups/$id'
     | '/people/groups/new'
     | '/api/public/blocks/$id'
+    | '/api/public/calendar-shares/$id'
+    | '/api/public/calendar-shares/plans'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
     | '/api/public/friends/busy-days'
@@ -591,12 +633,14 @@ export interface FileRouteTypes {
     | '/people'
     | '/api/public/activity'
     | '/api/public/blocks'
+    | '/api/public/calendar-shares'
     | '/api/public/friends'
     | '/api/public/groups'
     | '/api/public/holidays'
     | '/api/public/me'
     | '/api/public/memories'
     | '/api/public/people'
+    | '/api/public/places'
     | '/api/public/plans'
     | '/api/public/push-devices'
     | '/api/public/reports'
@@ -605,6 +649,8 @@ export interface FileRouteTypes {
     | '/people/groups/$id'
     | '/people/groups/new'
     | '/api/public/blocks/$id'
+    | '/api/public/calendar-shares/$id'
+    | '/api/public/calendar-shares/plans'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
     | '/api/public/friends/busy-days'
@@ -647,12 +693,14 @@ export interface FileRouteTypes {
     | '/people/'
     | '/api/public/activity'
     | '/api/public/blocks'
+    | '/api/public/calendar-shares'
     | '/api/public/friends'
     | '/api/public/groups'
     | '/api/public/holidays'
     | '/api/public/me'
     | '/api/public/memories'
     | '/api/public/people'
+    | '/api/public/places'
     | '/api/public/plans'
     | '/api/public/push-devices'
     | '/api/public/reports'
@@ -661,6 +709,8 @@ export interface FileRouteTypes {
     | '/people/groups/$id'
     | '/people/groups/new'
     | '/api/public/blocks/$id'
+    | '/api/public/calendar-shares/$id'
+    | '/api/public/calendar-shares/plans'
     | '/api/public/comments/$id'
     | '/api/public/friend-requests/$id'
     | '/api/public/friends/busy-days'
@@ -704,12 +754,14 @@ export interface RootRouteChildren {
   PeopleIndexRoute: typeof PeopleIndexRoute
   ApiPublicActivityRoute: typeof ApiPublicActivityRoute
   ApiPublicBlocksRoute: typeof ApiPublicBlocksRouteWithChildren
+  ApiPublicCalendarSharesRoute: typeof ApiPublicCalendarSharesRouteWithChildren
   ApiPublicFriendsRoute: typeof ApiPublicFriendsRouteWithChildren
   ApiPublicGroupsRoute: typeof ApiPublicGroupsRouteWithChildren
   ApiPublicHolidaysRoute: typeof ApiPublicHolidaysRoute
   ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
   ApiPublicMemoriesRoute: typeof ApiPublicMemoriesRoute
   ApiPublicPeopleRoute: typeof ApiPublicPeopleRouteWithChildren
+  ApiPublicPlacesRoute: typeof ApiPublicPlacesRoute
   ApiPublicPlansRoute: typeof ApiPublicPlansRouteWithChildren
   ApiPublicPushDevicesRoute: typeof ApiPublicPushDevicesRoute
   ApiPublicReportsRoute: typeof ApiPublicReportsRoute
@@ -866,6 +918,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBlocksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/calendar-shares': {
+      id: '/api/public/calendar-shares'
+      path: '/api/public/calendar-shares'
+      fullPath: '/api/public/calendar-shares'
+      preLoaderRoute: typeof ApiPublicCalendarSharesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/friends': {
       id: '/api/public/friends'
       path: '/api/public/friends'
@@ -906,6 +965,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/people'
       fullPath: '/api/public/people'
       preLoaderRoute: typeof ApiPublicPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/places': {
+      id: '/api/public/places'
+      path: '/api/public/places'
+      fullPath: '/api/public/places'
+      preLoaderRoute: typeof ApiPublicPlacesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/plans': {
@@ -963,6 +1029,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/blocks/$id'
       preLoaderRoute: typeof ApiPublicBlocksIdRouteImport
       parentRoute: typeof ApiPublicBlocksRoute
+    }
+    '/api/public/calendar-shares/$id': {
+      id: '/api/public/calendar-shares/$id'
+      path: '/$id'
+      fullPath: '/api/public/calendar-shares/$id'
+      preLoaderRoute: typeof ApiPublicCalendarSharesIdRouteImport
+      parentRoute: typeof ApiPublicCalendarSharesRoute
+    }
+    '/api/public/calendar-shares/plans': {
+      id: '/api/public/calendar-shares/plans'
+      path: '/plans'
+      fullPath: '/api/public/calendar-shares/plans'
+      preLoaderRoute: typeof ApiPublicCalendarSharesPlansRouteImport
+      parentRoute: typeof ApiPublicCalendarSharesRoute
     }
     '/api/public/comments/$id': {
       id: '/api/public/comments/$id'
@@ -1119,6 +1199,22 @@ const ApiPublicBlocksRouteWithChildren = ApiPublicBlocksRoute._addFileChildren(
   ApiPublicBlocksRouteChildren,
 )
 
+interface ApiPublicCalendarSharesRouteChildren {
+  ApiPublicCalendarSharesIdRoute: typeof ApiPublicCalendarSharesIdRoute
+  ApiPublicCalendarSharesPlansRoute: typeof ApiPublicCalendarSharesPlansRoute
+}
+
+const ApiPublicCalendarSharesRouteChildren: ApiPublicCalendarSharesRouteChildren =
+  {
+    ApiPublicCalendarSharesIdRoute: ApiPublicCalendarSharesIdRoute,
+    ApiPublicCalendarSharesPlansRoute: ApiPublicCalendarSharesPlansRoute,
+  }
+
+const ApiPublicCalendarSharesRouteWithChildren =
+  ApiPublicCalendarSharesRoute._addFileChildren(
+    ApiPublicCalendarSharesRouteChildren,
+  )
+
 interface ApiPublicFriendsRouteChildren {
   ApiPublicFriendsBusyDaysRoute: typeof ApiPublicFriendsBusyDaysRoute
   ApiPublicFriendsCatchUpRoute: typeof ApiPublicFriendsCatchUpRoute
@@ -1237,12 +1333,14 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleIndexRoute: PeopleIndexRoute,
   ApiPublicActivityRoute: ApiPublicActivityRoute,
   ApiPublicBlocksRoute: ApiPublicBlocksRouteWithChildren,
+  ApiPublicCalendarSharesRoute: ApiPublicCalendarSharesRouteWithChildren,
   ApiPublicFriendsRoute: ApiPublicFriendsRouteWithChildren,
   ApiPublicGroupsRoute: ApiPublicGroupsRouteWithChildren,
   ApiPublicHolidaysRoute: ApiPublicHolidaysRoute,
   ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
   ApiPublicMemoriesRoute: ApiPublicMemoriesRoute,
   ApiPublicPeopleRoute: ApiPublicPeopleRouteWithChildren,
+  ApiPublicPlacesRoute: ApiPublicPlacesRoute,
   ApiPublicPlansRoute: ApiPublicPlansRouteWithChildren,
   ApiPublicPushDevicesRoute: ApiPublicPushDevicesRoute,
   ApiPublicReportsRoute: ApiPublicReportsRoute,
