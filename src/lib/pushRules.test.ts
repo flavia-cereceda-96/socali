@@ -5,7 +5,7 @@ describe('native push rules', () => {
   const all = { push_notifications: true, push_plans: true, push_rsvps: true, push_comments: true, push_group_chat: true, push_friends: true };
   it('requires explicit push opt-in', () => { expect(pushAllowed(null, 'invitation', false)).toBe(false); expect(pushAllowed({ ...all, push_notifications: false }, 'invitation', false)).toBe(false); expect(pushAllowed(all, 'invitation', false)).toBe(true); });
   it('suppresses blocked senders', () => expect(pushAllowed(all, 'invitation', true)).toBe(false));
-  it('plans category covers invites, nudges, reminders and poll closing', () => { for (const t of ['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'event_reminder', 'week_ahead', 'poll_closing']) { expect(pushAllowed({ ...all, push_plans: false }, t, false)).toBe(false); expect(pushAllowed(all, t, false)).toBe(true); } });
+  it('plans category covers invites, nudges, reminders and poll closing', () => { for (const t of ['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'reply_reminder', 'event_reminder', 'week_ahead', 'poll_closing']) { expect(pushAllowed({ ...all, push_plans: false }, t, false)).toBe(false); expect(pushAllowed(all, t, false)).toBe(true); } });
   it('rsvps category covers rsvp replies', () => { expect(pushAllowed({ ...all, push_rsvps: false }, 'rsvp_declined', false)).toBe(false); expect(pushAllowed({ ...all, push_rsvps: false }, 'rsvp_nudge', false)).toBe(true); });
   it('comments category covers comments and mentions', () => { expect(pushAllowed({ ...all, push_comments: false }, 'mention', false)).toBe(false); expect(pushAllowed({ ...all, push_comments: false }, 'comment', false)).toBe(false); });
   it('group chat category gates group messages', () => expect(pushAllowed({ ...all, push_group_chat: false }, 'group_message', false)).toBe(false));
@@ -23,6 +23,12 @@ describe('native push rules', () => {
     expect(buildNotification('week_ahead', '', '', '', 'es').body).toBe('Tienes planes esta semana. ¡No lo olvides!');
     expect(notificationPath({ type: 'week_ahead' })).toBe('/calendar');
     expect(safePushPath('/calendar')).toBe('/calendar');
+  });
+  it('the reminder two days before names the plan and the organizer, and opens the plan', () => {
+    expect(buildNotification('reply_reminder', 'Ana', 'Brunch').body).toBe('Brunch is in 2 days. Let Ana know if you can make it! 💌');
+    expect(buildNotification('reply_reminder', 'Ana', 'Brunch', '', 'es').body).toBe('Brunch es en 2 días. ¡Confirma a Ana si puedes ir! 💌');
+    expect(buildNotification('reply_reminder', 'Ana', 'Brunch', '', 'fr').body).toBe('Brunch est dans 2 jours. Dis à Ana si tu peux venir ! 💌');
+    expect(notificationPath({ type: 'reply_reminder', event_id: id })).toBe(`/event/${id}`);
   });
   it('supports Spanish notifications', () => expect(buildNotification('event_reminder', '', 'Cena', '', 'es').body).toBe('Cena es hoy'));
   it('supports French notifications', () => expect(buildNotification('invitation', 'Maya', 'Dîner', '', 'fr').body).toBe("Maya t'a invité à Dîner"));

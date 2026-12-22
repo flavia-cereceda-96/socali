@@ -45,7 +45,9 @@ Deno.serve(async req => {
     const group = item.group_id ? (await admin.from('groups').select('name').eq('id', item.group_id).maybeSingle()).data?.name : undefined;
     const notification = buildNotification(item.type, actor, event, group, profile?.preferred_language);
     const grouping = pushGrouping(item);
-    for (const device of tokens ?? []) {
+    // Phones reached through Apple go first, so a device Firebase refuses never keeps the alert from them.
+    const devices = [...(tokens ?? [])].sort((a, b) => Number(isApnsToken(b.token)) - Number(isApnsToken(a.token)));
+    for (const device of devices) {
       if (sent.includes(device.id)) continue;
       const viaApple = isApnsToken(device.token);
       if (viaApple ? !(apnsKey && apnsKeyId && apnsTeamId) : !(gatewayKey && connectionKey)) {

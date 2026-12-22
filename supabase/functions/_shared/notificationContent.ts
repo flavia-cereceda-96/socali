@@ -31,6 +31,7 @@ export function buildNotification(type: string, actor = 'Someone', event = 'your
     date_confirmed: [`The date for ${event} is confirmed`, `La fecha de ${event} está confirmada`, `La date de ${event} est confirmée`],
     what_confirmed: [`The plan for ${event} is confirmed`, `El plan de ${event} está confirmado`, `Le programme de ${event} est confirmé`],
     rsvp_nudge: [`${actor} is asking you to RSVP to ${event}`, `${actor} te pide confirmar tu asistencia a ${event}`, `${actor} te demande de répondre pour ${event}`],
+    reply_reminder: [`${event} is in 2 days. Let ${actor} know if you can make it! 💌`, `${event} es en 2 días. ¡Confirma a ${actor} si puedes ir! 💌`, `${event} est dans 2 jours. Dis à ${actor} si tu peux venir ! 💌`],
     event_reminder: [`${event} is today`, `${event} es hoy`, `${event}, c'est aujourd'hui`],
     week_ahead: [`You have plans coming up this week. Don't forget!`, `Tienes planes esta semana. ¡No lo olvides!`, `Tu as des plans cette semaine. N'oublie pas !`],
     poll_closing: [`The date poll for ${event} closes today`, `La encuesta de fechas de ${event} cierra hoy`, `Le sondage de dates pour ${event} se termine aujourd'hui`],
@@ -41,7 +42,7 @@ export type PushCategory = 'push_plans' | 'push_rsvps' | 'push_comments' | 'push
 export const PUSH_CATEGORIES: PushCategory[] = ['push_plans', 'push_rsvps', 'push_comments', 'push_group_chat', 'push_friends'];
 export function pushCategory(type: string): PushCategory | null {
   if (type.startsWith('rsvp_') && type !== 'rsvp_nudge') return 'push_rsvps';
-  if (['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'event_reminder', 'week_ahead', 'poll_closing'].includes(type)) return 'push_plans';
+  if (['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'reply_reminder', 'event_reminder', 'week_ahead', 'poll_closing'].includes(type)) return 'push_plans';
   if (type === 'comment' || type === 'mention') return 'push_comments';
   if (type === 'group_message') return 'push_group_chat';
   if (['friend_request', 'friend_accepted', 'group_invite'].includes(type)) return 'push_friends';

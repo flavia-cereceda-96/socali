@@ -30,6 +30,7 @@ export const es: Record<string, string> = {
   "{who} sent you a friend request": "{who} te envió una solicitud de amistad",
   "{who} accepted your friend request": "{who} aceptó tu solicitud de amistad",
   "{plan} is today": "{plan} es hoy",
+  "{plan} is in 2 days. Let {who} know if you can make it.": "{plan} es en 2 días. Confirma a {who} si puedes ir.",
   "The date poll for {plan} closes today": "La encuesta de fechas de {plan} cierra hoy",
   "You have plans coming up this week. Don't forget!": "Tienes planes esta semana. ¡No lo olvides!",
   "News about {plan}": "Novedades sobre {plan}",

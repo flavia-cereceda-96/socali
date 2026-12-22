@@ -40,6 +40,8 @@ function describe(item: Item): string {
       return t("{who} might come to {plan}", { who, plan });
     case "rsvp_nudge":
       return t("{who} is waiting for your reply to {plan}", { who, plan });
+    case "reply_reminder":
+      return t("{plan} is in 2 days. Let {who} know if you can make it.", { who, plan });
     case "date_confirmed":
       return t("{who} set the date for {plan}", { who, plan });
     case "what_confirmed":
