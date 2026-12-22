@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 
 import { useToast } from "@/components/ui/Toast";
 import { supabase } from "@/integrations/supabase/client";
-import { parseAuthLink } from "@/lib/auth-link";
+import { afterFailedLink, parseAuthLink } from "@/lib/auth-link";
 import { success } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
-import { savePendingProfile } from "@/lib/pending-profile";
+import { hasPendingLogin, savePendingProfile, takePendingLogin } from "@/lib/pending-profile";
 
 /**
  * Mounted once in the root layout: when the button in an account email opens the app, signs the person in and
@@ -38,12 +38,29 @@ export function AuthLinkBridge() {
       } catch {
         signedIn = false;
       }
+      // A used link usually means the email is confirmed already, so try the other ways in before asking to log in.
+      let recovered = false;
+      if (!signedIn) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          const step = afterFailedLink(data.session != null, hasPendingLogin());
+          if (step === "continue") signedIn = true;
+          const typed = step === "sign-in" ? takePendingLogin() : null;
+          if (typed) {
+            const { error } = await supabase.auth.signInWithPassword(typed);
+            signedIn = !error;
+          }
+          recovered = signedIn;
+        } catch {
+          signedIn = false;
+        }
+      }
       if (!signedIn) {
         router.replace("/login");
-        toast.show({ message: t("That link didn't work or has expired. Log in, or ask for a new email. 😕") });
+        toast.show({ message: t("That link was already used or has expired. If you confirmed your email, just log in. 👋") });
         return;
       }
-      if (link.kind !== "failed" && link.recovery) {
+      if (!recovered && link.kind !== "failed" && link.recovery) {
         router.replace("/forgot-password?step=password");
         return;
       }

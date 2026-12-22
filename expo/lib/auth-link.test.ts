@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { parseAuthLink } from "./auth-link";
+import { afterFailedLink, parseAuthLink } from "./auth-link";
 
 const app = "p437aa7d002a1413ba0ad9ce0f8a8fbfe://oauth-callback";
 
@@ -30,5 +30,20 @@ describe("the link in an account email", () => {
     expect(parseAuthLink("p437aa7d002a1413ba0ad9ce0f8a8fbfe://plan/123?code=abc")).toBeNull();
     expect(parseAuthLink(app)).toBeNull();
     expect(parseAuthLink(null)).toBeNull();
+  });
+});
+
+describe("an email link that was already used or has expired", () => {
+  test("lets someone who is already signed in carry on", () => {
+    expect(afterFailedLink(true, false)).toBe("continue");
+    expect(afterFailedLink(true, true)).toBe("continue");
+  });
+
+  test("signs in with the email and password just typed on the sign-up form", () => {
+    expect(afterFailedLink(false, true)).toBe("sign-in");
+  });
+
+  test("asks the person to log in when there is nothing to sign in with", () => {
+    expect(afterFailedLink(false, false)).toBe("ask-to-log-in");
   });
 });

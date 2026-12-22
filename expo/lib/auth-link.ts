@@ -36,3 +36,14 @@ export function parseAuthLink(url: string | null | undefined): AuthLink | null {
   if (found.error || found.error_code || found.error_description) return { kind: "failed" };
   return null;
 }
+
+/**
+ * What to do when the email link comes back used or expired. Mail apps often open a link once to check it, which
+ * confirms the email and uses the link up before the person taps it, so a failed link doesn't mean a failed account.
+ * Someone already signed in goes on, someone who just filled in the sign-up form is signed in with what they typed,
+ * and only then is the person asked to log in.
+ */
+export function afterFailedLink(signedIn: boolean, hasLogin: boolean): "continue" | "sign-in" | "ask-to-log-in" {
+  if (signedIn) return "continue";
+  return hasLogin ? "sign-in" : "ask-to-log-in";
+}

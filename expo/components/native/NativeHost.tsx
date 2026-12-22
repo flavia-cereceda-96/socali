@@ -9,6 +9,7 @@ type NativeHostProps = ComponentProps<typeof Host>;
 export function NativeHost({
   seedColor,
   colorScheme,
+  ignoreSafeArea,
   ...props
 }: NativeHostProps) {
   const colors = useThemeColors();
@@ -17,6 +18,9 @@ export function NativeHost({
     <Host
       seedColor={seedColor ?? colors.primary}
       colorScheme={colorScheme ?? scheme}
+      // A control sized to its content sits in the page's flow. Without this it shifts and shrinks as it scrolls
+      // under the title bar or the keyboard, and lands on top of the row next to it.
+      ignoreSafeArea={ignoreSafeArea ?? (props.matchContents ? "all" : undefined)}
       {...props}
     />
   );

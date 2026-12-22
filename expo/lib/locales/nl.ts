@@ -487,7 +487,7 @@ export const nl: Record<string, string> = {
   "We couldn't load {what}. Check your connection and try again.": "We konden {what} niet laden. Controleer je verbinding en probeer het opnieuw.",
   "Retry": "Opnieuw proberen",
   "Close": "Sluiten",
-  "That link didn't work or has expired. Log in, or ask for a new email. 😕": "Die link werkte niet of is verlopen. Log in of vraag een nieuwe e-mail aan. 😕",
+  "That link was already used or has expired. If you confirmed your email, just log in. 👋": "Die link is al gebruikt of verlopen. Heb je je e-mail bevestigd? Log dan gewoon in. 👋",
   "Where": "Waar",
   "Search for a place or type an address": "Zoek een plek of typ een adres",
   "Places from OpenStreetMap": "Plekken van OpenStreetMap",

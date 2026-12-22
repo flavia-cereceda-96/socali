@@ -18,7 +18,7 @@ import { AUTH_LINK_PATH } from "@/lib/auth-link";
 import { success } from "@/lib/haptics";
 import { deviceCountry, setHolidayCountry, useHolidayCountry } from "@/lib/holiday-country";
 import { readable } from "@/lib/layout";
-import { savePendingProfile, setPendingProfile } from "@/lib/pending-profile";
+import { savePendingProfile, setPendingLogin, setPendingProfile } from "@/lib/pending-profile";
 import { photoPickingAvailable, pickPhoto, type PickedPhoto } from "@/lib/pickPhoto";
 import { space } from "@/lib/theme";
 import { getLanguage, setLanguage, useT } from "@/lib/i18n";
@@ -87,6 +87,8 @@ export default function SignUpScreen() {
         await saveProfile();
         return;
       }
+      // Lets the app sign them in even when the email link comes back already used.
+      setPendingLogin({ email: address, password });
       setStep("code");
     } finally {
       setBusy(false);

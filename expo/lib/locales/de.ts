@@ -487,7 +487,7 @@ export const de: Record<string, string> = {
   "We couldn't load {what}. Check your connection and try again.": "Wir konnten {what} nicht laden. Prüfe deine Verbindung und versuch es noch einmal.",
   "Retry": "Erneut versuchen",
   "Close": "Schließen",
-  "That link didn't work or has expired. Log in, or ask for a new email. 😕": "Dieser Link hat nicht funktioniert oder ist abgelaufen. Melde dich an oder fordere eine neue E-Mail an. 😕",
+  "That link was already used or has expired. If you confirmed your email, just log in. 👋": "Dieser Link wurde schon benutzt oder ist abgelaufen. Wenn du deine E-Mail bestätigt hast, melde dich einfach an. 👋",
   "Where": "Wo",
   "Search for a place or type an address": "Ort suchen oder Adresse eingeben",
   "Places from OpenStreetMap": "Orte von OpenStreetMap",

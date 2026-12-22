@@ -478,7 +478,7 @@ export const es: Record<string, string> = {
   "Email sent again": "Correo enviado de nuevo",
   "Send the email again": "Enviar el correo de nuevo",
   "The email wasn't sent. Wait a minute and try again.": "El correo no se envió. Espera un minuto e inténtalo de nuevo.",
-  "That link didn't work or has expired. Log in, or ask for a new email. 😕": "Ese enlace no funcionó o ya caducó. Inicia sesión o pide un correo nuevo. 😕",
+  "That link was already used or has expired. If you confirmed your email, just log in. 👋": "Ese enlace ya se usó o caducó. Si ya confirmaste tu correo, solo inicia sesión. 👋",
   "Opening Cali…": "Abriendo Cali…",
   "Hang on while we sign you in.": "Un momento, estamos iniciando tu sesión.",
   "We'll email you a link to set a new one.": "Te enviaremos un enlace por correo para crear una nueva.",
