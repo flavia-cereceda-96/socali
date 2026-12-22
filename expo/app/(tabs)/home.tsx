@@ -300,9 +300,9 @@ export default function HomeScreen() {
         }
       />
       <TabActionFab action={tabAction} />
-      {/* Asked once, and only once there is someone or something to be notified about. */}
+      {/* Asked once, the first time Home opens after sign-up or sign-in (the owner's choice). */}
       <NotificationPrimer
-        when={!sample && !!data && (plans.length > 0 || data.me.friendCount > 0)}
+        when={!sample && !!data}
         symbol="bell.badge"
         title={t("Know when friends make plans")}
         body={t("Cali can tell you when a friend invites you, replies to your plan or leaves a comment. You can turn this off in Settings.")}
