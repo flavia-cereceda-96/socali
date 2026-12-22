@@ -25,6 +25,7 @@ import { LovablePreviewTextSelection } from "../components/lovable-preview-text-
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
+import { AuthLinkBridge } from "../components/AuthLinkBridge";
 import { PushBridge } from "../components/PushBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { loadAppearance } from "../lib/appearance";
@@ -146,6 +147,7 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <PushBridge />
+                <AuthLinkBridge />
                 <StatusBar style="auto" />
                 <LovableApiGate>
                   <ExpandHost>

@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
@@ -13,10 +14,11 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { supabase } from "@/integrations/supabase/client";
-import { setMyAvatar, updateMe } from "@/lib/api.gen";
+import { AUTH_LINK_PATH } from "@/lib/auth-link";
 import { success } from "@/lib/haptics";
 import { deviceCountry, setHolidayCountry, useHolidayCountry } from "@/lib/holiday-country";
 import { readable } from "@/lib/layout";
+import { savePendingProfile, setPendingProfile } from "@/lib/pending-profile";
 import { photoPickingAvailable, pickPhoto, type PickedPhoto } from "@/lib/pickPhoto";
 import { space } from "@/lib/theme";
 import { getLanguage, setLanguage, useT } from "@/lib/i18n";
@@ -35,7 +37,6 @@ export default function SignUpScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<Problems>({});
   const [resent, setResent] = useState(false);
@@ -61,7 +62,11 @@ export default function SignUpScreen() {
       const { data, error } = await supabase.auth.signUp({
         email: address,
         password,
-        options: { data: { username: handle, usage: "own", ...(display ? { display_name: display } : {}) } },
+        options: {
+          // The button in the confirmation email opens the app again instead of the website.
+          emailRedirectTo: Linking.createURL(AUTH_LINK_PATH),
+          data: { username: handle, usage: "own", ...(display ? { display_name: display } : {}) },
+        },
       });
       if (error) {
         const taken = /database error|duplicate|unique/i.test(error.message);
@@ -76,6 +81,8 @@ export default function SignUpScreen() {
         );
         return;
       }
+      // Saved once the account is signed in, here or when the email button opens the app.
+      setPendingProfile({ photoBase64: photo?.base64 ?? null, bio });
       if (data.session) {
         await saveProfile();
         return;
@@ -86,18 +93,15 @@ export default function SignUpScreen() {
     }
   };
 
-  const verify = async () => {
-    const digits = code.replace(/\D/g, "");
-    if (digits.length < 6) {
-      setProblems({ code: t("Enter the 6-digit code from the email.") });
-      return;
-    }
+  // For someone who confirmed on another device, or whose mail app didn't open the app: the account is confirmed,
+  // so the email and password from the form sign them in.
+  const confirmed = async () => {
     setBusy(true);
     setProblems({});
     try {
-      const { error } = await supabase.auth.verifyOtp({ email: address, token: digits, type: "signup" });
+      const { error } = await supabase.auth.signInWithPassword({ email: address, password });
       if (error) {
-        setProblems({ code: t("That code didn't work. Check it, or send a new one.") });
+        setProblems({ code: t("Your email isn't confirmed yet. Tap the button in the email first.") });
         return;
       }
       await saveProfile();
@@ -123,22 +127,20 @@ export default function SignUpScreen() {
   // Runs once the new account is signed in. The account is already made, so a photo or bio that fails to save
   // never holds the person back: they land on Home and are told where to add it.
   const saveProfile = async () => {
-    const about = bio.trim();
-    const saved = await Promise.allSettled([
-      photo ? setMyAvatar({ imageBase64: photo.base64 }) : Promise.resolve(),
-      about ? updateMe({ bio: about }) : Promise.resolve(),
-    ]);
+    const saved = await savePendingProfile();
     success();
     router.replace("/home");
-    if (saved.some((result) => result.status === "rejected")) {
-      toast.show({ message: t("Your photo or bio wasn't saved. Add it from your profile. 😕") });
-    }
+    if (!saved) toast.show({ message: t("Your photo or bio wasn't saved. Add it from your profile. 😕") });
   };
 
   const resend = async () => {
     setResent(false);
-    const { error } = await supabase.auth.resend({ type: "signup", email: address });
-    if (error) setProblems({ code: t("A new code wasn't sent. Wait a minute and try again.") });
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: address,
+      options: { emailRedirectTo: Linking.createURL(AUTH_LINK_PATH) },
+    });
+    if (error) setProblems({ code: t("The email wasn't sent. Wait a minute and try again.") });
     else setResent(true);
   };
 
@@ -327,26 +329,18 @@ export default function SignUpScreen() {
               {t("Check your email")}
             </Text>
             <Text className="mt-stack text-[17px] leading-[22px] text-muted-foreground">
-              {t("We sent a 6-digit code to {address}.", { address })}
+              {t("We sent an email to {address}. Tap the button in it and Cali opens again, ready to go.", { address })}
             </Text>
-            <Field label={t("Code")} required problem={problems.code}>
-              <Input
-                value={code}
-                onChangeText={setCode}
-                accessibilityLabel={t("Code")}
-                placeholder="123456"
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={8}
-                autoFocus
-              />
-            </Field>
-            <Button className="mt-group" disabled={busy} onPress={() => void verify()}>
-              {busy ? t("Checking…") : t("Confirm and continue")}
+            {problems.code ? (
+              <Text accessibilityLiveRegion="polite" className="mt-inset text-[13px] leading-[18px] text-destructive">
+                {problems.code}
+              </Text>
+            ) : null}
+            <Button className="mt-group" disabled={busy} onPress={() => void confirmed()}>
+              {busy ? t("Checking…") : t("I've confirmed my email")}
             </Button>
             <Button className="mt-stack" variant="ghost" onPress={() => void resend()}>
-              {resent ? t("New code sent") : t("Send a new code")}
+              {resent ? t("Email sent again") : t("Send the email again")}
             </Button>
             <Button variant="ghost" onPress={() => setStep("details")}>
               {t("Use a different email")}
