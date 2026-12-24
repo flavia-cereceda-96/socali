@@ -38,7 +38,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-localization"
     ],
     "android": {
       "package": "com.cali.app"

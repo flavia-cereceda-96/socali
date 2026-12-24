@@ -10,6 +10,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { InvitePicker } from "@/components/InvitePicker";
 import { PlaceField, type Spot } from "@/components/PlaceField";
+import { track, trackInvites } from "@/lib/analytics";
 import { createPlan, getGroup, getPlan, listFriends, listGroups, updatePlan } from "@/lib/api.gen";
 import { addDays, dayKey, parseDay } from "@/lib/dates";
 import { normalizeLink } from "@/lib/links";
@@ -131,7 +132,7 @@ export default function CreatePlanScreen() {
         router.back();
         return;
       }
-      await createPlan({
+      const made = await createPlan({
         title: name,
         date: dayKey(day),
         ...(timed ? { time: clock } : {}),
@@ -142,6 +143,8 @@ export default function CreatePlanScreen() {
         ...(linkUrl && linkLabel ? { linkLabel } : {}),
         inviteUserIds: invited,
       });
+      track("plan_created", { plan_number: made.planNumber, invitee_count: made.invitedCount, is_multi_day: endDate !== null });
+      trackInvites(made.invitedCount);
       success();
       toast.show({ message: invited.length > 0 ? t("Plan made and invitations sent 🎉") : t("Plan made 🎉") });
       router.back();

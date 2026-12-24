@@ -28,6 +28,7 @@ import { Route as EventIdRouteImport } from './routes/event/$id'
 import { Route as PeopleIndexRouteImport } from './routes/people/index'
 import { Route as PersonUserIdRouteImport } from './routes/person/$userId'
 import { Route as ApiPublicActivityRouteImport } from './routes/api/public/activity'
+import { Route as ApiPublicAnalyticsConfigRouteImport } from './routes/api/public/analytics-config'
 import { Route as ApiPublicBlocksRouteImport } from './routes/api/public/blocks'
 import { Route as ApiPublicCalendarSharesRouteImport } from './routes/api/public/calendar-shares'
 import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
@@ -163,6 +164,12 @@ const ApiPublicActivityRoute = ApiPublicActivityRouteImport.update({
   path: '/api/public/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAnalyticsConfigRoute =
+  ApiPublicAnalyticsConfigRouteImport.update({
+    id: '/api/public/analytics-config',
+    path: '/api/public/analytics-config',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicBlocksRoute = ApiPublicBlocksRouteImport.update({
   id: '/api/public/blocks',
   path: '/api/public/blocks',
@@ -389,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/person/$userId': typeof PersonUserIdRoute
   '/people/': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
+  '/api/public/analytics-config': typeof ApiPublicAnalyticsConfigRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
   '/api/public/calendar-shares': typeof ApiPublicCalendarSharesRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
@@ -449,6 +457,7 @@ export interface FileRoutesByTo {
   '/person/$userId': typeof PersonUserIdRoute
   '/people': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
+  '/api/public/analytics-config': typeof ApiPublicAnalyticsConfigRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
   '/api/public/calendar-shares': typeof ApiPublicCalendarSharesRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
@@ -510,6 +519,7 @@ export interface FileRoutesById {
   '/person/$userId': typeof PersonUserIdRoute
   '/people/': typeof PeopleIndexRoute
   '/api/public/activity': typeof ApiPublicActivityRoute
+  '/api/public/analytics-config': typeof ApiPublicAnalyticsConfigRoute
   '/api/public/blocks': typeof ApiPublicBlocksRouteWithChildren
   '/api/public/calendar-shares': typeof ApiPublicCalendarSharesRouteWithChildren
   '/api/public/friends': typeof ApiPublicFriendsRouteWithChildren
@@ -572,6 +582,7 @@ export interface FileRouteTypes {
     | '/person/$userId'
     | '/people/'
     | '/api/public/activity'
+    | '/api/public/analytics-config'
     | '/api/public/blocks'
     | '/api/public/calendar-shares'
     | '/api/public/friends'
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/person/$userId'
     | '/people'
     | '/api/public/activity'
+    | '/api/public/analytics-config'
     | '/api/public/blocks'
     | '/api/public/calendar-shares'
     | '/api/public/friends'
@@ -692,6 +704,7 @@ export interface FileRouteTypes {
     | '/person/$userId'
     | '/people/'
     | '/api/public/activity'
+    | '/api/public/analytics-config'
     | '/api/public/blocks'
     | '/api/public/calendar-shares'
     | '/api/public/friends'
@@ -753,6 +766,7 @@ export interface RootRouteChildren {
   PersonUserIdRoute: typeof PersonUserIdRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
   ApiPublicActivityRoute: typeof ApiPublicActivityRoute
+  ApiPublicAnalyticsConfigRoute: typeof ApiPublicAnalyticsConfigRoute
   ApiPublicBlocksRoute: typeof ApiPublicBlocksRouteWithChildren
   ApiPublicCalendarSharesRoute: typeof ApiPublicCalendarSharesRouteWithChildren
   ApiPublicFriendsRoute: typeof ApiPublicFriendsRouteWithChildren
@@ -909,6 +923,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/activity'
       fullPath: '/api/public/activity'
       preLoaderRoute: typeof ApiPublicActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/analytics-config': {
+      id: '/api/public/analytics-config'
+      path: '/api/public/analytics-config'
+      fullPath: '/api/public/analytics-config'
+      preLoaderRoute: typeof ApiPublicAnalyticsConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/blocks': {
@@ -1332,6 +1353,7 @@ const rootRouteChildren: RootRouteChildren = {
   PersonUserIdRoute: PersonUserIdRoute,
   PeopleIndexRoute: PeopleIndexRoute,
   ApiPublicActivityRoute: ApiPublicActivityRoute,
+  ApiPublicAnalyticsConfigRoute: ApiPublicAnalyticsConfigRoute,
   ApiPublicBlocksRoute: ApiPublicBlocksRouteWithChildren,
   ApiPublicCalendarSharesRoute: ApiPublicCalendarSharesRouteWithChildren,
   ApiPublicFriendsRoute: ApiPublicFriendsRouteWithChildren,

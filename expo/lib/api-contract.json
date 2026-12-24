@@ -583,6 +583,16 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "planNumber": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "invitedCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -598,7 +608,9 @@
           "isMine",
           "myStatus",
           "going",
-          "goingCount"
+          "goingCount",
+          "planNumber",
+          "invitedCount"
         ],
         "additionalProperties": false
       }
@@ -823,6 +835,35 @@
         },
         "required": [
           "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getAnalyticsConfig",
+      "method": "GET",
+      "path": "/api/public/analytics-config",
+      "file": "src/routes/api/public/analytics-config.ts",
+      "summary": "The PostHog project token the phone app reports usage with; null when none is set.",
+      "public": true,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "posthogToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "posthogToken"
         ],
         "additionalProperties": false
       }
@@ -3803,11 +3844,22 @@
               "confirmed",
               "declined"
             ]
+          },
+          "isFirstReply": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
-          "status"
+          "status",
+          "isFirstReply"
         ],
         "additionalProperties": false
       }
@@ -4622,11 +4674,13 @@
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
+    "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
     "src/lib/holidays.server.ts": "sha256:f1b794c0c63d5aa882f57271a251186c443c12b4533413e6d2c070f252a2d3e1",
     "src/lib/server-supabase.ts": "sha256:fff836bcf02c7af27b3b1190ff7fdb909a6b49153dc2a56dc5a7b5e846c4847a",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/activity.ts": "sha256:d0b6feefda7b8a604251d4399e2580581617f51a547c88ccdcf6caea906515c6",
+    "src/routes/api/public/analytics-config.ts": "sha256:8e584fd2fc9687b9c5375931fb854c0fccaa9527c9d10c7c69d554fae0569d48",
     "src/routes/api/public/blocks.$id.ts": "sha256:8a6e751373759571ef8dfd0ad5129860a8d25a7ac1e32f4a2b4b0ff1a3bd79ca",
     "src/routes/api/public/blocks.ts": "sha256:2d601b66939e23cf711a1d767423787c5e32c9f828ce2530d92d1aa0db94dbbc",
     "src/routes/api/public/calendar-shares.$id.ts": "sha256:ce2bcf64d8353301958ea1ef7697a5626131fe8a34399a2eaaefcd507105a920",
@@ -4657,9 +4711,9 @@
     "src/routes/api/public/plans.$id.invites.ts": "sha256:f4985f75d6810464e2681f7c8197bf7150bf39c821588a7579756fab802eab87",
     "src/routes/api/public/plans.$id.nudges.ts": "sha256:ffedb5156807ecce15f6da6348e292bb66eb79f34c95af4549ecdb5caaaa7961",
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
-    "src/routes/api/public/plans.$id.rsvp.ts": "sha256:e2d4a20eebe6de1e8e9cfad5e87fd13db1b23776d84c44e0e26c82dba9bc4f4d",
+    "src/routes/api/public/plans.$id.rsvp.ts": "sha256:99c879a0855841d9d338fdee1ce847c07079421d8eb1ea0a27cf7a2d2305df82",
     "src/routes/api/public/plans.$id.ts": "sha256:28766385533c4c7c31cc449e92181db399b476dc942ec049a929c236db6d3d18",
-    "src/routes/api/public/plans.ts": "sha256:481dc3c22c5f7027484d2c347f7d679bc1277cd66e941a6fef72583bc294a550",
+    "src/routes/api/public/plans.ts": "sha256:fa9de236b896f92838d6b6df5ca98bea883960b36b0e0ead648c6c8f505fb958",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"

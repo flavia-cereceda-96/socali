@@ -15,6 +15,7 @@ import { TabActionFab } from "@/components/tab-action";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
+import { trackRsvp } from "@/lib/analytics";
 import { getMe, listMemories, listPlans, respondToPlan, updateMe, type ListMemoriesOutput } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
 import { datedDayLabel, dayKey, deviceTimeZone, pastDayLabel, splitByMonth, timeLabel, monthInSentence } from "@/lib/dates";
@@ -176,7 +177,7 @@ export default function HomeScreen() {
           : before.plans.map((p) => (p.id === plan.id ? { ...p, myStatus: status } : p)),
     });
     try {
-      await respondToPlan({ id: plan.id, status });
+      trackRsvp(await respondToPlan({ id: plan.id, status }));
       if (status === "confirmed") success();
       toast.show({ message: status === "confirmed" ? t("You're going to {title} 🎉", { title: plan.title }) : t("Declined {title}", { title: plan.title }) });
       void reload();

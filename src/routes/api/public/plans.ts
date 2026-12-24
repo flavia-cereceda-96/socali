@@ -56,7 +56,8 @@ export const Route = createFileRoute("/api/public/plans")({
           longitude: z.number().min(-180).max(180).optional(),
           inviteUserIds: z.array(z.uuid()).max(50).optional(),
         }),
-        output: Plan,
+        // planNumber counts the caller's own plans, this one included; invitedCount is how many people were invited.
+        output: Plan.extend({ planNumber: z.number().int(), invitedCount: z.number().int() }),
         handler: async ({ input, supabase, userId }) => {
           if (input.endDate && input.endDate < input.date) throw apiError(400, "The last day is before the first day");
           const located = input.location && input.latitude !== undefined && input.longitude !== undefined;
@@ -114,7 +115,16 @@ export const Route = createFileRoute("/api/public/plans")({
             .select("user_id, username, display_name, avatar_url")
             .eq("user_id", userId)
             .maybeSingle();
-          return toPlan(row, userId, undefined, me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : []);
+          const { count, error: countError } = await supabase
+            .from("events")
+            .select("id", { count: "exact", head: true })
+            .eq("created_by", userId);
+          if (countError) console.error("createPlan: plans not counted", countError.message);
+          return {
+            ...toPlan(row, userId, undefined, me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : []),
+            planNumber: Math.max(count ?? 1, 1),
+            invitedCount: invitees.length,
+          };
         },
       }),
     ),

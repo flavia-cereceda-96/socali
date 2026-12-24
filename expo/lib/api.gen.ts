@@ -172,6 +172,8 @@ export interface CreatePlanOutput {
     avatarUrl: string | null;
   }[];
   goingCount: number;
+  planNumber: number;
+  invitedCount: number;
 }
 /** Creates a plan on a set day and invites the chosen friends. */
 export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
@@ -247,6 +249,14 @@ export interface EndCalendarShareOutput {
 export function endCalendarShare(input: EndCalendarShareInput): Promise<EndCalendarShareOutput> {
   const { id, ...rest } = input;
   return api.delete<EndCalendarShareOutput>(`/api/public/calendar-shares/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"state":{"enum":["none","requested","incoming","sharing"]}}}) as EndCalendarShareOutput);
+}
+
+export interface GetAnalyticsConfigOutput {
+  posthogToken: string | null;
+}
+/** The PostHog project token the phone app reports usage with; null when none is set. */
+export function getAnalyticsConfig(): Promise<GetAnalyticsConfigOutput> {
+  return api.get<GetAnalyticsConfigOutput>(`/api/public/analytics-config`);
 }
 
 export interface GetGroupInput {
@@ -883,6 +893,7 @@ export interface RespondToPlanInput {
 export interface RespondToPlanOutput {
   id: string;
   status: "confirmed" | "declined" | "__unknown__";
+  isFirstReply: boolean | null;
 }
 /** Records whether the caller is going to a plan. */
 export function respondToPlan(input: RespondToPlanInput): Promise<RespondToPlanOutput> {

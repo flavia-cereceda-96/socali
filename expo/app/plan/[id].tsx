@@ -39,6 +39,7 @@ import { linkTitle } from "@/lib/links";
 import { mapUrl } from "@/lib/maps";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { trackInvites, trackRsvp } from "@/lib/analytics";
 import { byRsvp, nudgeable, RSVP_PAPER, rsvpCounts, rsvpOf, type Rsvp } from "@/lib/rsvp";
 import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
 import { symbolProps } from "@/lib/symbols";
@@ -149,7 +150,7 @@ export default function PlanScreen() {
     tick();
     setData({ ...data, plan: { ...plan, myStatus: status } });
     try {
-      await respondToPlan({ id, status });
+      trackRsvp(await respondToPlan({ id, status }));
       if (status === "confirmed") success();
       await reload();
     } catch {
@@ -265,7 +266,8 @@ export default function PlanScreen() {
 
   const invite = async () => {
     try {
-      await invitePeopleToPlan({ id, userIds: chosen });
+      const { invited } = await invitePeopleToPlan({ id, userIds: chosen });
+      trackInvites(invited);
       toast.show({ message: chosen.length === 1 ? t("Invitation sent 💌") : t("Invitations sent 💌") });
       setChosen([]);
       setInviting(false);

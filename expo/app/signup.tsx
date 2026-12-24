@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { supabase } from "@/integrations/supabase/client";
+import { identifyUser, track } from "@/lib/analytics";
 import { AUTH_LINK_PATH } from "@/lib/auth-link";
 import { success } from "@/lib/haptics";
 import { deviceCountry, setHolidayCountry, useHolidayCountry } from "@/lib/holiday-country";
@@ -80,6 +81,11 @@ export default function SignUpScreen() {
                 : { form: t("Your account wasn't created. Check your connection and try again.") },
         );
         return;
+      }
+      // A sign-up with an email that already has an account answers with a stand-in that has no identities.
+      if (data.session || (data.user?.identities?.length ?? 0) > 0) {
+        if (data.user) identifyUser(data.user.id);
+        track("signup_completed");
       }
       // Saved once the account is signed in, here or when the email button opens the app.
       setPendingProfile({ photoBase64: photo?.base64 ?? null, bio });
