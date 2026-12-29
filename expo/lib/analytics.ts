@@ -15,6 +15,8 @@ type Events = {
   plan_created: { plan_number: number; invitee_count: number; is_multi_day: boolean };
   invite_sent: undefined;
   rsvp_submitted: { status: "confirmed" | "declined"; is_first_reply: boolean };
+  // A plan's join link went out: through the share sheet, or copied. Nothing about the plan or the link is sent.
+  plan_link_shared: undefined;
 };
 
 const HOST = "https://eu.i.posthog.com";

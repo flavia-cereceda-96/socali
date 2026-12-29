@@ -127,6 +127,13 @@
       "when": 1797976615096,
       "tag": "0017_announce_calendar_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798556181244,
+      "tag": "0018_plan_link_invite_details_and_block_check",
+      "breakpoints": true
     }
   ]
 }

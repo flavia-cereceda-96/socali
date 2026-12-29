@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from '@/lib/router-compat';
 import { motion } from 'framer-motion';
-import { Calendar, MapPin, Check, X } from 'lucide-react';
+import { Calendar, MapPin, Check, Users, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/UserAvatar';
 import { toast } from 'sonner';
 import { mascotSuccessToast } from '@/components/MascotToast';
 import CalMascot from '@/components/CalMascot';
+import { goingLabel, inviteDateLabel, inviteHasDate } from '@/lib/inviteDisplay';
 
 interface InviteInfo {
   event_id: string;
   title: string;
   emoji: string;
-  event_date: string;
+  event_date: string | null;
   event_end_date: string | null;
   event_time: string | null;
   event_end_time: string | null;
@@ -23,6 +24,8 @@ interface InviteInfo {
   inviter_username: string | null;
   inviter_display_name?: string | null;
   inviter_avatar: string | null;
+  date_confirmed: boolean | null;
+  going_count: number | null;
 }
 
 const PENDING_KEY = 'pending_event_invite_token';
@@ -47,7 +50,7 @@ const InviteEventPage = () => {
     (async () => {
       const { data: sess } = await supabase.auth.getSession();
       setAuthed(!!sess.session);
-      const { data, error } = await supabase.rpc('get_invite_info', { _token: token });
+      const { data, error } = await supabase.rpc('get_invite_details', { _token: token });
       if (error || !data || data.length === 0) {
         setInfo(null);
       } else {
@@ -109,11 +112,9 @@ const InviteEventPage = () => {
     );
   }
 
-  const dateStr = new Date(info.event_date).toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
+  // Read as local days, so the day never shifts; an open date poll shows no date at all.
+  const dateStr = inviteDateLabel(info);
+  const timeStr = inviteHasDate(info) && info.event_time ? ` · ${info.event_time.slice(0, 5)}` : '';
   const inviterName = info.inviter_display_name?.trim() ? info.inviter_display_name : info.inviter_username ? `@${info.inviter_username}` : 'Someone';
 
   return (
@@ -148,7 +149,13 @@ const InviteEventPage = () => {
 
             <div className="flex items-center gap-2 text-sm text-foreground">
               <Calendar className="h-4 w-4 text-primary" />
-              <span>{dateStr}{info.event_time ? ` · ${info.event_time.slice(0, 5)}` : ''}</span>
+              <span>{dateStr}{timeStr}</span>
+            </div>
+
+            {/* A number only: guest names stay hidden from someone who hasn't joined. */}
+            <div className="flex items-center gap-2 text-sm text-foreground">
+              <Users className="h-4 w-4 text-primary" />
+              <span>{goingLabel(info.going_count)}</span>
             </div>
 
             {info.location && (

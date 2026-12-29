@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/Avatar";
 import { FriendChips } from "@/components/FriendChips";
-import { HeaderActions } from "@/components/native";
+import { HeaderActions, Toggle } from "@/components/native";
 import { PersonLine } from "@/components/PersonLine";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
@@ -22,26 +22,32 @@ import {
   deletePlan,
   deletePlanComment,
   getPlan,
+  getPlanLink,
   invitePeopleToPlan,
   listFriends,
   listPlanComments,
   listPlanPhotos,
   nudgePlanGuests,
+  removePlanGuest,
   respondToPlan,
+  sharePlanLink,
+  turnOffPlanLink,
   voteOnPlanDate,
   voteOnPlanIdea,
   type GetPlanOutput,
   type ListPlanCommentsOutput,
 } from "@/lib/api.gen";
+import { copyingAvailable, copyText } from "@/lib/clipboard";
 import { confirm } from "@/lib/confirm";
 import { dayLabel, rangeLabel, timeAgo, timeLabel } from "@/lib/dates";
 import { linkTitle } from "@/lib/links";
 import { mapUrl } from "@/lib/maps";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { trackInvites, trackRsvp } from "@/lib/analytics";
+import { track, trackInvites, trackRsvp } from "@/lib/analytics";
 import { byRsvp, nudgeable, RSVP_PAPER, rsvpCounts, rsvpOf, type Rsvp } from "@/lib/rsvp";
 import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
+import { shareLink } from "@/lib/share-link";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { sampleFriends, samplePlan, useSampleData } from "@/lib/sample-data";
@@ -51,6 +57,9 @@ import { msg, t, useT } from "@/lib/i18n";
 
 type Comment = ListPlanCommentsOutput["comments"][number];
 type Guest = GetPlanOutput["guests"][number];
+
+// Store screenshots: a link that goes nowhere stands in for a real one.
+const SAMPLE_LINK = "https://socali.lovable.app/invite/event/sample";
 
 const STATUS: Record<Rsvp, string> = { confirmed: msg("Going"), declined: msg("Can't go"), pending: msg("Invited") };
 
@@ -128,6 +137,8 @@ export default function PlanScreen() {
   const [inviting, setInviting] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [nudging, setNudging] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [editingGuests, setEditingGuests] = useState(false);
   const sample = useSampleData();
   const { data, setData, failed, loading, reload } = useLoad(`plan-${id}${sample ? "-sample" : ""}`, async () => {
     // Store screenshots: a made-up plan in place of a real one.
@@ -140,6 +151,12 @@ export default function PlanScreen() {
     return { ...detail, comments: comments.comments, photos: photos.photos };
   });
   const { data: friends } = useLoad(`plan-friends-${id}${sample ? "-sample" : ""}`, async () => (sample ? sampleFriends() : listFriends()));
+
+  // The join link is for the organisers only; nobody else asks the server for it.
+  const canManage = data?.canManage ?? false;
+  const { data: link, setData: setLink } = useLoad(`plan-link-${id}-${canManage ? "on" : "off"}${sample ? "-sample" : ""}`, async () =>
+    !canManage ? { url: null } : sample ? { url: SAMPLE_LINK } : getPlanLink({ id }),
+  );
 
   const failedToast = () => toast.show({ message: t("That didn't go through. Try again. 😕") });
   const plan = data?.plan;
@@ -304,6 +321,101 @@ export default function PlanScreen() {
     }
   };
 
+  /** The plan's link, made now when it has none. */
+  const ensureLink = async (): Promise<string> => {
+    if (link?.url) return link.url;
+    const made = sample ? { url: SAMPLE_LINK } : await sharePlanLink({ id });
+    setLink(made);
+    return made.url;
+  };
+
+  const share = async () => {
+    if (!plan || linkBusy) return;
+    setLinkBusy(true);
+    try {
+      const url = await ensureLink();
+      const outcome = await shareLink(t("Join me for {name}", { name: plan.title }), url);
+      // Closing the share sheet is not an error: nothing else happens.
+      if (outcome === "shared" && !sample) track("plan_link_shared");
+      if (outcome === "failed") failedToast();
+    } catch {
+      failedToast();
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
+  const copy = async () => {
+    if (linkBusy) return;
+    setLinkBusy(true);
+    try {
+      if (!(await copyText(await ensureLink()))) {
+        failedToast();
+        return;
+      }
+      tick();
+      if (!sample) track("plan_link_shared");
+      toast.show({ message: t("Link copied 🔗") });
+    } catch {
+      failedToast();
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
+  /** The switch: on makes a link, off deletes it for good after asking. A link made later is a new one. */
+  const setLinkOn = async (on: boolean) => {
+    if (linkBusy) return;
+    if (on) {
+      setLinkBusy(true);
+      try {
+        await ensureLink();
+      } catch {
+        failedToast();
+      } finally {
+        setLinkBusy(false);
+      }
+      return;
+    }
+    const before = link;
+    setLink({ url: null });
+    const sure = await confirm(
+      t("Turn off the link?"),
+      t("The link you shared will stop working. People who already joined stay in the plan."),
+      t("Turn off"),
+    );
+    if (!sure) {
+      setLink(before);
+      return;
+    }
+    try {
+      if (!sample) await turnOffPlanLink({ id });
+    } catch {
+      setLink(before);
+      failedToast();
+    }
+  };
+
+  const removeGuest = async (guest: Guest) => {
+    if (!data) return;
+    const name = guest.person.name;
+    const sure = await confirm(
+      t("Remove {name} from this plan?", { name }),
+      t("They're taken off the guest list. You can invite them again."),
+      t("Remove"),
+    );
+    if (!sure) return;
+    const before = data;
+    setData({ ...data, guests: data.guests.filter((g) => g.person.userId !== guest.person.userId) });
+    try {
+      if (!sample) await removePlanGuest({ id, userId: guest.person.userId });
+      toast.show({ message: t("{name} was removed 👋", { name }) });
+    } catch {
+      setData(before);
+      failedToast();
+    }
+  };
+
   const remove = async () => {
     if (!plan) return;
     if (!(await confirm(t("Delete {name}?", { name: plan.title }), t("The plan is removed for everyone invited. This can't be undone."), t("Delete")))) return;
@@ -318,6 +430,9 @@ export default function PlanScreen() {
 
   const counts = rsvpCounts(data?.guests ?? []);
   const waiting = data?.canManage ? nudgeable(data.guests) : [];
+  // Ordinary guests only: the organiser and co-organisers always stay on the plan.
+  const removable = canManage && (data?.guests ?? []).some((g) => g.role === "guest");
+  const removing = removable && editingGuests;
   const onPlan = new Set(data?.guests.map((g) => g.person.userId) ?? []);
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
   const when = !plan?.date
@@ -461,9 +576,22 @@ export default function PlanScreen() {
             </View>
           ) : null}
 
-          <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-            {t("Who's in")}
-          </Text>
+          <View className="mb-stack mt-group flex-row items-center gap-item">
+            <Text accessibilityRole="header" className="flex-1 font-display text-[17px] leading-[22px]">
+              {t("Who's in")}
+            </Text>
+            {removable ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setEditingGuests(!editingGuests)}
+                className="-my-[11px] min-h-[44px] min-w-[44px] items-end justify-center active:opacity-60"
+              >
+                <Text className="font-strong text-[15px] leading-[20px] text-primary">
+                  {removing ? t("Done") : t("Edit guests")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
           <View className="mb-stack flex-row flex-wrap gap-stack">
             <RsvpLabel status="confirmed">{t("{count} going", { count: counts.confirmed })}</RsvpLabel>
             {counts.pending > 0 ? <RsvpLabel status="pending">{t("{count} not answered", { count: counts.pending })}</RsvpLabel> : null}
@@ -475,7 +603,16 @@ export default function PlanScreen() {
             return (
               <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest)}>
                 <RsvpLabel status={status}>{t(STATUS[status])}</RsvpLabel>
-                {canNudge ? (
+                {removing && guest.role === "guest" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("Remove {name} from the plan", { name: guest.person.name })}
+                    onPress={() => void removeGuest(guest)}
+                    className="min-h-[44px] min-w-[72px] items-center justify-center rounded-full bg-destructive/15 px-item active:bg-destructive/20"
+                  >
+                    <Text className="font-strong text-[15px] text-destructive">{t("Remove")}</Text>
+                  </Pressable>
+                ) : canNudge ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={
@@ -521,9 +658,31 @@ export default function PlanScreen() {
               </View>
             </View>
           ) : data.canManage ? (
-            <Button className="mt-item" variant="tinted" onPress={() => setInviting(true)}>
-              {t("Invite friends")}
-            </Button>
+            <View className="mt-item flex-row gap-stack">
+              <Button className="flex-1" variant="tinted" onPress={() => setInviting(true)}>
+                {t("Invite friends")}
+              </Button>
+              <Button className="flex-1" disabled={linkBusy} onPress={() => void share()}>
+                {t("Share link")}
+              </Button>
+            </View>
+          ) : null}
+          {data.canManage ? (
+            <View className="mt-stack">
+              {copyingAvailable ? (
+                <Button className="self-end" variant="ghost" disabled={linkBusy} onPress={() => void copy()}>
+                  {t("Copy link")}
+                </Button>
+              ) : (
+                <Text className="text-[13px] leading-[18px] text-muted-foreground">{t("Update Cali to copy the link.")}</Text>
+              )}
+              <Toggle
+                label={t("Anyone with the link can join")}
+                value={!!link?.url}
+                disabled={linkBusy}
+                onChange={(on) => void setLinkOn(on)}
+              />
+            </View>
           ) : null}
 
           <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">

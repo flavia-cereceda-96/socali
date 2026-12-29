@@ -1205,6 +1205,26 @@ export type Database = {
           vote_type: string
         }[]
       }
+      get_invite_details: {
+        Args: { _token: string }
+        Returns: {
+          cover_image: string
+          date_confirmed: boolean
+          emoji: string
+          event_date: string
+          event_end_date: string
+          event_end_time: string
+          event_id: string
+          event_time: string
+          going_count: number
+          inviter_avatar: string
+          inviter_display_name: string
+          inviter_id: string
+          inviter_username: string
+          location: string
+          title: string
+        }[]
+      }
       get_invite_info: {
         Args: { _token: string }
         Returns: {

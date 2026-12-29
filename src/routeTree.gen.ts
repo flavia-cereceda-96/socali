@@ -64,7 +64,9 @@ import { Route as ApiPublicGroupsIdMembersRouteImport } from './routes/api/publi
 import { Route as ApiPublicIdeaOptionsIdVoteRouteImport } from './routes/api/public/idea-options.$id.vote'
 import { Route as ApiPublicPlansIdCommentsRouteImport } from './routes/api/public/plans.$id.comments'
 import { Route as ApiPublicPlansIdConfirmDateRouteImport } from './routes/api/public/plans.$id.confirm-date'
+import { Route as ApiPublicPlansIdGuestsRouteImport } from './routes/api/public/plans.$id.guests'
 import { Route as ApiPublicPlansIdInvitesRouteImport } from './routes/api/public/plans.$id.invites'
+import { Route as ApiPublicPlansIdLinkRouteImport } from './routes/api/public/plans.$id.link'
 import { Route as ApiPublicPlansIdNudgesRouteImport } from './routes/api/public/plans.$id.nudges'
 import { Route as ApiPublicPlansIdPhotosRouteImport } from './routes/api/public/plans.$id.photos'
 import { Route as ApiPublicPlansIdRsvpRouteImport } from './routes/api/public/plans.$id.rsvp'
@@ -355,9 +357,19 @@ const ApiPublicPlansIdConfirmDateRoute =
     path: '/confirm-date',
     getParentRoute: () => ApiPublicPlansIdRoute,
   } as any)
+const ApiPublicPlansIdGuestsRoute = ApiPublicPlansIdGuestsRouteImport.update({
+  id: '/guests',
+  path: '/guests',
+  getParentRoute: () => ApiPublicPlansIdRoute,
+} as any)
 const ApiPublicPlansIdInvitesRoute = ApiPublicPlansIdInvitesRouteImport.update({
   id: '/invites',
   path: '/invites',
+  getParentRoute: () => ApiPublicPlansIdRoute,
+} as any)
+const ApiPublicPlansIdLinkRoute = ApiPublicPlansIdLinkRouteImport.update({
+  id: '/link',
+  path: '/link',
   getParentRoute: () => ApiPublicPlansIdRoute,
 } as any)
 const ApiPublicPlansIdNudgesRoute = ApiPublicPlansIdNudgesRouteImport.update({
@@ -432,7 +444,9 @@ export interface FileRoutesByFullPath {
   '/api/public/idea-options/$id/vote': typeof ApiPublicIdeaOptionsIdVoteRoute
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
+  '/api/public/plans/$id/guests': typeof ApiPublicPlansIdGuestsRoute
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
+  '/api/public/plans/$id/link': typeof ApiPublicPlansIdLinkRoute
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
@@ -493,7 +507,9 @@ export interface FileRoutesByTo {
   '/api/public/idea-options/$id/vote': typeof ApiPublicIdeaOptionsIdVoteRoute
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
+  '/api/public/plans/$id/guests': typeof ApiPublicPlansIdGuestsRoute
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
+  '/api/public/plans/$id/link': typeof ApiPublicPlansIdLinkRoute
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
@@ -555,7 +571,9 @@ export interface FileRoutesById {
   '/api/public/idea-options/$id/vote': typeof ApiPublicIdeaOptionsIdVoteRoute
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
+  '/api/public/plans/$id/guests': typeof ApiPublicPlansIdGuestsRoute
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
+  '/api/public/plans/$id/link': typeof ApiPublicPlansIdLinkRoute
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
@@ -618,7 +636,9 @@ export interface FileRouteTypes {
     | '/api/public/idea-options/$id/vote'
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
+    | '/api/public/plans/$id/guests'
     | '/api/public/plans/$id/invites'
+    | '/api/public/plans/$id/link'
     | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
@@ -679,7 +699,9 @@ export interface FileRouteTypes {
     | '/api/public/idea-options/$id/vote'
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
+    | '/api/public/plans/$id/guests'
     | '/api/public/plans/$id/invites'
+    | '/api/public/plans/$id/link'
     | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
@@ -740,7 +762,9 @@ export interface FileRouteTypes {
     | '/api/public/idea-options/$id/vote'
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
+    | '/api/public/plans/$id/guests'
     | '/api/public/plans/$id/invites'
+    | '/api/public/plans/$id/link'
     | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
@@ -1177,11 +1201,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPlansIdConfirmDateRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
+    '/api/public/plans/$id/guests': {
+      id: '/api/public/plans/$id/guests'
+      path: '/guests'
+      fullPath: '/api/public/plans/$id/guests'
+      preLoaderRoute: typeof ApiPublicPlansIdGuestsRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
     '/api/public/plans/$id/invites': {
       id: '/api/public/plans/$id/invites'
       path: '/invites'
       fullPath: '/api/public/plans/$id/invites'
       preLoaderRoute: typeof ApiPublicPlansIdInvitesRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
+    '/api/public/plans/$id/link': {
+      id: '/api/public/plans/$id/link'
+      path: '/link'
+      fullPath: '/api/public/plans/$id/link'
+      preLoaderRoute: typeof ApiPublicPlansIdLinkRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
     '/api/public/plans/$id/nudges': {
@@ -1303,7 +1341,9 @@ const ApiPublicPeopleRouteWithChildren = ApiPublicPeopleRoute._addFileChildren(
 interface ApiPublicPlansIdRouteChildren {
   ApiPublicPlansIdCommentsRoute: typeof ApiPublicPlansIdCommentsRoute
   ApiPublicPlansIdConfirmDateRoute: typeof ApiPublicPlansIdConfirmDateRoute
+  ApiPublicPlansIdGuestsRoute: typeof ApiPublicPlansIdGuestsRoute
   ApiPublicPlansIdInvitesRoute: typeof ApiPublicPlansIdInvitesRoute
+  ApiPublicPlansIdLinkRoute: typeof ApiPublicPlansIdLinkRoute
   ApiPublicPlansIdNudgesRoute: typeof ApiPublicPlansIdNudgesRoute
   ApiPublicPlansIdPhotosRoute: typeof ApiPublicPlansIdPhotosRoute
   ApiPublicPlansIdRsvpRoute: typeof ApiPublicPlansIdRsvpRoute
@@ -1312,7 +1352,9 @@ interface ApiPublicPlansIdRouteChildren {
 const ApiPublicPlansIdRouteChildren: ApiPublicPlansIdRouteChildren = {
   ApiPublicPlansIdCommentsRoute: ApiPublicPlansIdCommentsRoute,
   ApiPublicPlansIdConfirmDateRoute: ApiPublicPlansIdConfirmDateRoute,
+  ApiPublicPlansIdGuestsRoute: ApiPublicPlansIdGuestsRoute,
   ApiPublicPlansIdInvitesRoute: ApiPublicPlansIdInvitesRoute,
+  ApiPublicPlansIdLinkRoute: ApiPublicPlansIdLinkRoute,
   ApiPublicPlansIdNudgesRoute: ApiPublicPlansIdNudgesRoute,
   ApiPublicPlansIdPhotosRoute: ApiPublicPlansIdPhotosRoute,
   ApiPublicPlansIdRsvpRoute: ApiPublicPlansIdRsvpRoute,

@@ -1979,6 +1979,48 @@
       }
     },
     {
+      "name": "getPlanLink",
+      "method": "GET",
+      "path": "/api/public/plans/$id/link",
+      "file": "src/routes/api/public/plans.$id.link.ts",
+      "summary": "The link that lets anyone join a plan, for its organisers; null when it is turned off.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "invitePeopleToPlan",
       "method": "POST",
       "path": "/api/public/plans/$id/invites",
@@ -3567,6 +3609,48 @@
       }
     },
     {
+      "name": "removePlanGuest",
+      "method": "DELETE",
+      "path": "/api/public/plans/$id/guests",
+      "file": "src/routes/api/public/plans.$id.guests.ts",
+      "summary": "Takes a guest off a plan. Organisers only; the organiser and co-organisers can't be removed.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "userId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "removePushDevice",
       "method": "DELETE",
       "path": "/api/public/push-devices",
@@ -4063,6 +4147,77 @@
         },
         "required": [
           "avatarUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sharePlanLink",
+      "method": "POST",
+      "path": "/api/public/plans/$id/link",
+      "file": "src/routes/api/public/plans.$id.link.ts",
+      "summary": "Returns the plan's join link, making one when it has none. Organisers only.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "turnOffPlanLink",
+      "method": "DELETE",
+      "path": "/api/public/plans/$id/link",
+      "file": "src/routes/api/public/plans.$id.link.ts",
+      "summary": "Deletes the plan's join link, so it stops working. People who joined stay. Organisers only.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
         ],
         "additionalProperties": false
       }
@@ -4673,10 +4828,13 @@
     "src/lib/api-schemas/person.ts": "sha256:f4f44199613b25db0144751933fb81c87a70469c41f952f1bb6b7f39226543ae",
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
+    "src/lib/api-schemas/plan-link.ts": "sha256:61c9581274cb9aeda1faeb285b8367ae0cf3b7165d44c7bf00cd985ae34c0524",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
+    "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
     "src/lib/holidays.server.ts": "sha256:f1b794c0c63d5aa882f57271a251186c443c12b4533413e6d2c070f252a2d3e1",
+    "src/lib/plan-link.server.ts": "sha256:7cfd672b94e10fcb1bb9fd7509c214ad7f816867cdb4692df24c398475603723",
     "src/lib/server-supabase.ts": "sha256:fff836bcf02c7af27b3b1190ff7fdb909a6b49153dc2a56dc5a7b5e846c4847a",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/activity.ts": "sha256:d0b6feefda7b8a604251d4399e2580581617f51a547c88ccdcf6caea906515c6",
@@ -4708,7 +4866,9 @@
     "src/routes/api/public/places.ts": "sha256:3587d0080bed86cb3b6e35fbcb82090804de93e0d60797ffeddce2ddc13f7d59",
     "src/routes/api/public/plans.$id.comments.ts": "sha256:39f8cd8e04d0942d5b5a12b802faa6ab92fdc375bbafb5124020f56fbadda718",
     "src/routes/api/public/plans.$id.confirm-date.ts": "sha256:84d781704b993c9931cc7d216ec922fafc6edbb09443b30bc9c69c40f537e134",
+    "src/routes/api/public/plans.$id.guests.ts": "sha256:81e6e111aea66eb739b2264a6d6735c95060640273b333ff2714eee284901188",
     "src/routes/api/public/plans.$id.invites.ts": "sha256:f4985f75d6810464e2681f7c8197bf7150bf39c821588a7579756fab802eab87",
+    "src/routes/api/public/plans.$id.link.ts": "sha256:654f8a78e56acbc6bd999b94bbef83e9dc86a8e0eb5664a59e4f75eda5f9bc09",
     "src/routes/api/public/plans.$id.nudges.ts": "sha256:ffedb5156807ecce15f6da6348e292bb66eb79f34c95af4549ecdb5caaaa7961",
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:99c879a0855841d9d338fdee1ce847c07079421d8eb1ea0a27cf7a2d2305df82",

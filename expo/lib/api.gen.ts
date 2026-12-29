@@ -451,6 +451,18 @@ export function getPlan(input: GetPlanInput): Promise<GetPlanOutput> {
   return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}}}}) as GetPlanOutput);
 }
 
+export interface GetPlanLinkInput {
+  id: string;
+}
+export interface GetPlanLinkOutput {
+  url: string | null;
+}
+/** The link that lets anyone join a plan, for its organisers; null when it is turned off. */
+export function getPlanLink(input: GetPlanLinkInput): Promise<GetPlanLinkOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetPlanLinkOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/link` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface InvitePeopleToPlanInput {
   id: string;
   /**
@@ -821,6 +833,19 @@ export function removeFromGroup(input: RemoveFromGroupInput): Promise<RemoveFrom
   return api.delete<RemoveFromGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}/members` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface RemovePlanGuestInput {
+  id: string;
+  userId: string;
+}
+export interface RemovePlanGuestOutput {
+  ok: true | "__unknown__";
+}
+/** Takes a guest off a plan. Organisers only; the organiser and co-organisers can't be removed. */
+export function removePlanGuest(input: RemovePlanGuestInput): Promise<RemovePlanGuestOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemovePlanGuestOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/guests` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as RemovePlanGuestOutput);
+}
+
 export interface RemovePushDeviceInput {
   token: string;
 }
@@ -954,6 +979,30 @@ export interface SetMyAvatarOutput {
 /** Replaces the caller's profile photo with a JPEG sent as base64. */
 export function setMyAvatar(input: SetMyAvatarInput): Promise<SetMyAvatarOutput> {
   return api.post<SetMyAvatarOutput>(`/api/public/me/avatar`, input);
+}
+
+export interface SharePlanLinkInput {
+  id: string;
+}
+export interface SharePlanLinkOutput {
+  url: string;
+}
+/** Returns the plan's join link, making one when it has none. Organisers only. */
+export function sharePlanLink(input: SharePlanLinkInput): Promise<SharePlanLinkOutput> {
+  const { id, ...rest } = input;
+  return api.post<SharePlanLinkOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/link`, rest);
+}
+
+export interface TurnOffPlanLinkInput {
+  id: string;
+}
+export interface TurnOffPlanLinkOutput {
+  ok: true | "__unknown__";
+}
+/** Deletes the plan's join link, so it stops working. People who joined stay. Organisers only. */
+export function turnOffPlanLink(input: TurnOffPlanLinkInput): Promise<TurnOffPlanLinkOutput> {
+  const { id, ...rest } = input;
+  return api.delete<TurnOffPlanLinkOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/link` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as TurnOffPlanLinkOutput);
 }
 
 export interface UnblockPersonInput {
