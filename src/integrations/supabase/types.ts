@@ -288,6 +288,8 @@ export type Database = {
           id: string
           proposed_date: string
           start_time: string | null
+          suggested_by: string | null
+          suggested_by_guest: string | null
         }
         ComputedFields: never
         Insert: {
@@ -298,6 +300,8 @@ export type Database = {
           id?: string
           proposed_date: string
           start_time?: string | null
+          suggested_by?: string | null
+          suggested_by_guest?: string | null
         }
         Update: {
           created_at?: string
@@ -307,6 +311,8 @@ export type Database = {
           id?: string
           proposed_date?: string
           start_time?: string | null
+          suggested_by?: string | null
+          suggested_by_guest?: string | null
         }
         Relationships: [
           {
@@ -314,6 +320,13 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_date_options_suggested_by_guest_fkey"
+            columns: ["suggested_by_guest"]
+            isOneToOne: false
+            referencedRelation: "event_link_guests"
             referencedColumns: ["id"]
           },
         ]
@@ -418,6 +431,7 @@ export type Database = {
           name: string
           status: string
           updated_at: string
+          voted_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -428,6 +442,7 @@ export type Database = {
           name: string
           status: string
           updated_at?: string
+          voted_at?: string | null
         }
         Update: {
           created_at?: string
@@ -437,6 +452,7 @@ export type Database = {
           name?: string
           status?: string
           updated_at?: string
+          voted_at?: string | null
         }
         Relationships: [
           {
@@ -520,6 +536,33 @@ export type Database = {
           },
         ]
       }
+      event_poll_voters: {
+        Row: {
+          event_id: string
+          user_id: string
+          voted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          user_id: string
+          voted_at?: string
+        }
+        Update: {
+          event_id?: string
+          user_id?: string
+          voted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_poll_voters_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_time_options: {
         Row: {
           created_at: string
@@ -527,6 +570,8 @@ export type Database = {
           event_id: string
           id: string
           start_time: string
+          suggested_by: string | null
+          suggested_by_guest: string | null
         }
         ComputedFields: never
         Insert: {
@@ -535,6 +580,8 @@ export type Database = {
           event_id: string
           id?: string
           start_time: string
+          suggested_by?: string | null
+          suggested_by_guest?: string | null
         }
         Update: {
           created_at?: string
@@ -542,6 +589,8 @@ export type Database = {
           event_id?: string
           id?: string
           start_time?: string
+          suggested_by?: string | null
+          suggested_by_guest?: string | null
         }
         Relationships: [
           {
@@ -549,6 +598,13 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_time_options_suggested_by_guest_fkey"
+            columns: ["suggested_by_guest"]
+            isOneToOne: false
+            referencedRelation: "event_link_guests"
             referencedColumns: ["id"]
           },
         ]
@@ -593,6 +649,7 @@ export type Database = {
           id: string
           link: string | null
           suggested_by: string
+          suggested_by_guest: string | null
           title: string
         }
         ComputedFields: never
@@ -602,6 +659,7 @@ export type Database = {
           id?: string
           link?: string | null
           suggested_by: string
+          suggested_by_guest?: string | null
           title: string
         }
         Update: {
@@ -610,9 +668,18 @@ export type Database = {
           id?: string
           link?: string | null
           suggested_by?: string
+          suggested_by_guest?: string | null
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "event_what_options_suggested_by_guest_fkey"
+            columns: ["suggested_by_guest"]
+            isOneToOne: false
+            referencedRelation: "event_link_guests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_what_votes: {
         Row: {
@@ -659,6 +726,7 @@ export type Database = {
           emoji: string
           end_date: string | null
           end_time: string | null
+          guests_can_add_options: boolean
           id: string
           is_trip: boolean
           latitude: number | null
@@ -668,6 +736,9 @@ export type Database = {
           longitude: number | null
           notes: string | null
           poll_deadline: string | null
+          poll_remind_closing_day: boolean
+          poll_remind_day_before: boolean
+          poll_status: string | null
           time: string | null
           time_confirmed: boolean
           title: string
@@ -686,6 +757,7 @@ export type Database = {
           emoji?: string
           end_date?: string | null
           end_time?: string | null
+          guests_can_add_options?: boolean
           id?: string
           is_trip?: boolean
           latitude?: number | null
@@ -695,6 +767,9 @@ export type Database = {
           longitude?: number | null
           notes?: string | null
           poll_deadline?: string | null
+          poll_remind_closing_day?: boolean
+          poll_remind_day_before?: boolean
+          poll_status?: string | null
           time?: string | null
           time_confirmed?: boolean
           title: string
@@ -712,6 +787,7 @@ export type Database = {
           emoji?: string
           end_date?: string | null
           end_time?: string | null
+          guests_can_add_options?: boolean
           id?: string
           is_trip?: boolean
           latitude?: number | null
@@ -721,6 +797,9 @@ export type Database = {
           longitude?: number | null
           notes?: string | null
           poll_deadline?: string | null
+          poll_remind_closing_day?: boolean
+          poll_remind_day_before?: boolean
+          poll_status?: string | null
           time?: string | null
           time_confirmed?: boolean
           title?: string
@@ -1285,6 +1364,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_poll_option: {
+        Args: {
+          _date?: string
+          _end_date?: string
+          _end_time?: string
+          _event_id: string
+          _kind: string
+          _start_time?: string
+          _title?: string
+        }
+        Returns: string
+      }
+      add_poll_option_checked: {
+        Args: {
+          _date: string
+          _end: string
+          _end_date: string
+          _event_id: string
+          _guest: string
+          _is_admin: boolean
+          _kind: string
+          _start: string
+          _title: string
+          _user: string
+        }
+        Returns: string
+      }
       can_share_calendar_with: { Args: { _other: string }; Returns: boolean }
       claim_push_delivery: {
         Args: { _id: string }
@@ -1493,7 +1599,25 @@ export type Database = {
           status: string
         }[]
       }
+      plan_poll_open: { Args: { _event_id: string }; Returns: boolean }
+      plan_poll_progress: { Args: { _event_id: string }; Returns: Json }
+      plan_poll_votes: {
+        Args: { _event_id: string }
+        Returns: {
+          kind: string
+          option_id: string
+          votes: number
+        }[]
+      }
       plan_polls_closed: { Args: { _event_id: string }; Returns: boolean }
+      poll_option_votes: {
+        Args: { _event_id: string }
+        Returns: {
+          kind: string
+          option_id: string
+          votes: number
+        }[]
+      }
       profile_related: { Args: { _other: string }; Returns: boolean }
       purge_account_data: { Args: { _user_id: string }; Returns: undefined }
       recently_nudged_guests: {
@@ -1503,6 +1627,10 @@ export type Database = {
         }[]
       }
       remove_plan_link_guest: { Args: { _guest_id: string }; Returns: boolean }
+      remove_poll_option: {
+        Args: { _kind: string; _option_id: string }
+        Returns: boolean
+      }
       reply_to_invite_as_guest: {
         Args: {
           _guest_key?: string
@@ -1525,6 +1653,36 @@ export type Database = {
           user_id: string
           username: string
         }[]
+      }
+      send_invite_poll_votes: {
+        Args: {
+          _date_ids?: string[]
+          _guest_key?: string
+          _name: string
+          _new_options?: Json
+          _time_ids?: string[]
+          _token: string
+          _what_ids?: string[]
+        }
+        Returns: string
+      }
+      send_poll_votes: {
+        Args: {
+          _date_ids?: string[]
+          _event_id: string
+          _time_ids?: string[]
+          _what_ids?: string[]
+        }
+        Returns: boolean
+      }
+      set_plan_from_poll: {
+        Args: {
+          _date_option_id?: string
+          _event_id: string
+          _time_option_id?: string
+          _what_option_id?: string
+        }
+        Returns: Json
       }
       shared_calendar_plans: {
         Args: { _friend_id: string; _from: string; _to: string }

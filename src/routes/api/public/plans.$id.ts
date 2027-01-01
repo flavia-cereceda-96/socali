@@ -17,6 +17,7 @@ import {
   toPlan,
   type EventRow,
 } from "@/lib/api-schemas/plan";
+import { nextReminderDay } from "@/lib/api-schemas/poll";
 
 const Vote = z.enum(["yes", "no"]);
 const vote = (value: string | undefined): z.infer<typeof Vote> | null =>
@@ -24,6 +25,12 @@ const vote = (value: string | undefined): z.infer<typeof Vote> | null =>
 const rsvp = (value: string): z.infer<typeof RsvpStatus> =>
   value === "confirmed" || value === "declined" ? value : "pending";
 const hhmm = (value: string | null) => (value ? value.slice(0, 5) : null);
+
+// Who put an option there, and whether the caller may take it away.
+const OptionOwner = {
+  addedBy: z.enum(["organiser", "me", "friend"]).optional(),
+  canRemove: z.boolean().optional(),
+};
 
 const PlanDetail = z.object({
   plan: Plan,
@@ -44,11 +51,22 @@ const PlanDetail = z.object({
       role: z.enum(["organiser", "co-organiser", "guest"]),
       // Asked to reply within the last hour, so not to be asked again yet. Organisers only.
       nudged: z.boolean().optional(),
+      // After the vote is settled, organisers only: true when this person voted for everything that was chosen,
+      // false when they voted for something else; left out when they didn't vote.
+      votedForThis: z.boolean().optional(),
     }),
   ),
   // People who answered the plan's link with a name only, without an account.
   outsideGuests: z
-    .array(z.object({ id: z.uuid(), name: z.string(), going: z.boolean() }))
+    .array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        going: z.boolean(),
+        // pending: voted by link and still to say if they're going.
+        status: RsvpStatus.optional(),
+      }),
+    )
     .optional(),
   dateOptions: z.array(
     z.object({
@@ -60,6 +78,7 @@ const PlanDetail = z.object({
       endTime: z.string().nullable(),
       yesCount: z.number().int(),
       myVote: Vote.nullable(),
+      ...OptionOwner,
     }),
   ),
   // The times put to a vote, while the time is still open.
@@ -71,6 +90,7 @@ const PlanDetail = z.object({
         endTime: z.string().nullable(),
         yesCount: z.number().int(),
         myVote: Vote.nullable(),
+        ...OptionOwner,
       }),
     )
     .optional(),
@@ -80,6 +100,42 @@ const PlanDetail = z.object({
       deadline: z.string().nullable(),
       closed: z.boolean(),
       ideasPickOne: z.boolean(),
+      // open: the group votes and nobody can say "going" yet. set: the organisers settled it. null: no poll.
+      status: z.enum(["open", "set"]).nullable().optional(),
+      // The questions that are, or were, put to a vote.
+      questions: z.array(z.enum(["day", "time", "idea"])).optional(),
+      guestsCanAdd: z.boolean().optional(),
+      remindDayBefore: z.boolean().optional(),
+      remindClosingDay: z.boolean().optional(),
+      // The day Cali next reminds people who haven't voted; null when no reminder is left.
+      nextReminder: z.string().nullable().optional(),
+      iVoted: z.boolean().optional(),
+      // "5 of 8 voted": guests who haven't declined, link guests who voted, and the organiser once they voted.
+      votedCount: z.number().int().optional(),
+      peopleCount: z.number().int().optional(),
+      // People with an account who voted and haven't declined.
+      voters: z.array(Person).optional(),
+      // Organisers only: people with an account who still have to vote.
+      missing: z.array(Person).optional(),
+      // Organisers only: what each voter chose, without names, to see for how many a combination works.
+      ballots: z
+        .array(
+          z.object({
+            dateIds: z.array(z.uuid()),
+            timeIds: z.array(z.uuid()),
+            ideaIds: z.array(z.uuid()),
+          }),
+        )
+        .optional(),
+      // After the vote is settled: whether the caller voted for what was chosen. null for a question that
+      // wasn't voted on.
+      myVotes: z
+        .object({
+          day: z.boolean().nullable(),
+          time: z.boolean().nullable(),
+          idea: z.boolean().nullable(),
+        })
+        .optional(),
     })
     .optional(),
   ideas: z.array(
@@ -90,16 +146,26 @@ const PlanDetail = z.object({
       yesCount: z.number().int(),
       myVote: Vote.nullable(),
       chosen: z.boolean(),
+      ...OptionOwner,
     }),
   ),
 });
+
+type Progress = {
+  voted?: number;
+  people?: number;
+  iVoted?: boolean;
+  voterIds?: string[];
+  missingIds?: string[];
+  ballots?: { d?: string[]; t?: string[]; w?: string[] }[];
+};
 
 export const Route = createFileRoute("/api/public/plans/$id")({
   server: {
     handlers: apiHandlers(
       apiGet({
         name: "getPlan",
-        summary: "One plan with its guests, date poll and idea poll.",
+        summary: "One plan with its guests and its poll on the day, the time and what to do.",
         input: z.object({ id: z.uuid() }),
         output: PlanDetail,
         handler: async ({ input, supabase, userId }) => {
@@ -110,7 +176,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               supabase
                 .from("events")
                 .select(
-                  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id, time_confirmed, what_multi_choice, poll_deadline",
+                  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id, time_confirmed, what_multi_choice, poll_deadline, poll_status, guests_can_add_options, poll_remind_day_before, poll_remind_closing_day",
                 )
                 .eq("id", input.id)
                 .maybeSingle(),
@@ -120,19 +186,21 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                 .eq("event_id", input.id),
               supabase
                 .from("event_date_options")
-                .select("id, proposed_date, end_date, start_time, end_time")
+                .select(
+                  "id, proposed_date, end_date, start_time, end_time, suggested_by, suggested_by_guest",
+                )
                 .eq("event_id", input.id)
                 .order("proposed_date", { ascending: true })
                 .order("id", { ascending: true }),
               supabase
                 .from("event_what_options")
-                .select("id, title, link")
+                .select("id, title, link, suggested_by, suggested_by_guest")
                 .eq("event_id", input.id)
                 .order("created_at", { ascending: true })
                 .order("id", { ascending: true }),
               supabase
                 .from("event_time_options")
-                .select("id, start_time, end_time")
+                .select("id, start_time, end_time, suggested_by, suggested_by_guest")
                 .eq("event_id", input.id)
                 .order("start_time", { ascending: true })
                 .order("id", { ascending: true }),
@@ -142,17 +210,25 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           if (!event) throw apiError(404, "Plan not found");
           if (participantRead.error) throw participantRead.error;
           if (whatRead.error) throw whatRead.error;
+          const status =
+            event.poll_status === "open" || event.poll_status === "set"
+              ? event.poll_status
+              : null;
+          const open = status === "open";
           // The date poll only shows while the day is still open.
           if (!event.date_confirmed && optionRead.error) throw optionRead.error;
           const parts = participantRead.data ?? [];
-          const options = event.date_confirmed ? [] : (optionRead.data ?? []);
+          const allDates = optionRead.data ?? [];
+          const options = event.date_confirmed ? [] : allDates;
           const whatOptions = whatRead.data ?? [];
-          const optionIds = options.map((o) => o.id);
-          const whatIds = whatOptions.map((o) => o.id);
           // The time poll only shows while the time is still open.
           if (!event.time_confirmed && timeRead.error) throw timeRead.error;
-          const timeChoices = event.time_confirmed ? [] : (timeRead.data ?? []);
-          const timeIds = timeChoices.map((o) => o.id);
+          const allTimes = timeRead.data ?? [];
+          const timeChoices = event.time_confirmed ? [] : allTimes;
+          // Once a poll is settled, the votes on the chosen options still say who voted for what was picked.
+          const optionIds = (status === "set" ? allDates : options).map((o) => o.id);
+          const timeIds = (status === "set" ? allTimes : timeChoices).map((o) => o.id);
+          const whatIds = whatOptions.map((o) => o.id);
 
           const [
             people,
@@ -161,8 +237,9 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             nudgeRead,
             outsideRead,
             timeVoteRead,
-            linkVoteRead,
+            countRead,
             closedRead,
+            progressRead,
           ] = await Promise.all([
             loadPeople(supabase, [
               event.created_by,
@@ -188,22 +265,27 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                   .select("time_option_id, user_id, vote")
                   .in("time_option_id", timeIds)
               : { data: [], error: null },
-            supabase.rpc("plan_link_guest_votes", { _event_id: input.id }),
+            // One count for everyone: link votes included, votes of people who declined a poll left out.
+            supabase.rpc("plan_poll_votes", { _event_id: input.id }),
             supabase.rpc("plan_polls_closed", { _event_id: input.id }),
+            status
+              ? supabase.rpc("plan_poll_progress", { _event_id: input.id })
+              : { data: null, error: null },
           ]);
           if (timeVoteRead.error) throw timeVoteRead.error;
           if (closedRead.error) throw closedRead.error;
+          if (countRead.error) throw countRead.error;
+          if (progressRead.error) throw progressRead.error;
+          const closed = closedRead.data === true;
           const timeVotes = timeVoteRead.data ?? [];
-          // Votes from people who answered the link by name count with everyone else's. Not knowing them must not
-          // keep the plan from opening.
-          const linkVotes = new Map(
-            (linkVoteRead.data ?? []).map((v) => [
+          const counts = new Map(
+            (countRead.data ?? []).map((v) => [
               `${v.kind}:${v.option_id}`,
               v.votes,
             ]),
           );
-          const byLink = (kind: string, optionId: string) =>
-            linkVotes.get(`${kind}:${optionId}`) ?? 0;
+          const yes = (kind: string, optionId: string) =>
+            counts.get(`${kind}:${optionId}`) ?? 0;
           // Not knowing who was nudged must not keep the plan from opening.
           const nudged = new Set(
             (nudgeRead.data ?? []).map((row) => row.nudged_user_id),
@@ -218,6 +300,69 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           const canManage = isMine || mine?.role === "co-admin";
           const organiser =
             people.get(event.created_by) ?? unknownPerson(event.created_by);
+
+          const progress = (progressRead.data ?? {}) as Progress;
+          const voterIds = progress.voterIds ?? [];
+
+          // What was chosen, once the poll is settled: the option that matches the plan's day and time.
+          const chosenDate =
+            status === "set" && event.date
+              ? allDates.find(
+                  (o) =>
+                    o.proposed_date === event.date &&
+                    (o.end_date && o.end_date > o.proposed_date
+                      ? o.end_date
+                      : null) === (event.end_date ?? null),
+                )
+              : undefined;
+          const chosenTime =
+            status === "set" && event.time
+              ? allTimes.find(
+                  (o) =>
+                    o.start_time === event.time &&
+                    (o.end_time ?? null) === (event.end_time ?? null),
+                )
+              : undefined;
+          const chosenIdea =
+            status === "set" ? event.confirmed_what_option_id : null;
+          const votedFor = (who: string) => ({
+            day: allDates.length
+              ? !!chosenDate &&
+                votes.some(
+                  (v) =>
+                    v.user_id === who &&
+                    v.date_option_id === chosenDate.id &&
+                    v.vote === "yes",
+                )
+              : null,
+            time: allTimes.length
+              ? !!chosenTime &&
+                timeVotes.some(
+                  (v) =>
+                    v.user_id === who &&
+                    v.time_option_id === chosenTime.id &&
+                    v.vote === "yes",
+                )
+              : null,
+            idea: whatOptions.length
+              ? !!chosenIdea &&
+                whatVotes.some(
+                  (v) =>
+                    v.user_id === who &&
+                    v.what_option_id === chosenIdea &&
+                    v.vote === "yes",
+                )
+              : null,
+          });
+          const forThis = (who: string) => {
+            if (status !== "set" || !canManage || !voterIds.includes(who))
+              return {};
+            const v = votedFor(who);
+            return {
+              votedForThis:
+                v.day !== false && v.time !== false && v.idea !== false,
+            };
+          };
 
           const guests = [
             {
@@ -244,77 +389,161 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                       ? ("co-organiser" as const)
                       : ("guest" as const),
                   ...(canManage ? { nudged: nudged.has(p.user_id) } : {}),
+                  ...forThis(p.user_id),
                 },
               ];
             }),
           ];
           // Not knowing the outside guests must not keep the plan from opening. Like other guests, people who
-          // aren't organising see who is going; who declined is for the organisers.
+          // aren't organising see who is going; who declined or hasn't answered is for the organisers.
           const outsideGuests = (outsideRead.data ?? [])
             .filter((g) => canManage || g.status === "confirmed")
             .map((g) => ({
               id: g.id,
               name: g.name,
               going: g.status === "confirmed",
+              status: rsvp(g.status),
             }));
           const going = guests
             .filter((g) => g.status === "confirmed")
             .map((g) => g.person);
 
+          // Who added an option, and whether the caller may remove it: organisers any, people their own while
+          // voting runs. A question always keeps one option.
+          const owner = (
+            o: { suggested_by: string | null; suggested_by_guest: string | null },
+            total: number,
+          ) => {
+            const addedBy = o.suggested_by_guest
+              ? ("friend" as const)
+              : !o.suggested_by || o.suggested_by === event.created_by
+                ? ("organiser" as const)
+                : o.suggested_by === userId
+                  ? ("me" as const)
+                  : ("friend" as const);
+            return {
+              addedBy,
+              canRemove:
+                open &&
+                total > 1 &&
+                (canManage || (addedBy === "me" && !closed)),
+            };
+          };
+
           const dateOptions: z.input<typeof PlanDetail>["dateOptions"] =
-            options.map((o) => {
-              const cast = votes.filter((v) => v.date_option_id === o.id);
-              return {
-                id: o.id,
-                date: o.proposed_date,
-                endDate:
-                  o.end_date && o.end_date > o.proposed_date
-                    ? o.end_date
-                    : null,
-                startTime: hhmm(o.start_time),
-                endTime: hhmm(o.end_time),
-                yesCount:
-                  cast.filter((v) => v.vote === "yes").length +
-                  byLink("date", o.id),
-                myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
-              };
-            });
-
-          const ideas = whatOptions.map((o) => {
-            const cast = whatVotes.filter((v) => v.what_option_id === o.id);
-            return {
+            options.map((o) => ({
               id: o.id,
-              title: o.title,
-              link: o.link,
-              yesCount:
-                cast.filter((v) => v.vote === "yes").length +
-                byLink("what", o.id),
-              myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
-              chosen: event.confirmed_what_option_id === o.id,
-            };
-          });
-
-          const timeOptions = timeChoices.map((o) => {
-            const cast = timeVotes.filter((v) => v.time_option_id === o.id);
-            return {
-              id: o.id,
-              startTime: o.start_time.slice(0, 5),
+              date: o.proposed_date,
+              endDate:
+                o.end_date && o.end_date > o.proposed_date ? o.end_date : null,
+              startTime: hhmm(o.start_time),
               endTime: hhmm(o.end_time),
-              yesCount:
-                cast.filter((v) => v.vote === "yes").length +
-                byLink("time", o.id),
-              myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
-            };
-          });
+              yesCount: yes("date", o.id),
+              myVote: vote(
+                votes.find(
+                  (v) => v.date_option_id === o.id && v.user_id === userId,
+                )?.vote,
+              ),
+              ...owner(o, options.length),
+            }));
+
+          const ideas = whatOptions.map((o) => ({
+            id: o.id,
+            title: o.title,
+            link: o.link,
+            yesCount: yes("what", o.id),
+            myVote: vote(
+              whatVotes.find(
+                (v) => v.what_option_id === o.id && v.user_id === userId,
+              )?.vote,
+            ),
+            chosen: event.confirmed_what_option_id === o.id,
+            ...owner(o, whatOptions.length),
+          }));
+
+          const timeOptions = timeChoices.map((o) => ({
+            id: o.id,
+            startTime: o.start_time.slice(0, 5),
+            endTime: hhmm(o.end_time),
+            yesCount: yes("time", o.id),
+            myVote: vote(
+              timeVotes.find(
+                (v) => v.time_option_id === o.id && v.user_id === userId,
+              )?.vote,
+            ),
+            ...owner(o, timeChoices.length),
+          }));
+
+          const questions: ("day" | "time" | "idea")[] = !status
+            ? []
+            : open
+              ? [
+                  ...(!event.date_confirmed ? (["day"] as const) : []),
+                  ...(!event.time_confirmed ? (["time"] as const) : []),
+                  ...(!event.confirmed_what_option_id && whatOptions.length
+                    ? (["idea"] as const)
+                    : []),
+                ]
+              : [
+                  ...(allDates.length ? (["day"] as const) : []),
+                  ...(allTimes.length ? (["time"] as const) : []),
+                  ...(whatOptions.length ? (["idea"] as const) : []),
+                ];
+          const person = (id: string) => {
+            const found = people.get(id);
+            return found ? [found] : [];
+          };
+          // The earliest day it can be anywhere, so a reminder that is still to come somewhere is never hidden.
+          const today = new Date(Date.now() - 12 * 3_600_000)
+            .toISOString()
+            .slice(0, 10);
 
           return {
             timeOptions,
             poll: {
               deadline: event.poll_deadline,
-              closed: closedRead.data === true,
+              closed,
               ideasPickOne: !event.what_multi_choice,
+              status,
+              questions,
+              ...(status
+                ? {
+                    guestsCanAdd: event.guests_can_add_options,
+                    remindDayBefore: event.poll_remind_day_before,
+                    remindClosingDay: event.poll_remind_closing_day,
+                    nextReminder: open
+                      ? nextReminderDay(
+                          event.poll_deadline,
+                          event.poll_remind_day_before,
+                          event.poll_remind_closing_day,
+                          today,
+                        )
+                      : null,
+                    iVoted: progress.iVoted === true,
+                    votedCount: progress.voted ?? 0,
+                    peopleCount: progress.people ?? 0,
+                    voters: voterIds.flatMap(person),
+                    ...(canManage
+                      ? {
+                          missing: (progress.missingIds ?? []).flatMap(person),
+                          ballots: (progress.ballots ?? []).map((b) => ({
+                            dateIds: b.d ?? [],
+                            timeIds: b.t ?? [],
+                            ideaIds: b.w ?? [],
+                          })),
+                        }
+                      : {}),
+                    ...(status === "set" ? { myVotes: votedFor(userId) } : {}),
+                  }
+                : {}),
             },
-            plan: toPlan(event as EventRow, userId, mine?.status, going),
+            plan: toPlan(
+              event as EventRow,
+              userId,
+              mine?.status,
+              going,
+              progress.iVoted === true,
+            ),
             notes: event.notes,
             linkUrl: event.link_url,
             linkLabel: event.link_label,
@@ -401,6 +630,25 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               : {}),
           };
           if (Object.keys(changes).length === 0) return { id: input.id };
+          // While the group votes, the day and the time come out of the vote, not out of an edit.
+          if (
+            input.date !== undefined ||
+            input.endDate !== undefined ||
+            input.time !== undefined ||
+            input.endTime !== undefined
+          ) {
+            const { data: current, error: currentError } = await supabase
+              .from("events")
+              .select("poll_status")
+              .eq("id", input.id)
+              .maybeSingle();
+            if (currentError) throw currentError;
+            if (current?.poll_status === "open")
+              throw apiError(
+                409,
+                "The group is still voting on this plan. Set the plan from the votes to fix the day and time.",
+              );
+          }
           // Row-level security lets only the organisers change a plan.
           const { data, error } = await supabase
             .from("events")

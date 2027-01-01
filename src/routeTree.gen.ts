@@ -53,6 +53,7 @@ import { Route as ApiPublicCommentsIdRouteImport } from './routes/api/public/com
 import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/public/friend-requests.$id'
 import { Route as ApiPublicFriendsBusyDaysRouteImport } from './routes/api/public/friends.busy-days'
 import { Route as ApiPublicFriendsCatchUpRouteImport } from './routes/api/public/friends.catch-up'
+import { Route as ApiPublicFriendsFreeCalendarRouteImport } from './routes/api/public/friends.free-calendar'
 import { Route as ApiPublicFriendsFreeDaysRouteImport } from './routes/api/public/friends.free-days'
 import { Route as ApiPublicGroupsIdRouteImport } from './routes/api/public/groups.$id'
 import { Route as ApiPublicInvitesTokenRouteImport } from './routes/api/public/invites.$token'
@@ -65,6 +66,7 @@ import { Route as ApiPublicDateOptionsIdVoteRouteImport } from './routes/api/pub
 import { Route as ApiPublicGroupsIdInvitationRouteImport } from './routes/api/public/groups.$id.invitation'
 import { Route as ApiPublicGroupsIdMembersRouteImport } from './routes/api/public/groups.$id.members'
 import { Route as ApiPublicIdeaOptionsIdVoteRouteImport } from './routes/api/public/idea-options.$id.vote'
+import { Route as ApiPublicInvitesTokenJoinRouteImport } from './routes/api/public/invites.$token.join'
 import { Route as ApiPublicPlansIdCommentsRouteImport } from './routes/api/public/plans.$id.comments'
 import { Route as ApiPublicPlansIdConfirmDateRouteImport } from './routes/api/public/plans.$id.confirm-date'
 import { Route as ApiPublicPlansIdConfirmIdeaRouteImport } from './routes/api/public/plans.$id.confirm-idea'
@@ -75,7 +77,10 @@ import { Route as ApiPublicPlansIdLinkRouteImport } from './routes/api/public/pl
 import { Route as ApiPublicPlansIdNudgesRouteImport } from './routes/api/public/plans.$id.nudges'
 import { Route as ApiPublicPlansIdOutsideGuestsRouteImport } from './routes/api/public/plans.$id.outside-guests'
 import { Route as ApiPublicPlansIdPhotosRouteImport } from './routes/api/public/plans.$id.photos'
+import { Route as ApiPublicPlansIdPollOptionsRouteImport } from './routes/api/public/plans.$id.poll-options'
 import { Route as ApiPublicPlansIdRsvpRouteImport } from './routes/api/public/plans.$id.rsvp'
+import { Route as ApiPublicPlansIdSetRouteImport } from './routes/api/public/plans.$id.set'
+import { Route as ApiPublicPlansIdVotesRouteImport } from './routes/api/public/plans.$id.votes'
 import { Route as ApiPublicTimeOptionsIdVoteRouteImport } from './routes/api/public/time-options.$id.vote'
 
 const IndexRoute = IndexRouteImport.update({
@@ -304,6 +309,12 @@ const ApiPublicFriendsCatchUpRoute = ApiPublicFriendsCatchUpRouteImport.update({
   path: '/catch-up',
   getParentRoute: () => ApiPublicFriendsRoute,
 } as any)
+const ApiPublicFriendsFreeCalendarRoute =
+  ApiPublicFriendsFreeCalendarRouteImport.update({
+    id: '/free-calendar',
+    path: '/free-calendar',
+    getParentRoute: () => ApiPublicFriendsRoute,
+  } as any)
 const ApiPublicFriendsFreeDaysRoute =
   ApiPublicFriendsFreeDaysRouteImport.update({
     id: '/free-days',
@@ -369,6 +380,12 @@ const ApiPublicIdeaOptionsIdVoteRoute =
     path: '/api/public/idea-options/$id/vote',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicInvitesTokenJoinRoute =
+  ApiPublicInvitesTokenJoinRouteImport.update({
+    id: '/join',
+    path: '/join',
+    getParentRoute: () => ApiPublicInvitesTokenRoute,
+  } as any)
 const ApiPublicPlansIdCommentsRoute =
   ApiPublicPlansIdCommentsRouteImport.update({
     id: '/comments',
@@ -424,9 +441,25 @@ const ApiPublicPlansIdPhotosRoute = ApiPublicPlansIdPhotosRouteImport.update({
   path: '/photos',
   getParentRoute: () => ApiPublicPlansIdRoute,
 } as any)
+const ApiPublicPlansIdPollOptionsRoute =
+  ApiPublicPlansIdPollOptionsRouteImport.update({
+    id: '/poll-options',
+    path: '/poll-options',
+    getParentRoute: () => ApiPublicPlansIdRoute,
+  } as any)
 const ApiPublicPlansIdRsvpRoute = ApiPublicPlansIdRsvpRouteImport.update({
   id: '/rsvp',
   path: '/rsvp',
+  getParentRoute: () => ApiPublicPlansIdRoute,
+} as any)
+const ApiPublicPlansIdSetRoute = ApiPublicPlansIdSetRouteImport.update({
+  id: '/set',
+  path: '/set',
+  getParentRoute: () => ApiPublicPlansIdRoute,
+} as any)
+const ApiPublicPlansIdVotesRoute = ApiPublicPlansIdVotesRouteImport.update({
+  id: '/votes',
+  path: '/votes',
   getParentRoute: () => ApiPublicPlansIdRoute,
 } as any)
 const ApiPublicTimeOptionsIdVoteRoute =
@@ -481,9 +514,10 @@ export interface FileRoutesByFullPath {
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
+  '/api/public/friends/free-calendar': typeof ApiPublicFriendsFreeCalendarRoute
   '/api/public/friends/free-days': typeof ApiPublicFriendsFreeDaysRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
-  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRoute
+  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
@@ -493,6 +527,7 @@ export interface FileRoutesByFullPath {
   '/api/public/groups/$id/invitation': typeof ApiPublicGroupsIdInvitationRoute
   '/api/public/groups/$id/members': typeof ApiPublicGroupsIdMembersRoute
   '/api/public/idea-options/$id/vote': typeof ApiPublicIdeaOptionsIdVoteRoute
+  '/api/public/invites/$token/join': typeof ApiPublicInvitesTokenJoinRoute
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
   '/api/public/plans/$id/confirm-idea': typeof ApiPublicPlansIdConfirmIdeaRoute
@@ -503,7 +538,10 @@ export interface FileRoutesByFullPath {
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/outside-guests': typeof ApiPublicPlansIdOutsideGuestsRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
+  '/api/public/plans/$id/poll-options': typeof ApiPublicPlansIdPollOptionsRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
+  '/api/public/plans/$id/set': typeof ApiPublicPlansIdSetRoute
+  '/api/public/plans/$id/votes': typeof ApiPublicPlansIdVotesRoute
   '/api/public/time-options/$id/vote': typeof ApiPublicTimeOptionsIdVoteRoute
 }
 export interface FileRoutesByTo {
@@ -551,9 +589,10 @@ export interface FileRoutesByTo {
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
+  '/api/public/friends/free-calendar': typeof ApiPublicFriendsFreeCalendarRoute
   '/api/public/friends/free-days': typeof ApiPublicFriendsFreeDaysRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
-  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRoute
+  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
@@ -563,6 +602,7 @@ export interface FileRoutesByTo {
   '/api/public/groups/$id/invitation': typeof ApiPublicGroupsIdInvitationRoute
   '/api/public/groups/$id/members': typeof ApiPublicGroupsIdMembersRoute
   '/api/public/idea-options/$id/vote': typeof ApiPublicIdeaOptionsIdVoteRoute
+  '/api/public/invites/$token/join': typeof ApiPublicInvitesTokenJoinRoute
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
   '/api/public/plans/$id/confirm-idea': typeof ApiPublicPlansIdConfirmIdeaRoute
@@ -573,7 +613,10 @@ export interface FileRoutesByTo {
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/outside-guests': typeof ApiPublicPlansIdOutsideGuestsRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
+  '/api/public/plans/$id/poll-options': typeof ApiPublicPlansIdPollOptionsRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
+  '/api/public/plans/$id/set': typeof ApiPublicPlansIdSetRoute
+  '/api/public/plans/$id/votes': typeof ApiPublicPlansIdVotesRoute
   '/api/public/time-options/$id/vote': typeof ApiPublicTimeOptionsIdVoteRoute
 }
 export interface FileRoutesById {
@@ -622,9 +665,10 @@ export interface FileRoutesById {
   '/api/public/friend-requests/$id': typeof ApiPublicFriendRequestsIdRoute
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
+  '/api/public/friends/free-calendar': typeof ApiPublicFriendsFreeCalendarRoute
   '/api/public/friends/free-days': typeof ApiPublicFriendsFreeDaysRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
-  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRoute
+  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRouteWithChildren
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
@@ -634,6 +678,7 @@ export interface FileRoutesById {
   '/api/public/groups/$id/invitation': typeof ApiPublicGroupsIdInvitationRoute
   '/api/public/groups/$id/members': typeof ApiPublicGroupsIdMembersRoute
   '/api/public/idea-options/$id/vote': typeof ApiPublicIdeaOptionsIdVoteRoute
+  '/api/public/invites/$token/join': typeof ApiPublicInvitesTokenJoinRoute
   '/api/public/plans/$id/comments': typeof ApiPublicPlansIdCommentsRoute
   '/api/public/plans/$id/confirm-date': typeof ApiPublicPlansIdConfirmDateRoute
   '/api/public/plans/$id/confirm-idea': typeof ApiPublicPlansIdConfirmIdeaRoute
@@ -644,7 +689,10 @@ export interface FileRoutesById {
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
   '/api/public/plans/$id/outside-guests': typeof ApiPublicPlansIdOutsideGuestsRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
+  '/api/public/plans/$id/poll-options': typeof ApiPublicPlansIdPollOptionsRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
+  '/api/public/plans/$id/set': typeof ApiPublicPlansIdSetRoute
+  '/api/public/plans/$id/votes': typeof ApiPublicPlansIdVotesRoute
   '/api/public/time-options/$id/vote': typeof ApiPublicTimeOptionsIdVoteRoute
 }
 export interface FileRouteTypes {
@@ -694,6 +742,7 @@ export interface FileRouteTypes {
     | '/api/public/friend-requests/$id'
     | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
+    | '/api/public/friends/free-calendar'
     | '/api/public/friends/free-days'
     | '/api/public/groups/$id'
     | '/api/public/invites/$token'
@@ -706,6 +755,7 @@ export interface FileRouteTypes {
     | '/api/public/groups/$id/invitation'
     | '/api/public/groups/$id/members'
     | '/api/public/idea-options/$id/vote'
+    | '/api/public/invites/$token/join'
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
     | '/api/public/plans/$id/confirm-idea'
@@ -716,7 +766,10 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/outside-guests'
     | '/api/public/plans/$id/photos'
+    | '/api/public/plans/$id/poll-options'
     | '/api/public/plans/$id/rsvp'
+    | '/api/public/plans/$id/set'
+    | '/api/public/plans/$id/votes'
     | '/api/public/time-options/$id/vote'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -764,6 +817,7 @@ export interface FileRouteTypes {
     | '/api/public/friend-requests/$id'
     | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
+    | '/api/public/friends/free-calendar'
     | '/api/public/friends/free-days'
     | '/api/public/groups/$id'
     | '/api/public/invites/$token'
@@ -776,6 +830,7 @@ export interface FileRouteTypes {
     | '/api/public/groups/$id/invitation'
     | '/api/public/groups/$id/members'
     | '/api/public/idea-options/$id/vote'
+    | '/api/public/invites/$token/join'
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
     | '/api/public/plans/$id/confirm-idea'
@@ -786,7 +841,10 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/outside-guests'
     | '/api/public/plans/$id/photos'
+    | '/api/public/plans/$id/poll-options'
     | '/api/public/plans/$id/rsvp'
+    | '/api/public/plans/$id/set'
+    | '/api/public/plans/$id/votes'
     | '/api/public/time-options/$id/vote'
   id:
     | '__root__'
@@ -834,6 +892,7 @@ export interface FileRouteTypes {
     | '/api/public/friend-requests/$id'
     | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
+    | '/api/public/friends/free-calendar'
     | '/api/public/friends/free-days'
     | '/api/public/groups/$id'
     | '/api/public/invites/$token'
@@ -846,6 +905,7 @@ export interface FileRouteTypes {
     | '/api/public/groups/$id/invitation'
     | '/api/public/groups/$id/members'
     | '/api/public/idea-options/$id/vote'
+    | '/api/public/invites/$token/join'
     | '/api/public/plans/$id/comments'
     | '/api/public/plans/$id/confirm-date'
     | '/api/public/plans/$id/confirm-idea'
@@ -856,7 +916,10 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/nudges'
     | '/api/public/plans/$id/outside-guests'
     | '/api/public/plans/$id/photos'
+    | '/api/public/plans/$id/poll-options'
     | '/api/public/plans/$id/rsvp'
+    | '/api/public/plans/$id/set'
+    | '/api/public/plans/$id/votes'
     | '/api/public/time-options/$id/vote'
   fileRoutesById: FileRoutesById
 }
@@ -900,7 +963,7 @@ export interface RootRouteChildren {
   PeopleGroupsNewRoute: typeof PeopleGroupsNewRoute
   ApiPublicCommentsIdRoute: typeof ApiPublicCommentsIdRoute
   ApiPublicFriendRequestsIdRoute: typeof ApiPublicFriendRequestsIdRoute
-  ApiPublicInvitesTokenRoute: typeof ApiPublicInvitesTokenRoute
+  ApiPublicInvitesTokenRoute: typeof ApiPublicInvitesTokenRouteWithChildren
   ApiPublicPhotosIdRoute: typeof ApiPublicPhotosIdRoute
   ApiPublicDateOptionsIdVoteRoute: typeof ApiPublicDateOptionsIdVoteRoute
   ApiPublicIdeaOptionsIdVoteRoute: typeof ApiPublicIdeaOptionsIdVoteRoute
@@ -1217,6 +1280,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFriendsCatchUpRouteImport
       parentRoute: typeof ApiPublicFriendsRoute
     }
+    '/api/public/friends/free-calendar': {
+      id: '/api/public/friends/free-calendar'
+      path: '/free-calendar'
+      fullPath: '/api/public/friends/free-calendar'
+      preLoaderRoute: typeof ApiPublicFriendsFreeCalendarRouteImport
+      parentRoute: typeof ApiPublicFriendsRoute
+    }
     '/api/public/friends/free-days': {
       id: '/api/public/friends/free-days'
       path: '/free-days'
@@ -1301,6 +1371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIdeaOptionsIdVoteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/invites/$token/join': {
+      id: '/api/public/invites/$token/join'
+      path: '/join'
+      fullPath: '/api/public/invites/$token/join'
+      preLoaderRoute: typeof ApiPublicInvitesTokenJoinRouteImport
+      parentRoute: typeof ApiPublicInvitesTokenRoute
+    }
     '/api/public/plans/$id/comments': {
       id: '/api/public/plans/$id/comments'
       path: '/comments'
@@ -1371,11 +1448,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPlansIdPhotosRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
+    '/api/public/plans/$id/poll-options': {
+      id: '/api/public/plans/$id/poll-options'
+      path: '/poll-options'
+      fullPath: '/api/public/plans/$id/poll-options'
+      preLoaderRoute: typeof ApiPublicPlansIdPollOptionsRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
     '/api/public/plans/$id/rsvp': {
       id: '/api/public/plans/$id/rsvp'
       path: '/rsvp'
       fullPath: '/api/public/plans/$id/rsvp'
       preLoaderRoute: typeof ApiPublicPlansIdRsvpRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
+    '/api/public/plans/$id/set': {
+      id: '/api/public/plans/$id/set'
+      path: '/set'
+      fullPath: '/api/public/plans/$id/set'
+      preLoaderRoute: typeof ApiPublicPlansIdSetRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
+    '/api/public/plans/$id/votes': {
+      id: '/api/public/plans/$id/votes'
+      path: '/votes'
+      fullPath: '/api/public/plans/$id/votes'
+      preLoaderRoute: typeof ApiPublicPlansIdVotesRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
     '/api/public/time-options/$id/vote': {
@@ -1419,12 +1517,14 @@ const ApiPublicCalendarSharesRouteWithChildren =
 interface ApiPublicFriendsRouteChildren {
   ApiPublicFriendsBusyDaysRoute: typeof ApiPublicFriendsBusyDaysRoute
   ApiPublicFriendsCatchUpRoute: typeof ApiPublicFriendsCatchUpRoute
+  ApiPublicFriendsFreeCalendarRoute: typeof ApiPublicFriendsFreeCalendarRoute
   ApiPublicFriendsFreeDaysRoute: typeof ApiPublicFriendsFreeDaysRoute
 }
 
 const ApiPublicFriendsRouteChildren: ApiPublicFriendsRouteChildren = {
   ApiPublicFriendsBusyDaysRoute: ApiPublicFriendsBusyDaysRoute,
   ApiPublicFriendsCatchUpRoute: ApiPublicFriendsCatchUpRoute,
+  ApiPublicFriendsFreeCalendarRoute: ApiPublicFriendsFreeCalendarRoute,
   ApiPublicFriendsFreeDaysRoute: ApiPublicFriendsFreeDaysRoute,
 }
 
@@ -1493,7 +1593,10 @@ interface ApiPublicPlansIdRouteChildren {
   ApiPublicPlansIdNudgesRoute: typeof ApiPublicPlansIdNudgesRoute
   ApiPublicPlansIdOutsideGuestsRoute: typeof ApiPublicPlansIdOutsideGuestsRoute
   ApiPublicPlansIdPhotosRoute: typeof ApiPublicPlansIdPhotosRoute
+  ApiPublicPlansIdPollOptionsRoute: typeof ApiPublicPlansIdPollOptionsRoute
   ApiPublicPlansIdRsvpRoute: typeof ApiPublicPlansIdRsvpRoute
+  ApiPublicPlansIdSetRoute: typeof ApiPublicPlansIdSetRoute
+  ApiPublicPlansIdVotesRoute: typeof ApiPublicPlansIdVotesRoute
 }
 
 const ApiPublicPlansIdRouteChildren: ApiPublicPlansIdRouteChildren = {
@@ -1507,7 +1610,10 @@ const ApiPublicPlansIdRouteChildren: ApiPublicPlansIdRouteChildren = {
   ApiPublicPlansIdNudgesRoute: ApiPublicPlansIdNudgesRoute,
   ApiPublicPlansIdOutsideGuestsRoute: ApiPublicPlansIdOutsideGuestsRoute,
   ApiPublicPlansIdPhotosRoute: ApiPublicPlansIdPhotosRoute,
+  ApiPublicPlansIdPollOptionsRoute: ApiPublicPlansIdPollOptionsRoute,
   ApiPublicPlansIdRsvpRoute: ApiPublicPlansIdRsvpRoute,
+  ApiPublicPlansIdSetRoute: ApiPublicPlansIdSetRoute,
+  ApiPublicPlansIdVotesRoute: ApiPublicPlansIdVotesRoute,
 }
 
 const ApiPublicPlansIdRouteWithChildren =
@@ -1524,6 +1630,19 @@ const ApiPublicPlansRouteChildren: ApiPublicPlansRouteChildren = {
 const ApiPublicPlansRouteWithChildren = ApiPublicPlansRoute._addFileChildren(
   ApiPublicPlansRouteChildren,
 )
+
+interface ApiPublicInvitesTokenRouteChildren {
+  ApiPublicInvitesTokenJoinRoute: typeof ApiPublicInvitesTokenJoinRoute
+}
+
+const ApiPublicInvitesTokenRouteChildren: ApiPublicInvitesTokenRouteChildren = {
+  ApiPublicInvitesTokenJoinRoute: ApiPublicInvitesTokenJoinRoute,
+}
+
+const ApiPublicInvitesTokenRouteWithChildren =
+  ApiPublicInvitesTokenRoute._addFileChildren(
+    ApiPublicInvitesTokenRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -1566,7 +1685,7 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleGroupsNewRoute: PeopleGroupsNewRoute,
   ApiPublicCommentsIdRoute: ApiPublicCommentsIdRoute,
   ApiPublicFriendRequestsIdRoute: ApiPublicFriendRequestsIdRoute,
-  ApiPublicInvitesTokenRoute: ApiPublicInvitesTokenRoute,
+  ApiPublicInvitesTokenRoute: ApiPublicInvitesTokenRouteWithChildren,
   ApiPublicPhotosIdRoute: ApiPublicPhotosIdRoute,
   ApiPublicDateOptionsIdVoteRoute: ApiPublicDateOptionsIdVoteRoute,
   ApiPublicIdeaOptionsIdVoteRoute: ApiPublicIdeaOptionsIdVoteRoute,

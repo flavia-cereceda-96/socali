@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
-import { buildNotification, notificationPath, pushAllowed, pushGrouping } from '../_shared/notificationContent.ts';
+import { buildNotification, notificationPath, planWhen, pushAllowed, pushGrouping, VOTE_MESSAGES } from '../_shared/notificationContent.ts';
 import { apnsJwt, isApnsToken, sendApns } from '../_shared/apns.ts';
 const schema = z.object({ dispatchId: z.string().uuid() }).strict();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -41,9 +41,12 @@ Deno.serve(async req => {
     if (tokenError) throw tokenError;
     const actorProfile = item.source_user_id ? (await admin.from("profiles").select("username, display_name").eq("user_id", item.source_user_id).maybeSingle()).data : null;
     const actor = actorProfile ? (actorProfile.display_name?.trim() || actorProfile.username) : undefined;
-    const event = item.event_id ? (await admin.from('events').select('title').eq('id', item.event_id).maybeSingle()).data?.title : undefined;
+    const plan = item.event_id ? (await admin.from('events').select('title, date, end_date, time, end_time').eq('id', item.event_id).maybeSingle()).data : null;
+    const event = plan?.title;
     const group = item.group_id ? (await admin.from('groups').select('name').eq('id', item.group_id).maybeSingle()).data?.name : undefined;
-    const notification = buildNotification(item.type, actor, event, group, profile?.preferred_language);
+    const notification = buildNotification(item.type, actor, event, group, profile?.preferred_language, item.type === 'plan_set' ? planWhen(plan, profile?.preferred_language ?? 'en') : '');
+    // A message that asks for a vote opens the vote; older app versions ignore the extra field and open the plan.
+    const extra = VOTE_MESSAGES.includes(item.type) ? { open: 'vote' } : {};
     const grouping = pushGrouping(item);
     // Phones reached through Apple go first, so a device Firebase refuses never keeps the alert from them.
     const devices = [...(tokens ?? [])].sort((a, b) => Number(isApnsToken(b.token)) - Number(isApnsToken(a.token)));
@@ -57,7 +60,7 @@ Deno.serve(async req => {
       }
       if (viaApple) {
         const result = await sendApns({ token: device.token, jwt: await apnsJwt(apnsKey!, apnsKeyId!, apnsTeamId!), topic: apnsTopic, title: notification.title, body: notification.body,
-          threadId: grouping.threadId, collapseId: grouping.collapseId, data: { path: notificationPath(item), activityId: item.id, recipientId: item.user_id } });
+          threadId: grouping.threadId, collapseId: grouping.collapseId, data: { path: notificationPath(item), activityId: item.id, recipientId: item.user_id, ...extra } });
         if (result.gone) { await admin.from('user_push_tokens').delete().eq('id', device.id); sent.push(device.id); continue; }
         if (!result.ok) {
           // The reason is Apple's own short code and never carries the device token.
@@ -74,7 +77,7 @@ Deno.serve(async req => {
       const response = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
         method: 'POST', headers: { Authorization: `Bearer ${gatewayKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token: device.token, notification,
-          data: { path: notificationPath(item), activityId: item.id, recipientId: item.user_id },
+          data: { path: notificationPath(item), activityId: item.id, recipientId: item.user_id, ...extra },
           apns: { headers: { 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-collapse-id': grouping.collapseId }, payload: { aps: { sound: 'default', 'thread-id': grouping.threadId } } },
           android: { notification: { tag: grouping.androidTag }, ttl: '86400s' },
         } }),

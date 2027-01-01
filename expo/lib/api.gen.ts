@@ -90,6 +90,24 @@ export function addPlanPhoto(input: AddPlanPhotoInput): Promise<AddPlanPhotoOutp
   return api.post<AddPlanPhotoOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
+export interface AddPollOptionInput {
+  id: string;
+  kind: "day" | "time" | "idea";
+  date?: string;
+  endDate?: string;
+  time?: string;
+  endTime?: string;
+  title?: string;
+}
+export interface AddPollOptionOutput {
+  optionId: string;
+}
+/** Adds one option to a question of a plan's open poll: a day (or first and last day), a time, or an idea. Organisers can always add; friends only when the organiser allowed it, one per question. */
+export function addPollOption(input: AddPollOptionInput): Promise<AddPollOptionOutput> {
+  const { id, ...rest } = input;
+  return api.post<AddPollOptionOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/poll-options`, rest);
+}
+
 export interface AnswerInviteInput {
   token: string;
   status: "confirmed" | "declined";
@@ -99,7 +117,7 @@ export interface AnswerInviteOutput {
   status: "confirmed" | "declined" | "__unknown__";
   isFirstReply: boolean;
 }
-/** The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest. */
+/** The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest. While the group is still voting, "confirmed" joins them as still to answer. */
 export function answerInvite(input: AnswerInviteInput): Promise<AnswerInviteOutput> {
   const { token, ...rest } = input;
   return api.post<AnswerInviteOutput>(`/api/public/invites/${encodeURIComponent(String(token))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["confirmed","declined"]}}}) as AnswerInviteOutput);
@@ -186,6 +204,27 @@ export function countFreeFriends(input: CountFreeFriendsInput): Promise<CountFre
   return api.post<CountFreeFriendsOutput>(`/api/public/friends/free-days`, input);
 }
 
+export interface CountFreeFriendsByDayInput {
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  friendIds: string[];
+  from: string;
+  to: string;
+}
+export interface CountFreeFriendsByDayOutput {
+  total: number;
+  days: {
+    date: string;
+    free: number;
+  }[];
+}
+/** For each day of a range of up to 42 days, how many of the chosen friends have no plan of their own that day. Only numbers are returned, never who is busy or with what. People who are not the caller's accepted friends count as free. */
+export function countFreeFriendsByDay(input: CountFreeFriendsByDayInput): Promise<CountFreeFriendsByDayOutput> {
+  return api.post<CountFreeFriendsByDayOutput>(`/api/public/friends/free-calendar`, input);
+}
+
 export interface CreateGroupInput {
   name: string;
   emoji?: string;
@@ -216,7 +255,7 @@ export interface CreatePlanInput {
   endTime?: string;
   poll?: {
     /**
-     * @minItems 2
+     * @minItems 1
      * @maxItems 6
      */
     dates?: {
@@ -224,7 +263,7 @@ export interface CreatePlanInput {
       endDate?: string;
     }[];
     /**
-     * @minItems 2
+     * @minItems 1
      * @maxItems 6
      */
     times?: {
@@ -232,12 +271,15 @@ export interface CreatePlanInput {
       endTime?: string;
     }[];
     /**
-     * @minItems 2
+     * @minItems 1
      * @maxItems 8
      */
     ideas?: string[];
     ideasPickOne?: boolean;
     deadline?: string;
+    guestsCanAdd?: boolean;
+    remindDayBefore?: boolean;
+    remindClosingDay?: boolean;
   };
   location?: string;
   endDate?: string;
@@ -269,12 +311,15 @@ export interface CreatePlanOutput {
     avatarUrl: string | null;
   }[];
   goingCount: number;
+  pollStatus?: ("open" | "set" | "__unknown__") | null;
+  pollVoted?: boolean;
+  pollDeadline?: string | null;
   planNumber: number;
   invitedCount: number;
 }
 /** Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. */
 export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
-  return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}) as CreatePlanOutput);
+  return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}) as CreatePlanOutput);
 }
 
 export interface DeleteGroupInput {
@@ -407,6 +452,7 @@ export interface GetInviteOutput {
   location: string | null;
   goingCount: number;
   myAnswer: "none" | "pending" | "confirmed" | "declined" | "organiser" | "__unknown__";
+  pollOpen?: boolean;
 }
 /** What a plan's invite link shows when it opens in the phone app, and whether the caller already answered. */
 export function getInvite(input: GetInviteInput): Promise<GetInviteOutput> {
@@ -468,12 +514,15 @@ export interface GetMyPlanHistoryOutput {
       avatarUrl: string | null;
     }[];
     goingCount: number;
+    pollStatus?: ("open" | "set" | "__unknown__") | null;
+    pollVoted?: boolean;
+    pollDeadline?: string | null;
   }[];
   nextOffset: number | null;
 }
 /** How many plans the caller has coming up and how many they went to, with one page of the past ones, most recent first. `today` is the caller's local day. */
 export function getMyPlanHistory(input: GetMyPlanHistoryInput): Promise<GetMyPlanHistoryOutput> {
-  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}}}}) as GetMyPlanHistoryOutput);
+  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}}}}) as GetMyPlanHistoryOutput);
 }
 
 export interface GetPersonInput {
@@ -521,6 +570,9 @@ export interface GetPlanOutput {
       avatarUrl: string | null;
     }[];
     goingCount: number;
+    pollStatus?: ("open" | "set" | "__unknown__") | null;
+    pollVoted?: boolean;
+    pollDeadline?: string | null;
   };
   notes: string | null;
   linkUrl: string | null;
@@ -544,11 +596,13 @@ export interface GetPlanOutput {
     status: "confirmed" | "declined" | "pending" | "__unknown__";
     role: "organiser" | "co-organiser" | "guest" | "__unknown__";
     nudged?: boolean;
+    votedForThis?: boolean;
   }[];
   outsideGuests?: {
     id: string;
     name: string;
     going: boolean;
+    status?: "confirmed" | "declined" | "pending" | "__unknown__";
   }[];
   dateOptions: {
     id: string;
@@ -558,6 +612,8 @@ export interface GetPlanOutput {
     endTime: string | null;
     yesCount: number;
     myVote: ("yes" | "no" | "__unknown__") | null;
+    addedBy?: "organiser" | "me" | "friend" | "__unknown__";
+    canRemove?: boolean;
   }[];
   timeOptions?: {
     id: string;
@@ -565,11 +621,44 @@ export interface GetPlanOutput {
     endTime: string | null;
     yesCount: number;
     myVote: ("yes" | "no" | "__unknown__") | null;
+    addedBy?: "organiser" | "me" | "friend" | "__unknown__";
+    canRemove?: boolean;
   }[];
   poll?: {
     deadline: string | null;
     closed: boolean;
     ideasPickOne: boolean;
+    status?: ("open" | "set" | "__unknown__") | null;
+    questions?: ("day" | "time" | "idea" | "__unknown__")[];
+    guestsCanAdd?: boolean;
+    remindDayBefore?: boolean;
+    remindClosingDay?: boolean;
+    nextReminder?: string | null;
+    iVoted?: boolean;
+    votedCount?: number;
+    peopleCount?: number;
+    voters?: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    }[];
+    missing?: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    }[];
+    ballots?: {
+      dateIds: string[];
+      timeIds: string[];
+      ideaIds: string[];
+    }[];
+    myVotes?: {
+      day: boolean | null;
+      time: boolean | null;
+      idea: boolean | null;
+    };
   };
   ideas: {
     id: string;
@@ -578,12 +667,14 @@ export interface GetPlanOutput {
     yesCount: number;
     myVote: ("yes" | "no" | "__unknown__") | null;
     chosen: boolean;
+    addedBy?: "organiser" | "me" | "friend" | "__unknown__";
+    canRemove?: boolean;
   }[];
 }
-/** One plan with its guests, date poll and idea poll. */
+/** One plan with its guests and its poll on the day, the time and what to do. */
 export function getPlan(input: GetPlanInput): Promise<GetPlanOutput> {
   const { id, ...rest } = input;
-  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}}}}) as GetPlanOutput);
+  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"outsideGuests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"poll":{"props":{"status":{"anyOf":{"string":{"enum":["open","set"]}}},"questions":{"items":{"enum":["day","time","idea"]}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}}}}) as GetPlanOutput);
 }
 
 export interface GetPlanLinkInput {
@@ -630,6 +721,19 @@ export interface InviteToGroupOutput {
 export function inviteToGroup(input: InviteToGroupInput): Promise<InviteToGroupOutput> {
   const { id, ...rest } = input;
   return api.post<InviteToGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}/members`, rest);
+}
+
+export interface JoinInviteToVoteInput {
+  token: string;
+}
+export interface JoinInviteToVoteOutput {
+  planId: string;
+  joined: boolean;
+}
+/** The signed-in caller joins the plan behind an invite link as still to answer, so they can vote on its poll. Someone already on the plan keeps their answer. */
+export function joinInviteToVote(input: JoinInviteToVoteInput): Promise<JoinInviteToVoteOutput> {
+  const { token, ...rest } = input;
+  return api.post<JoinInviteToVoteOutput>(`/api/public/invites/${encodeURIComponent(String(token))}/join`, rest);
 }
 
 export interface ListActivityOutput {
@@ -872,11 +976,14 @@ export interface ListPlansOutput {
       avatarUrl: string | null;
     }[];
     goingCount: number;
+    pollStatus?: ("open" | "set" | "__unknown__") | null;
+    pollVoted?: boolean;
+    pollDeadline?: string | null;
   }[];
 }
 /** Plans the caller made or is invited to, soonest first; declined invitations are left out. */
 export function listPlans(input: ListPlansInput = {}): Promise<ListPlansOutput> {
-  return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}}}}) as ListPlansOutput);
+  return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}}}}) as ListPlansOutput);
 }
 
 export interface ListSharedCalendarPlansInput {
@@ -992,6 +1099,20 @@ export interface RemovePlanOutsideGuestOutput {
 export function removePlanOutsideGuest(input: RemovePlanOutsideGuestInput): Promise<RemovePlanOutsideGuestOutput> {
   const { id, ...rest } = input;
   return api.delete<RemovePlanOutsideGuestOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/outside-guests` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as RemovePlanOutsideGuestOutput);
+}
+
+export interface RemovePollOptionInput {
+  id: string;
+  kind: "day" | "time" | "idea";
+  optionId: string;
+}
+export interface RemovePollOptionOutput {
+  optionId: string;
+}
+/** Takes an option out of a plan's open poll, with its votes. Organisers remove any option; the person who added one removes their own while voting is open. */
+export function removePollOption(input: RemovePollOptionInput): Promise<RemovePollOptionOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemovePollOptionOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/poll-options` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface RemovePushDeviceInput {
@@ -1118,6 +1239,31 @@ export function sendFriendRequest(input: SendFriendRequestInput): Promise<SendFr
   return api.post<SendFriendRequestOutput>(`/api/public/friends`, input);
 }
 
+export interface SendPlanVotesInput {
+  id: string;
+  /**
+   * @maxItems 20
+   */
+  dateIds?: string[];
+  /**
+   * @maxItems 20
+   */
+  timeIds?: string[];
+  /**
+   * @maxItems 20
+   */
+  ideaIds?: string[];
+}
+export interface SendPlanVotesOutput {
+  id: string;
+  firstVote: boolean;
+}
+/** Sends all of the caller's votes on a plan's open poll at once, replacing earlier ones. Empty lists mean "none of these" and still count as having voted. A vote never counts as going. */
+export function sendPlanVotes(input: SendPlanVotesInput): Promise<SendPlanVotesOutput> {
+  const { id, ...rest } = input;
+  return api.post<SendPlanVotesOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/votes`, rest);
+}
+
 export interface SetMyAvatarInput {
   imageBase64: string;
 }
@@ -1127,6 +1273,23 @@ export interface SetMyAvatarOutput {
 /** Replaces the caller's profile photo with a JPEG sent as base64. */
 export function setMyAvatar(input: SetMyAvatarInput): Promise<SetMyAvatarOutput> {
   return api.post<SetMyAvatarOutput>(`/api/public/me/avatar`, input);
+}
+
+export interface SetPlanFromPollInput {
+  id: string;
+  dateOptionId?: string;
+  timeOptionId?: string;
+  ideaId?: string;
+}
+export interface SetPlanFromPollOutput {
+  id: string;
+  votedCount: number;
+  invitedCount: number;
+}
+/** The organisers settle a plan's poll in one step: one choice for each question that was voted on. Voting ends, the plan gets its day, time and idea, and everyone who hasn't declined is told once and asked if they're going. */
+export function setPlanFromPoll(input: SetPlanFromPollInput): Promise<SetPlanFromPollOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetPlanFromPollOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/set`, rest);
 }
 
 export interface SharePlanLinkInput {

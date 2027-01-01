@@ -220,11 +220,80 @@
       }
     },
     {
+      "name": "addPollOption",
+      "method": "POST",
+      "path": "/api/public/plans/$id/poll-options",
+      "file": "src/routes/api/public/plans.$id.poll-options.ts",
+      "summary": "Adds one option to a question of a plan's open poll: a day (or first and last day), a time, or an idea. Organisers can always add; friends only when the organiser allowed it, one per question.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "day",
+              "time",
+              "idea"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "endTime": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "optionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "answerInvite",
       "method": "POST",
       "path": "/api/public/invites/$token",
       "file": "src/routes/api/public/invites.$token.ts",
-      "summary": "The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest.",
+      "summary": "The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest. While the group is still voting, \"confirmed\" joins them as still to answer.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -557,6 +626,84 @@
       }
     },
     {
+      "name": "countFreeFriendsByDay",
+      "method": "POST",
+      "path": "/api/public/friends/free-calendar",
+      "file": "src/routes/api/public/friends.free-calendar.ts",
+      "summary": "For each day of a range of up to 42 days, how many of the chosen friends have no plan of their own that day. Only numbers are returned, never who is busy or with what. People who are not the caller's accepted friends count as free.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friendIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "friendIds",
+          "from",
+          "to"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "free": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "free"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "total",
+          "days"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createGroup",
       "method": "POST",
       "path": "/api/public/groups",
@@ -683,7 +830,7 @@
             "type": "object",
             "properties": {
               "dates": {
-                "minItems": 2,
+                "minItems": 1,
                 "maxItems": 6,
                 "type": "array",
                 "items": {
@@ -706,7 +853,7 @@
                 }
               },
               "times": {
-                "minItems": 2,
+                "minItems": 1,
                 "maxItems": 6,
                 "type": "array",
                 "items": {
@@ -727,7 +874,7 @@
                 }
               },
               "ideas": {
-                "minItems": 2,
+                "minItems": 1,
                 "maxItems": 8,
                 "type": "array",
                 "items": {
@@ -743,6 +890,15 @@
                 "type": "string",
                 "format": "date",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "guestsCanAdd": {
+                "type": "boolean"
+              },
+              "remindDayBefore": {
+                "type": "boolean"
+              },
+              "remindClosingDay": {
+                "type": "boolean"
               }
             }
           },
@@ -907,6 +1063,33 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "pollStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "set"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pollVoted": {
+            "type": "boolean"
+          },
+          "pollDeadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "planNumber": {
             "type": "integer",
@@ -1472,6 +1655,9 @@
               "declined",
               "organiser"
             ]
+          },
+          "pollOpen": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1798,6 +1984,33 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "pollStatus": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "set"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pollVoted": {
+                  "type": "boolean"
+                },
+                "pollDeadline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -1966,7 +2179,7 @@
       "method": "GET",
       "path": "/api/public/plans/$id",
       "file": "src/routes/api/public/plans.$id.ts",
-      "summary": "One plan with its guests, date poll and idea poll.",
+      "summary": "One plan with its guests and its poll on the day, the time and what to do.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2104,6 +2317,33 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "pollStatus": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "set"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pollVoted": {
+                "type": "boolean"
+              },
+              "pollDeadline": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -2265,6 +2505,9 @@
                 },
                 "nudged": {
                   "type": "boolean"
+                },
+                "votedForThis": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2290,6 +2533,14 @@
                 },
                 "going": {
                   "type": "boolean"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "confirmed",
+                    "declined",
+                    "pending"
+                  ]
                 }
               },
               "required": [
@@ -2361,6 +2612,17 @@
                       "type": "null"
                     }
                   ]
+                },
+                "addedBy": {
+                  "type": "string",
+                  "enum": [
+                    "organiser",
+                    "me",
+                    "friend"
+                  ]
+                },
+                "canRemove": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2415,6 +2677,17 @@
                       "type": "null"
                     }
                   ]
+                },
+                "addedBy": {
+                  "type": "string",
+                  "enum": [
+                    "organiser",
+                    "me",
+                    "friend"
+                  ]
+                },
+                "canRemove": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2445,6 +2718,214 @@
               },
               "ideasPickOne": {
                 "type": "boolean"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "set"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "day",
+                    "time",
+                    "idea"
+                  ]
+                }
+              },
+              "guestsCanAdd": {
+                "type": "boolean"
+              },
+              "remindDayBefore": {
+                "type": "boolean"
+              },
+              "remindClosingDay": {
+                "type": "boolean"
+              },
+              "nextReminder": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "iVoted": {
+                "type": "boolean"
+              },
+              "votedCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "peopleCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "voters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "username",
+                    "avatarUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "username",
+                    "avatarUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "ballots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dateIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      }
+                    },
+                    "timeIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      }
+                    },
+                    "ideaIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "dateIds",
+                    "timeIds",
+                    "ideaIds"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "myVotes": {
+                "type": "object",
+                "properties": {
+                  "day": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "idea": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "day",
+                  "time",
+                  "idea"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -2497,6 +2978,17 @@
                   ]
                 },
                 "chosen": {
+                  "type": "boolean"
+                },
+                "addedBy": {
+                  "type": "string",
+                  "enum": [
+                    "organiser",
+                    "me",
+                    "friend"
+                  ]
+                },
+                "canRemove": {
                   "type": "boolean"
                 }
               },
@@ -2662,6 +3154,45 @@
         },
         "required": [
           "invited"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "joinInviteToVote",
+      "method": "POST",
+      "path": "/api/public/invites/$token/join",
+      "file": "src/routes/api/public/invites.$token.join.ts",
+      "summary": "The signed-in caller joins the plan behind an invite link as still to answer, so they can vote on its poll. Someone already on the plan keeps their answer.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "joined": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "planId",
+          "joined"
         ],
         "additionalProperties": false
       }
@@ -3812,6 +4343,33 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "pollStatus": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "set"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pollVoted": {
+                  "type": "boolean"
+                },
+                "pollDeadline": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4238,6 +4796,58 @@
         },
         "required": [
           "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "removePollOption",
+      "method": "DELETE",
+      "path": "/api/public/plans/$id/poll-options",
+      "file": "src/routes/api/public/plans.$id.poll-options.ts",
+      "summary": "Takes an option out of a plan's open poll, with its votes. Organisers remove any option; the person who added one removes their own while voting is open.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "day",
+              "time",
+              "idea"
+            ]
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "optionId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "optionId"
         ],
         "additionalProperties": false
       }
@@ -4709,6 +5319,74 @@
       }
     },
     {
+      "name": "sendPlanVotes",
+      "method": "POST",
+      "path": "/api/public/plans/$id/votes",
+      "file": "src/routes/api/public/plans.$id.votes.ts",
+      "summary": "Sends all of the caller's votes on a plan's open poll at once, replacing earlier ones. Empty lists mean \"none of these\" and still count as having voted. A vote never counts as going.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "dateIds": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "timeIds": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "ideaIds": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "firstVote": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "firstVote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "setMyAvatar",
       "method": "POST",
       "path": "/api/public/me/avatar",
@@ -4739,6 +5417,70 @@
         },
         "required": [
           "avatarUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setPlanFromPoll",
+      "method": "POST",
+      "path": "/api/public/plans/$id/set",
+      "file": "src/routes/api/public/plans.$id.set.ts",
+      "summary": "The organisers settle a plan's poll in one step: one choice for each question that was voted on. Voting ends, the plan gets its day, time and idea, and everyone who hasn't declined is told once and asked if they're going.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "dateOptionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "timeOptionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "ideaId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "votedCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "invitedCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "votedCount",
+          "invitedCount"
         ],
         "additionalProperties": false
       }
@@ -5488,20 +6230,20 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
-    "src/lib/api-plans.server.ts": "sha256:1a9b15ca7f09648e6ee3fdf1da5ef04986c0eea19ddbed2912d14de49508a582",
+    "src/lib/api-plans.server.ts": "sha256:e962dae1dc3d0a70ee41f0f52b9f95edb45fc3af402b9eaf12995c333e837aa3",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/calendar-share.ts": "sha256:bccbbcac31df05c43ad0d0e520a8b8c588e08126cd3658bb03bb01ba12201607",
     "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
     "src/lib/api-schemas/group.ts": "sha256:92b8d8cf90384f97f7280e22005bfab0594a265dfaead728a0b4b05883930301",
     "src/lib/api-schemas/holidays.ts": "sha256:13d755dd3b4a157b3662440aa3169ab05122b9bde29741997be7935986b87aa4",
-    "src/lib/api-schemas/invite.ts": "sha256:32dbeac4a8763502d21425da20de85cfa923d60202532a01ad2b4d68f96c3ab6",
+    "src/lib/api-schemas/invite.ts": "sha256:9585130530ee5b0f5a8fe5e4e5f9b889dad6e71150eb191e3e1cb0efd093acc3",
     "src/lib/api-schemas/link.ts": "sha256:72ee7c36ee2da5523706da8a3423867e2641f9337c0a6e4f1ba3ab923936c474",
     "src/lib/api-schemas/person.ts": "sha256:f4f44199613b25db0144751933fb81c87a70469c41f952f1bb6b7f39226543ae",
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
-    "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
-    "src/lib/api-schemas/poll.ts": "sha256:44769d25b62baae6b3dead1588f3cddbfbb97ed0068598de9004fa95c138c143",
+    "src/lib/api-schemas/plan.ts": "sha256:8cd377ec63330c446ff71a1e0de176d69f7be1a8784df8bd3ac977080f60d1fb",
+    "src/lib/api-schemas/poll.ts": "sha256:43c927f865c2dd5066aeaefefa7fc7d12d0315e22feff4d4cacef80762400000",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
@@ -5521,6 +6263,7 @@
     "src/routes/api/public/friend-requests.$id.ts": "sha256:fe367299ca6fbe94d500745b941a24fa505a39ca481b635d8c88e837ec267362",
     "src/routes/api/public/friends.busy-days.ts": "sha256:f2db66e1dd013d3a4151b5905cf0039b29c61be8c57f4deb32c6c65ea28a65a3",
     "src/routes/api/public/friends.catch-up.ts": "sha256:2eeed846f0a9bdd44d19577b335e5455a4b5b1cfd936bc92a37148982ad25b20",
+    "src/routes/api/public/friends.free-calendar.ts": "sha256:9e05c415cf6fc49d5d0e13cef2f5ad475734a954d9fddd740943a6a2bd8cf90a",
     "src/routes/api/public/friends.free-days.ts": "sha256:7ae14660f6fc2f49705d20ca2bcfb65ca7a232f56a7d4ffd543e9f1622eb5ae5",
     "src/routes/api/public/friends.ts": "sha256:6db638bc504d91d9cc8ab61d223e27230dba13b0d9fe8733d5c4366aa87a1818",
     "src/routes/api/public/groups.$id.invitation.ts": "sha256:b3872d9fae2d5f98c1c3ad2a79183cee41218ab28c626b05e1bee9b0a8deaf57",
@@ -5529,7 +6272,8 @@
     "src/routes/api/public/groups.ts": "sha256:8465faacccfb32cbd0b07d9187bac494f5b887b7588dbec0f654c8ea4beb3a03",
     "src/routes/api/public/holidays.ts": "sha256:a3c99b3e0154e9a41464ce51cab5df08f58aa8897207c0d25bb1ed6391df5d52",
     "src/routes/api/public/idea-options.$id.vote.ts": "sha256:bef95909d320a2939f9cf48892ef1cac2063ec5c49e7eb52ef8f5ec6e4fbba15",
-    "src/routes/api/public/invites.$token.ts": "sha256:68722eff37fdfa15f479e60c306158245aade768881a8dff99d73e36d6445a84",
+    "src/routes/api/public/invites.$token.join.ts": "sha256:aaed67d026a87f2f69cd9847f99b2d22b05e3015b341c00fdc295bb81634a542",
+    "src/routes/api/public/invites.$token.ts": "sha256:f0063825c3c5cc0a90d06ed8747087722887be9bb7b71a1fa0e2d11ae742acd4",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
     "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
     "src/routes/api/public/me.ts": "sha256:1b8b44cbc024bd2eed32fe2ee33a8688fc01748ca58f872c878c71a7044ece68",
@@ -5548,9 +6292,12 @@
     "src/routes/api/public/plans.$id.nudges.ts": "sha256:ffedb5156807ecce15f6da6348e292bb66eb79f34c95af4549ecdb5caaaa7961",
     "src/routes/api/public/plans.$id.outside-guests.ts": "sha256:825c64b6a8a4674ecc15e94830c5fbf4318a19f98bf6dd30367f98ec14e98a6f",
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
-    "src/routes/api/public/plans.$id.rsvp.ts": "sha256:99c879a0855841d9d338fdee1ce847c07079421d8eb1ea0a27cf7a2d2305df82",
-    "src/routes/api/public/plans.$id.ts": "sha256:cd049ad953de6d3b157bd2f7e2e0b700dd9174a6ed6e1cecdf01239043021169",
-    "src/routes/api/public/plans.ts": "sha256:7b01441a305802310d5290b24b3b7ee4b583fb7ad9a19f286c4c8cfa34dcb753",
+    "src/routes/api/public/plans.$id.poll-options.ts": "sha256:bc48f5887df4cd85b9a8ea733d93d03cce5b9127372312d99cf457e474231ab0",
+    "src/routes/api/public/plans.$id.rsvp.ts": "sha256:19de14d6489cc8fb68006560f894818e729f98eda91c9cdd5aae1678506813ce",
+    "src/routes/api/public/plans.$id.set.ts": "sha256:b1701cdc570f7155859823f44eb3074452718e61b870fec238df39e2fc945930",
+    "src/routes/api/public/plans.$id.ts": "sha256:bd2e6d1752009963ccda2791fb7788c3a9495065cd1e5d328805f0a60f8c248c",
+    "src/routes/api/public/plans.$id.votes.ts": "sha256:dc77095237d125f1e8d768f4a0db47f096f4d26e799baf22ba01a36b176903a4",
+    "src/routes/api/public/plans.ts": "sha256:697eba379fbfc0309056d86a29a0eead455d091c9d26bf24badf77e87ed76a2b",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/time-options.$id.vote.ts": "sha256:23efde59cb980518fb4294cfb23a72db1bfb4af372e0a11fe9ce079d349e7011",

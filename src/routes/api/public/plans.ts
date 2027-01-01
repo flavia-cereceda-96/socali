@@ -11,7 +11,7 @@ import {
   toPlan,
   type EventRow,
 } from "@/lib/api-schemas/plan";
-import { PollInput, pollProblem } from "@/lib/api-schemas/poll";
+import { PollInput, hasPoll, pollProblem } from "@/lib/api-schemas/poll";
 
 const MAX_PLANS = 100;
 
@@ -150,6 +150,11 @@ export const Route = createFileRoute("/api/public/plans")({
               time_confirmed: !poll.times,
               what_multi_choice: !poll.ideasPickOne,
               poll_deadline: poll.deadline ?? null,
+              // While the poll is open the group votes and nobody can answer "going" yet.
+              poll_status: hasPoll(poll) ? "open" : null,
+              guests_can_add_options: hasPoll(poll) && !!poll.guestsCanAdd,
+              poll_remind_day_before: poll.remindDayBefore ?? true,
+              poll_remind_closing_day: poll.remindClosingDay ?? true,
               created_by: userId,
             })
             .select(EVENT_COLUMNS)
@@ -166,6 +171,7 @@ export const Route = createFileRoute("/api/public/plans")({
                   event_id: row.id,
                   proposed_date: o.date,
                   end_date: o.endDate && o.endDate > o.date ? o.endDate : null,
+                  suggested_by: userId,
                 })),
               );
             if (optionError) throw optionError;
@@ -178,6 +184,7 @@ export const Route = createFileRoute("/api/public/plans")({
                   event_id: row.id,
                   start_time: o.time,
                   end_time: o.endTime ?? null,
+                  suggested_by: userId,
                 })),
               );
             if (optionError) throw optionError;
@@ -216,7 +223,8 @@ export const Route = createFileRoute("/api/public/plans")({
               .insert(
                 invitees.map((id) => ({
                   user_id: id,
-                  type: poll.dates ? "date_poll_invite" : "invitation",
+                  // With anything put to a vote, the invitation asks for a vote.
+                  type: hasPoll(poll) ? "date_poll_invite" : "invitation",
                   event_id: row.id,
                   source_user_id: userId,
                 })),

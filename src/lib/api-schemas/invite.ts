@@ -49,4 +49,6 @@ export const Invite = z.object({
   // A number only: names are never shown to someone who isn't in the plan.
   goingCount: z.number().int(),
   myAnswer: InviteAnswer,
+  // True while the group is still voting on the plan: the caller votes first and answers "going" later.
+  pollOpen: z.boolean().optional(),
 });

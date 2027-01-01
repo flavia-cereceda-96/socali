@@ -45,7 +45,14 @@ export const Route = createFileRoute("/api/public/invites/$token")({
             status = mine?.status;
           }
           const dated = !!info.event_date && info.date_confirmed !== false;
+          // Whether the group is still voting: then the link leads to the vote, not to "I'm in".
+          const { data: polls } = await supabase.rpc("get_invite_polls", {
+            _token: input.token,
+          });
+          const pollStatus = (polls as { status?: string | null } | null)
+            ?.status;
           return {
+            pollOpen: pollStatus === "open",
             planId: info.event_id,
             title: info.title,
             inviterName:
@@ -68,7 +75,7 @@ export const Route = createFileRoute("/api/public/invites/$token")({
       apiPost({
         name: "answerInvite",
         summary:
-          "The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest.",
+          "The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest. While the group is still voting, \"confirmed\" joins them as still to answer.",
         input: z.object({ token: z.string(), status: Answer }),
         // isFirstReply: true for a first answer, false for a changed one.
         output: z.object({

@@ -13,12 +13,30 @@ export function safePushPath(value: unknown): string {
   return typeof value === 'string' && (['/requests', '/people', '/calendar'].includes(value) || /^\/(event|person)\/[0-9a-f-]{36}$/i.test(value) || /^\/people\/groups\/[0-9a-f-]{36}$/i.test(value)) ? value : '/requests';
 }
 const LANGUAGE_SLOTS = ['en', 'es', 'fr', 'nl', 'de'];
-export function buildNotification(type: string, actor = 'Someone', event = 'your event', group = 'your group', language = 'en') {
+/** Messages that ask for a vote open the vote itself; everything else about a plan opens the plan. */
+export const VOTE_MESSAGES = ['date_poll_invite', 'vote_nudge', 'poll_closing', 'poll_closing_tomorrow'];
+export interface PlanMoment { date?: string | null; end_date?: string | null; time?: string | null; end_time?: string | null }
+/** "Sat 13 Mar, 19:00 – 22:00" in the reader's language; empty when the plan has no day. */
+export function planWhen(plan: PlanMoment | null | undefined, language = 'en'): string {
+  if (!plan?.date) return '';
+  const lang = LANGUAGE_SLOTS.includes(language.slice(0, 2).toLowerCase()) ? language.slice(0, 2).toLowerCase() : 'en';
+  const day = (value: string) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`));
+  const days = plan.end_date && plan.end_date > plan.date ? `${day(plan.date)} – ${day(plan.end_date)}` : day(plan.date);
+  const start = plan.time?.slice(0, 5);
+  const end = plan.end_time?.slice(0, 5);
+  return start ? `${days}, ${end ? `${start} – ${end}` : start}` : days;
+}
+export function buildNotification(type: string, actor = 'Someone', event = 'your event', group = 'your group', language = 'en', when = '') {
   const slot = Math.max(0, LANGUAGE_SLOTS.indexOf(language.slice(0, 2).toLowerCase()));
   // English, Spanish, French, Dutch, German.
   const messages: Record<string, [string, string, string, string, string]> = {
     invitation: [`${actor} invited you to ${event}`, `${actor} te invitó a ${event}`, `${actor} t'a invité à ${event}`, `${actor} heeft je uitgenodigd voor ${event}`, `${actor} hat dich zu ${event} eingeladen`],
-    date_poll_invite: [`${actor} invited you to vote on dates for ${event}`, `${actor} te invitó a votar las fechas de ${event}`, `${actor} t'a invité à voter pour les dates de ${event}`, `${actor} vraagt je te stemmen op een datum voor ${event}`, `${actor} bittet dich, über einen Termin für ${event} abzustimmen`],
+    date_poll_invite: [`${actor} wants your vote on ${event}`, `${actor} quiere tu voto para ${event}`, `${actor} veut ton vote pour ${event}`, `${actor} wil jouw stem voor ${event}`, `${actor} möchte deine Stimme für ${event}`],
+    vote_nudge: [`${actor} is waiting for your vote on ${event}`, `${actor} espera tu voto para ${event}`, `${actor} attend ton vote pour ${event}`, `${actor} wacht op jouw stem voor ${event}`, `${actor} wartet auf deine Stimme für ${event}`],
+    poll_closing_tomorrow: [`Voting for ${event} closes tomorrow`, `La votación de ${event} cierra mañana`, `Le vote pour ${event} se termine demain`, `Het stemmen voor ${event} sluit morgen`, `Die Abstimmung für ${event} endet morgen`],
+    plan_set: when
+      ? [`${event} is set: ${when}. Are you going?`, `${event} ya tiene fecha: ${when}. ¿Vas?`, `${event} est fixé : ${when}. Tu viens ?`, `${event} staat vast: ${when}. Kom je?`, `${event} steht fest: ${when}. Bist du dabei?`]
+      : [`${event} is set. Are you going?`, `${event} ya está decidido. ¿Vas?`, `${event} est fixé. Tu viens ?`, `${event} staat vast. Kom je?`, `${event} steht fest. Bist du dabei?`],
     comment: [`${actor} commented on ${event}`, `${actor} comentó en ${event}`, `${actor} a commenté ${event}`, `${actor} heeft gereageerd op ${event}`, `${actor} hat ${event} kommentiert`],
     mention: [`${actor} mentioned you in ${event}`, `${actor} te mencionó en ${event}`, `${actor} t'a mentionné dans ${event}`, `${actor} heeft je genoemd bij ${event}`, `${actor} hat dich bei ${event} erwähnt`],
     rsvp_confirmed: [`${actor} is going to ${event}`, `${actor} va a ${event}`, `${actor} participe à ${event}`, `${actor} komt naar ${event}`, `${actor} kommt zu ${event}`],
@@ -47,7 +65,7 @@ export type PushCategory = 'push_plans' | 'push_rsvps' | 'push_comments' | 'push
 export const PUSH_CATEGORIES: PushCategory[] = ['push_plans', 'push_rsvps', 'push_comments', 'push_group_chat', 'push_friends'];
 export function pushCategory(type: string): PushCategory | null {
   if (type.startsWith('rsvp_') && type !== 'rsvp_nudge') return 'push_rsvps';
-  if (['invitation', 'date_poll_invite', 'date_confirmed', 'time_confirmed', 'what_confirmed', 'rsvp_nudge', 'reply_reminder', 'event_reminder', 'week_ahead', 'poll_closing'].includes(type)) return 'push_plans';
+  if (['invitation', 'date_poll_invite', 'date_confirmed', 'time_confirmed', 'what_confirmed', 'rsvp_nudge', 'reply_reminder', 'event_reminder', 'week_ahead', 'poll_closing', 'poll_closing_tomorrow', 'vote_nudge', 'plan_set'].includes(type)) return 'push_plans';
   if (type === 'comment' || type === 'mention') return 'push_comments';
   if (type === 'group_message') return 'push_group_chat';
   if (['friend_request', 'friend_accepted', 'group_invite', 'calendar_request', 'calendar_accepted'].includes(type)) return 'push_friends';

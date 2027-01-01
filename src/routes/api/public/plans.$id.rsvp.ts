@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiError, apiHandlers, apiPost } from "@/lib/api-route";
+import { STILL_VOTING, isStillVoting } from "@/lib/api-schemas/poll";
 import { isFirstReply } from "@/lib/api-schemas/rsvp";
 
 const Answer = z.enum(["confirmed", "declined"]);
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/api/public/plans/$id/rsvp")({
         handler: async ({ input, supabase, userId }) => {
           const { data: event, error } = await supabase
             .from("events")
-            .select("id, created_by")
+            .select("id, created_by, poll_status")
             .eq("id", input.id)
             .maybeSingle();
           if (error) throw error;
@@ -40,6 +41,8 @@ export const Route = createFileRoute("/api/public/plans/$id/rsvp")({
               .maybeSingle();
             if (beforeError) throw beforeError;
             if (!before) throw apiError(404, "Invitation not found");
+            // First the group votes, then people say if they're going. "Can't make it at all" is always possible.
+            if (event.poll_status === "open" && input.status === "confirmed") throw apiError(409, STILL_VOTING);
             firstReply = isFirstReply(before.status);
             const { data: updated, error: updateError } = await supabase
               .from("event_participants")
@@ -47,6 +50,7 @@ export const Route = createFileRoute("/api/public/plans/$id/rsvp")({
               .eq("event_id", input.id)
               .eq("user_id", userId)
               .select("id");
+            if (isStillVoting(updateError)) throw apiError(409, STILL_VOTING);
             if (updateError) throw updateError;
             if (!updated || updated.length === 0) throw apiError(404, "Invitation not found");
           }

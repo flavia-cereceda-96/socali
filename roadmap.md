@@ -129,3 +129,15 @@
 - [x] Free place search when typing where a plan is; tapping the place opens the phone's map.
 - [x] Shared calendars between two friends: request, accept, stop; plan names and times on the calendar.
 - [x] Link name is typed by the person making the plan (one link per plan).
+
+# Poll correction (two phases: vote, then going)
+
+- [ ] Database: poll status, who voted, option rules, set the plan in one go, reminders, link read limited to organisers.
+- [ ] Server operations: create with poll settings, send votes, add/remove option, set plan, free friends per day, nudges.
+- [ ] Phone: organiser sets up the poll in steps (create screen).
+- [ ] Phone: friends vote one question per screen, plan page, home, in-app invite.
+- [ ] Phone: organiser follows votes and picks the winners.
+- [ ] Link page without the app: vote per question, thank-you, closed, set.
+- [ ] Website app pages follow the same rules.
+- [ ] Notification texts, analytics, translations.
+- [ ] Tests and type checks.

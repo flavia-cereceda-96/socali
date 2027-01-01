@@ -162,6 +162,13 @@
       "when": 1798827589364,
       "tag": "0022_poll_closing_reminder_for_any_open_poll",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798829418067,
+      "tag": "0023_polls_two_phases_vote_then_going",
+      "breakpoints": true
     }
   ]
 }

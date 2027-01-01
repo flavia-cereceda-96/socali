@@ -35,6 +35,19 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
     for (const p of profiles ?? []) people.set(p.user_id, p);
   }
 
+  // On an open poll the lists show "Vote" until the caller has voted.
+  const openIds = rows.filter((e) => e.poll_status === "open").map((e) => e.id);
+  const voted = new Set<string>();
+  if (openIds.length > 0) {
+    const { data: voters, error: voterError } = await supabase
+      .from("event_poll_voters")
+      .select("event_id")
+      .eq("user_id", userId)
+      .in("event_id", openIds);
+    if (voterError) throw voterError;
+    for (const v of voters ?? []) voted.add(v.event_id);
+  }
+
   return rows.flatMap((e) => {
     const mine = (participants ?? []).filter((p) => p.event_id === e.id);
     const myStatus = mine.find((p) => p.user_id === userId)?.status;
@@ -48,7 +61,7 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
       const person = people.get(id);
       return person ? [toPerson(person)] : [];
     });
-    return [toPlan(e, userId, myStatus, going)];
+    return [toPlan(e, userId, myStatus, going, voted.has(e.id))];
   });
 }
 

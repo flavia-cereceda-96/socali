@@ -19,6 +19,12 @@ export const Plan = z.object({
   myStatus: RsvpStatus,
   going: z.array(Person),
   goingCount: z.number().int(),
+  // open: the group is voting and nobody can say "going" yet. set: the organisers settled the vote. null: no poll.
+  pollStatus: z.enum(["open", "set"]).nullable().optional(),
+  // Whether the caller has sent their votes on an open poll.
+  pollVoted: z.boolean().optional(),
+  // The last day to vote, as 2027-03-13.
+  pollDeadline: z.string().nullable().optional(),
 });
 
 export type EventRow = {
@@ -33,10 +39,12 @@ export type EventRow = {
   date_confirmed: boolean;
   created_by: string;
   creator_rsvp: string;
+  poll_status?: string | null;
+  poll_deadline?: string | null;
 };
 
 export const EVENT_COLUMNS =
-  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp";
+  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, poll_status, poll_deadline";
 
 const status = (value: string | undefined): z.infer<typeof RsvpStatus> =>
   value === "confirmed" || value === "declined" ? value : "pending";
@@ -49,6 +57,7 @@ export function toPlan(
   userId: string,
   myParticipantStatus: string | undefined,
   going: z.input<typeof Person>[],
+  pollVoted = false,
 ): z.input<typeof Plan> {
   const isMine = row.created_by === userId;
   return {
@@ -65,5 +74,11 @@ export function toPlan(
     myStatus: status(isMine ? row.creator_rsvp : myParticipantStatus),
     going,
     goingCount: going.length,
+    pollStatus:
+      row.poll_status === "open" || row.poll_status === "set"
+        ? row.poll_status
+        : null,
+    pollVoted,
+    pollDeadline: row.poll_deadline ?? null,
   };
 }
