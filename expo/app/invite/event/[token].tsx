@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { openOverHome } from "@/lib/after-sign-in";
 import { trackRsvp } from "@/lib/analytics";
-import { answerInvite, ApiError, getInvite } from "@/lib/api.gen";
+import { answerInvite, ApiError, getInvite, joinInviteToVote } from "@/lib/api.gen";
 import { rangeLabel, timeLabel } from "@/lib/dates";
 import { success } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
@@ -79,6 +79,33 @@ export default function InviteScreen() {
     }
   };
 
+  /** While the group votes, the link adds the person as still to answer and goes straight to the vote. */
+  const joinAndVote = async () => {
+    if (!data || busy) return;
+    setBusy("confirmed");
+    try {
+      const joined = await joinInviteToVote({ token });
+      opened.current = true;
+      openOverHome(`/vote/${joined.planId}`);
+    } catch (error) {
+      setBusy(null);
+      if (error instanceof ApiError && error.status === 404) {
+        toast.show({ message: t("This invite isn't available anymore. 😕") });
+        void reload();
+      } else {
+        toast.show({ message: t("That didn't go through. Try again. 😕") });
+      }
+    }
+  };
+
+  // Straight to the vote, without a tap. If joining fails, the buttons below stay to try again.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (!data?.pollOpen || step !== "answer" || tried.current) return;
+    tried.current = true;
+    void joinAndVote();
+  }, [data, step]);
+
   const logIn = (screen: "/login" | "/signup") => {
     rememberInvite(token);
     router.push(screen);
@@ -145,7 +172,13 @@ export default function InviteScreen() {
         ) : (
           <>
             <Text className="mt-group text-center font-strong text-[15px] leading-[20px] text-mint-ink dark:text-muted-foreground">
-              {data.inviterName ? t("{name} invited you", { name: data.inviterName }) : t("You're invited")}
+              {data.pollOpen
+                ? data.inviterName
+                  ? t("{name} wants your vote", { name: data.inviterName })
+                  : t("Your vote is needed")
+                : data.inviterName
+                  ? t("{name} invited you", { name: data.inviterName })
+                  : t("You're invited")}
             </Text>
             <Text accessibilityRole="header" className="mt-stack text-center font-display text-[32px] leading-[38px] text-ink dark:text-foreground">
               {data.title}
@@ -163,7 +196,24 @@ export default function InviteScreen() {
               ) : null}
             </View>
 
-            {step === "answer" ? (
+            {step === "answer" && data.pollOpen ? (
+              <>
+                <Button className="mt-group" disabled={busy !== null} onPress={() => void joinAndVote()}>
+                  {busy === "confirmed" ? t("Saving…") : t("Vote now")}
+                </Button>
+                <Button
+                  className="mt-stack bg-white active:bg-white/80 dark:bg-card"
+                  variant="tinted"
+                  disabled={busy !== null}
+                  onPress={() => void answer("declined")}
+                >
+                  {busy === "declined" ? t("Saving…") : t("Can't make it at all")}
+                </Button>
+                <Button className="mt-stack" variant="ghost" disabled={busy !== null} onPress={leave}>
+                  {t("Not now")}
+                </Button>
+              </>
+            ) : step === "answer" ? (
               <>
                 <Button className="mt-group" disabled={busy !== null} onPress={() => void answer("confirmed")}>
                   {busy === "confirmed" ? t("Saving…") : t("I'm in")}
@@ -183,7 +233,7 @@ export default function InviteScreen() {
             ) : (
               <>
                 <Button className="mt-group" onPress={() => logIn("/login")}>
-                  {t("Log in to answer")}
+                  {data.pollOpen ? t("Log in to vote") : t("Log in to answer")}
                 </Button>
                 <Button className="mt-stack bg-white active:bg-white/80 dark:bg-card" variant="tinted" onPress={() => logIn("/signup")}>
                   {t("Create account")}

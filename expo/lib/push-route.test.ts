@@ -25,4 +25,10 @@ describe("tapping a notification", () => {
     expect(pushTarget({ path: `/event/${id}`, recipientId: "someone-else" }, "me")).toBeNull();
     expect(pushTarget({ path: `/event/${id}` }, "me")).toBeNull();
   });
+
+  test("a message that asks for a vote opens the vote, everything else about a plan opens the plan", () => {
+    expect(pushTarget({ path: `/event/${id}`, recipientId: "me", open: "vote" }, "me")).toBe(`/vote/${id}`);
+    expect(pushTarget({ path: `/event/${id}`, recipientId: "me", open: "other" }, "me")).toBe(`/plan/${id}`);
+    expect(pushTarget({ path: "/calendar", recipientId: "me", open: "vote" }, "me")).toBe("/calendar");
+  });
 });

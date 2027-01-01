@@ -138,7 +138,8 @@ export default function HomeScreen() {
   );
 
   const plans = data?.plans ?? [];
-  const waiting = plans.filter((p) => !p.isMine && p.myStatus === "pending");
+  // An open poll waits for a vote, and leaves this list once the vote is in, until the plan is set.
+  const waiting = plans.filter((p) => !p.isMine && p.myStatus === "pending" && !(p.pollStatus === "open" && p.pollVoted));
   const coming = plans.filter((p) => !waiting.includes(p));
   const next = coming.find((p) => p.myStatus === "confirmed");
   const later = coming.filter((p) => p !== next);

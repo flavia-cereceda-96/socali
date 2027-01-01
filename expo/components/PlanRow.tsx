@@ -51,7 +51,12 @@ export function PlanRow({
   onAnswer?: (plan: Plan, status: "confirmed" | "declined") => void;
 }) {
   const t = useT();
-  const when = !plan.date
+  const voting = plan.pollStatus === "open";
+  const when = voting
+    ? plan.pollDeadline
+      ? t("Voting closes {day}", { day: shortDate(plan.pollDeadline) })
+      : t("Voting is open")
+    : !plan.date
     ? t("Date to be decided")
     : past
       ? pastDayLabel(plan.date)
@@ -79,7 +84,12 @@ export function PlanRow({
         </View>
         <Faces people={plan.going} />
       </Pressable>
-      {onAnswer ? (
+      {onAnswer && voting ? (
+        // First the group votes; "going" comes after the organiser sets the plan.
+        <Button className="mt-item" accessibilityLabel={t("Vote on {title}", { title: plan.title })} onPress={() => router.push(`/vote/${plan.id}`)}>
+          {t("Vote")}
+        </Button>
+      ) : onAnswer ? (
         <View className="mt-item flex-row gap-stack">
           <Button className="flex-1" onPress={() => onAnswer(plan, "confirmed")}>
             {t("Going")}

@@ -189,6 +189,11 @@ export default function RootLayout() {
                         name="photo"
                         options={{ ...plainHeader, title: t("Photo"), presentation: "modal" }}
                       />
+                      <Stack.Screen name="vote/[id]" options={{ ...plainHeader, title: t("Vote"), presentation: "modal" }} />
+                      <Stack.Screen
+                        name="pick/[id]"
+                        options={{ ...plainHeader, title: t("Pick the winners"), presentation: "modal" }}
+                      />
                       <Stack.Screen
                         name="create"
                         options={{

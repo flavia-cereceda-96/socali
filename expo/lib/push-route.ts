@@ -23,5 +23,8 @@ export function routeForPush(path: unknown): string {
 /** The screen to open, or null when the notification was sent to another account than the one signed in. */
 export function pushTarget(data: Record<string, unknown>, signedInUserId: string): string | null {
   if (data.recipientId !== signedInUserId) return null;
-  return routeForPush(data.path);
+  const route = routeForPush(data.path);
+  // A message that asks for a vote opens the vote itself.
+  if (data.open === "vote" && route.startsWith("/plan/")) return route.replace("/plan/", "/vote/");
+  return route;
 }

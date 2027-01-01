@@ -17,6 +17,12 @@ type Events = {
   rsvp_submitted: { status: "confirmed" | "declined"; is_first_reply: boolean };
   // A plan's join link went out: through the share sheet, or copied. Nothing about the plan or the link is sent.
   plan_link_shared: undefined;
+  // A plan was made with a poll: which questions, how many options in all, and its settings. Never the options themselves.
+  poll_created: { has_day: boolean; has_time: boolean; has_idea: boolean; option_count: number; friends_can_add: boolean; has_deadline: boolean };
+  // Someone sent their votes: the first time, or a change.
+  poll_voted: { is_first_vote: boolean };
+  // The organiser set the plan from the votes: how many voted, out of how many people.
+  poll_plan_set: { voted_count: number; invited_count: number };
 };
 
 const HOST = "https://eu.i.posthog.com";

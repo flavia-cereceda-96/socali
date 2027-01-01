@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { FriendChips } from "@/components/FriendChips";
 import { HeaderActions, Toggle } from "@/components/native";
 import { PersonLine } from "@/components/PersonLine";
+import { PlanPoll } from "@/components/poll/PlanPoll";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -33,6 +34,7 @@ import {
   nudgePlanGuests,
   removePlanGuest,
   removePlanOutsideGuest,
+  removePollOption,
   respondToPlan,
   sharePlanLink,
   turnOffPlanLink,
@@ -45,7 +47,7 @@ import {
 import { copyingAvailable, copyText } from "@/lib/clipboard";
 import { confirm } from "@/lib/confirm";
 import { rangeLabel, shortDate, timeAgo, timeLabel } from "@/lib/dates";
-import { withVote } from "@/lib/polls";
+import { withVote, type Question } from "@/lib/polls";
 import { linkTitle } from "@/lib/links";
 import { mapUrl } from "@/lib/maps";
 import { success, tick } from "@/lib/haptics";
@@ -69,6 +71,10 @@ type OutsideGuest = NonNullable<GetPlanOutput["outsideGuests"]>[number];
 const SAMPLE_LINK = "https://socali.lovable.app/invite/event/sample";
 
 const STATUS: Record<Rsvp, string> = { confirmed: msg("Going"), declined: msg("Can't go"), pending: msg("Invited") };
+// While the group votes nobody is going yet; once the plan is set, people who haven't said are "to answer".
+const TO_VOTE = msg("To vote");
+const VOTED = msg("Voted");
+const TO_ANSWER = msg("To answer");
 
 /** Their part in the plan, when they have one; their answer is the coloured label beside them. */
 function guestNote(guest: Guest): string | undefined {
@@ -145,7 +151,7 @@ export default function PlanScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const colors = useThemeColors();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, set: setParam } = useLocalSearchParams<{ id: string; set?: string }>();
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -185,8 +191,35 @@ export default function PlanScreen() {
       trackRsvp(await respondToPlan({ id, status }));
       if (status === "confirmed") success();
       await reload();
-    } catch {
+    } catch (error) {
       setData(before);
+      // The server's own rule: nobody is going while the group still votes.
+      if (error instanceof ApiError && error.status === 409) {
+        toast.show({ message: t("The group is still voting. You can answer once the plan is set. 🗳️") });
+        await reload();
+        return;
+      }
+      failedToast();
+    }
+  };
+
+  /** "Can't make it at all", possible at any time. Voting later brings the person back. */
+  const declineAll = async () => {
+    const sure = await confirm(
+      t("Can't make it at all?"),
+      t("Your votes stop counting and you won't be reminded. You can still change your mind."),
+      t("Can't make it"),
+    );
+    if (sure) await answer("declined");
+  };
+
+  const removeOption = async (kind: Question, optionId: string, title: string) => {
+    if (!(await confirm(t("Remove {title}?", { title }), t("It's taken out of the vote, with the votes it got."), t("Remove")))) return;
+    try {
+      await removePollOption({ id, kind, optionId });
+      toast.show({ message: t("Option removed 🗑️") });
+      await reload();
+    } catch {
       failedToast();
     }
   };
@@ -357,7 +390,7 @@ export default function PlanScreen() {
     tick();
     try {
       const asked = sample
-        ? (userIds ?? nudgeable(data.guests).map((g) => g.person.userId))
+        ? (userIds ?? waiting.map((g) => g.person.userId))
         : (await nudgePlanGuests(userIds ? { id, userIds } : { id })).nudged;
       const done = new Set(asked);
       setData({ ...data, guests: data.guests.map((g) => (done.has(g.person.userId) ? { ...g, nudged: true } : g)) });
@@ -386,12 +419,17 @@ export default function PlanScreen() {
   };
 
   /** One tap: the invitation and its link go to the clipboard, ready to paste in any chat. */
-  const share = async () => {
+  const share = async (kind: "join" | "vote" | "set" = "join") => {
     if (!plan || linkBusy) return;
     setLinkBusy(true);
     try {
       const url = await ensureLink();
-      const words = t("Join me for {name}!", { name: plan.title });
+      const words =
+        kind === "vote"
+          ? t("Vote on {name} with me!", { name: plan.title })
+          : kind === "set"
+            ? t("{name} is set: {when}. Are you going?", { name: plan.title, when })
+            : t("Join me for {name}!", { name: plan.title });
       if (copyingAvailable) {
         if (!(await copyText(`${words}\n${url}`))) {
           failedToast();
@@ -501,9 +539,21 @@ export default function PlanScreen() {
   const outside = data?.outsideGuests ?? [];
   const counts = rsvpCounts([
     ...(data?.guests ?? []),
-    ...outside.map((g) => ({ status: g.going ? "confirmed" : "declined" })),
+    ...outside.map((g) => ({ status: g.status ?? (g.going ? "confirmed" : "declined") })),
   ]);
-  const waiting = data?.canManage ? nudgeable(data.guests) : [];
+  // A plan with a poll has two phases: while it is open the group votes, once it is set people say if they're going.
+  const pollStatus = data?.poll?.status === "open" || data?.poll?.status === "set" ? data.poll.status : null;
+  const pollOpen = pollStatus === "open";
+  const voterIds = new Set((data?.poll?.voters ?? []).map((p) => p.userId));
+  // Who an organiser can nudge: during the vote people who haven't voted, otherwise people who haven't answered.
+  const waiting = !data?.canManage
+    ? []
+    : pollOpen
+      ? data.poll?.closed
+        ? []
+        : nudgeable(data.guests).filter((g) => !voterIds.has(g.person.userId))
+      : nudgeable(data.guests);
+  const pendingWord = (voted: boolean) => (pollOpen ? (voted ? VOTED : TO_VOTE) : pollStatus === "set" ? TO_ANSWER : STATUS.pending);
   // Ordinary guests only: the organiser and co-organisers always stay on the plan.
   const removable = canManage && ((data?.guests ?? []).some((g) => g.role === "guest") || outside.length > 0);
   const removing = removable && editingGuests;
@@ -511,12 +561,21 @@ export default function PlanScreen() {
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
   const timeOptions = data?.timeOptions ?? [];
   const when = [
-    plan?.date ? rangeLabel(plan.date, plan.endDate) : t("Date to be decided"),
+    plan?.date ? rangeLabel(plan.date, plan.endDate) : pollOpen ? null : t("Date to be decided"),
     timeOptions.length > 0 ? t("time to be decided") : plan?.date && plan.time ? timeLabel(plan.time) : null,
     timeOptions.length === 0 && plan?.date && plan.time && plan.endTime ? t("to {time}", { time: timeLabel(plan.endTime) }) : null,
   ]
     .filter(Boolean)
     .join(", ");
+  // During the vote the line under the name says who is asking or when voting closes.
+  const votingNote = !pollOpen
+    ? null
+    : !data?.canManage && !data?.poll?.iVoted && !data?.poll?.closed
+      ? t("{name} is asking the group", { name: data?.organiser.name ?? "" })
+      : data?.poll?.deadline
+        ? t("Voting closes {day}", { day: shortDate(data.poll.deadline) })
+        : t("Voting is open");
+  const chosenIdea = pollStatus === "set" ? (data?.ideas ?? []).find((idea) => idea.chosen)?.title : undefined;
   // Voting is over once the deadline day has passed; an idea poll also ends when the organiser chose.
   const votingClosed = data?.poll?.closed ?? false;
   const ideaChosen = (data?.ideas ?? []).some((idea) => idea.chosen);
@@ -570,7 +629,12 @@ export default function PlanScreen() {
           <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
             {plan.title}
           </Text>
-          <Text className="mt-stack text-[17px] leading-[22px]">{when}</Text>
+          <Text className="mt-stack text-[17px] leading-[22px]">{[when, votingNote].filter(Boolean).join(" · ")}</Text>
+          {chosenIdea ? (
+            <View className="mt-stack self-start rounded-full bg-primary/10 px-item py-[4px]">
+              <Text className="text-[13px] leading-[18px]">{chosenIdea}</Text>
+            </View>
+          ) : null}
           {plan.location ? (
             <Pressable
               accessibilityRole="link"
@@ -605,6 +669,22 @@ export default function PlanScreen() {
             </Pressable>
           ) : null}
 
+          {pollStatus ? (
+            <PlanPoll
+              id={id}
+              data={data}
+              justSet={setParam === "1"}
+              nudging={nudging}
+              linkBusy={linkBusy}
+              onDecline={() => void declineAll()}
+              onAnswer={(status) => void answer(status)}
+              onNudgeAll={() => void nudge()}
+              onShare={(kind) => void share(kind)}
+              onRemoveOption={(kind, optionId, title) => void removeOption(kind, optionId, title)}
+            />
+          ) : null}
+
+          {pollOpen || (pollStatus === "set" && !data.canManage && plan.myStatus === "pending") ? null : (
           <View className="mt-group flex-row gap-stack" accessibilityRole="radiogroup" accessibilityLabel={t("Are you going?")}>
             {(["confirmed", "declined"] as const).map((status) => {
               const on = plan.myStatus === status;
@@ -626,14 +706,15 @@ export default function PlanScreen() {
               );
             })}
           </View>
+          )}
 
-          {votingLine ? (
+          {pollStatus ? null : votingLine ? (
             <View className="mt-group rounded-control bg-secondary px-inset py-item">
               <Text className="font-strong text-[15px] leading-[20px]">{votingLine}</Text>
             </View>
           ) : null}
 
-          {data.dateOptions.length > 0 ? (
+          {!pollStatus && data.dateOptions.length > 0 ? (
             <View className={votingLine ? "mt-inset" : "mt-group"}>
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
                 {t("Which day works?")}
@@ -659,7 +740,7 @@ export default function PlanScreen() {
             </View>
           ) : null}
 
-          {timeOptions.length > 0 ? (
+          {!pollStatus && timeOptions.length > 0 ? (
             <View className="mt-group">
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
                 {t("What time works?")}
@@ -683,7 +764,7 @@ export default function PlanScreen() {
             </View>
           ) : null}
 
-          {data.ideas.length > 0 ? (
+          {!pollStatus && data.ideas.length > 0 ? (
             <View className="mt-group">
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
                 {t("What should we do?")}
@@ -724,16 +805,37 @@ export default function PlanScreen() {
             ) : null}
           </View>
           <View className="mb-stack flex-row flex-wrap gap-stack">
-            <RsvpLabel status="confirmed">{t("{count} going", { count: counts.confirmed })}</RsvpLabel>
-            {counts.pending > 0 ? <RsvpLabel status="pending">{t("{count} not answered", { count: counts.pending })}</RsvpLabel> : null}
+            {pollOpen ? (
+              <RsvpLabel status="confirmed">{t("{count} voted", { count: data.poll?.votedCount ?? 0 })}</RsvpLabel>
+            ) : (
+              <RsvpLabel status="confirmed">{t("{count} going", { count: counts.confirmed })}</RsvpLabel>
+            )}
+            {pollOpen ? (
+              (data.poll?.peopleCount ?? 0) > (data.poll?.votedCount ?? 0) ? (
+                <RsvpLabel status="pending">{t("{count} to vote", { count: (data.poll?.peopleCount ?? 0) - (data.poll?.votedCount ?? 0) })}</RsvpLabel>
+              ) : null
+            ) : counts.pending > 0 ? (
+              <RsvpLabel status="pending">
+                {pollStatus === "set" ? t("{count} to answer", { count: counts.pending }) : t("{count} not answered", { count: counts.pending })}
+              </RsvpLabel>
+            ) : null}
             {counts.declined > 0 ? <RsvpLabel status="declined">{t("{count} can't go", { count: counts.declined })}</RsvpLabel> : null}
           </View>
           {byRsvp(data.guests).map((guest) => {
             const status = rsvpOf(guest);
-            const canNudge = data.canManage && guest.role !== "organiser" && status === "pending";
+            const hasVoted = voterIds.has(guest.person.userId);
+            const canNudge =
+              data.canManage && guest.role !== "organiser" && status === "pending" && !(pollOpen && (hasVoted || data.poll?.closed));
+            // Organisers see, once the plan is set, whether each person voted for what was chosen.
+            const voteNote =
+              guest.votedForThis === undefined ? undefined : guest.votedForThis ? t("Voted for this") : t("Voted for another option");
+            // During the vote the organiser's own "going" isn't shown: nobody is going yet.
+            const shown: Rsvp = pollOpen && status === "confirmed" ? "pending" : status;
             return (
-              <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest)}>
-                <RsvpLabel status={status}>{t(STATUS[status])}</RsvpLabel>
+              <PersonLine key={guest.person.userId} person={guest.person} note={guestNote(guest) ?? voteNote}>
+                <RsvpLabel status={pollOpen && shown === "pending" && hasVoted ? "confirmed" : shown}>
+                  {shown === "pending" ? t(pendingWord(hasVoted)) : t(STATUS[shown])}
+                </RsvpLabel>
                 {removing && guest.role === "guest" ? (
                   <Pressable
                     accessibilityRole="button"
@@ -749,7 +851,9 @@ export default function PlanScreen() {
                     accessibilityLabel={
                       guest.nudged
                         ? t("{name} was nudged", { name: guest.person.name })
-                        : t("Nudge {name} to reply", { name: guest.person.name })
+                        : pollOpen
+                          ? t("Nudge {name} to vote", { name: guest.person.name })
+                          : t("Nudge {name} to reply", { name: guest.person.name })
                     }
                     accessibilityState={{ disabled: !!guest.nudged || nudging }}
                     disabled={!!guest.nudged || nudging}
@@ -775,10 +879,18 @@ export default function PlanScreen() {
                   {guest.name}
                 </Text>
                 <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
-                  {t("Answered by link")}
+                  {guest.status === "pending" ? t("Voted by link") : t("Answered by link")}
                 </Text>
               </View>
-              <RsvpLabel status={guest.going ? "confirmed" : "declined"}>{t(STATUS[guest.going ? "confirmed" : "declined"])}</RsvpLabel>
+              {(() => {
+                const status: Rsvp = guest.status === "pending" ? "pending" : guest.going ? "confirmed" : "declined";
+                // Someone "to answer" by link has voted: that is how they got on the plan.
+                return (
+                  <RsvpLabel status={pollOpen && status === "pending" ? "confirmed" : status}>
+                    {status === "pending" ? t(pendingWord(true)) : t(STATUS[status])}
+                  </RsvpLabel>
+                );
+              })()}
               {removing ? (
                 <Pressable
                   accessibilityRole="button"
@@ -791,7 +903,7 @@ export default function PlanScreen() {
               ) : null}
             </View>
           ))}
-          {waiting.length > 1 ? (
+          {waiting.length > 1 && !pollOpen ? (
             <Button className="mt-item" disabled={nudging} onPress={() => void nudge()}>
               {t("Nudge all {count} who haven't answered", { count: waiting.length })}
             </Button>
@@ -817,7 +929,7 @@ export default function PlanScreen() {
               <Button className="flex-1" variant="tinted" onPress={() => setInviting(true)}>
                 {t("Invite friends")}
               </Button>
-              <Button className="flex-1" disabled={linkBusy} onPress={() => void share()}>
+              <Button className="flex-1" disabled={linkBusy} onPress={() => void share(pollOpen ? "vote" : "join")}>
                 {t("Share link")}
               </Button>
             </View>

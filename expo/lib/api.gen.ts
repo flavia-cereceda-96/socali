@@ -612,6 +612,7 @@ export interface GetPlanOutput {
     endTime: string | null;
     yesCount: number;
     myVote: ("yes" | "no" | "__unknown__") | null;
+    friendsFree?: number;
     addedBy?: "organiser" | "me" | "friend" | "__unknown__";
     canRemove?: boolean;
   }[];

@@ -1,10 +1,11 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { SymbolView } from "expo-symbols";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { DateField, SegmentedControl, Toggle } from "@/components/native";
+import { DateField, Toggle } from "@/components/native";
+import { PollPrompt, PollSummary } from "@/components/poll/PollBox";
+import { PollSetup } from "@/components/poll/PollSetup";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -12,48 +13,18 @@ import { useToast } from "@/components/ui/Toast";
 import { InvitePicker } from "@/components/InvitePicker";
 import { PlaceField, type Spot } from "@/components/PlaceField";
 import { track, trackInvites } from "@/lib/analytics";
-import { countFreeFriends, createPlan, getGroup, getPlan, listFriends, listGroups, updatePlan } from "@/lib/api.gen";
+import { ApiError, createPlan, getGroup, getPlan, listFriends, listGroups, updatePlan } from "@/lib/api.gen";
 import { addDays, dayKey, parseDay } from "@/lib/dates";
 import { normalizeLink } from "@/lib/links";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import {
-  MAX_DAY_OPTIONS,
-  MAX_IDEAS,
-  MAX_TIME_OPTIONS,
-  cleanIdeas,
-  clock,
-  pollDraftProblem,
-  type PollDraftProblem,
-  type PollPart,
-} from "@/lib/polls";
-import { symbolProps } from "@/lib/symbols";
-import { space, useThemeColors } from "@/lib/theme";
-import { cn } from "@/lib/utils";
+import { clock, emptyPoll, optionCount, pollPayload, type PollDraft } from "@/lib/polls";
+import { space } from "@/lib/theme";
 import { sampleFriends, sampleGroupMemberIds, sampleGroups, useSampleData } from "@/lib/sample-data";
 import { useLoad } from "@/lib/useLoad";
-import { msg, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-const POLL_PARTS: { part: PollPart; label: string }[] = [
-  { part: "date", label: msg("The day") },
-  { part: "time", label: msg("The time") },
-  { part: "what", label: msg("What to do") },
-];
-
-const POLL_PROBLEMS: Record<Exclude<PollDraftProblem, null>, string> = {
-  "last-before-first": msg("The last day has to be after the first day."),
-  "same-days": msg("Two of the days to vote on are the same."),
-  "same-times": msg("Two of the times to vote on are the same."),
-  "few-ideas": msg("Add at least two ideas to vote on."),
-  "same-ideas": msg("Two of the ideas are the same."),
-  "deadline-past": msg("The voting deadline can't be in the past."),
-};
-
-type DayOption = { key: number; first: Date; last: Date };
-type TimeOption = { key: number; at: Date };
-type FreeCounts = { key: string; total: number; free: number[] };
 
 const atTime = (hours: number) => new Date(2000, 0, 1, hours, 0);
 
@@ -61,7 +32,6 @@ export default function CreatePlanScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const colors = useThemeColors();
   const params = useLocalSearchParams<{ date?: string; id?: string; invite?: string }>();
   const editing = params.id;
   const [title, setTitle] = useState("");
@@ -77,22 +47,10 @@ export default function CreatePlanScreen() {
   const [time, setTime] = useState(() => atTime(19));
   const [ends, setEnds] = useState(false);
   const [endTime, setEndTime] = useState(() => atTime(21));
-  // What the guests vote on. Polls are set up when the plan is made.
-  const [parts, setParts] = useState<PollPart[]>([]);
-  const [pollInfo, setPollInfo] = useState(false);
-  const [dayOptions, setDayOptions] = useState<DayOption[]>(() => [
-    { key: 1, first: day, last: addDays(day, 1) },
-    { key: 2, first: addDays(day, 7), last: addDays(day, 8) },
-  ]);
-  const [timeOptions, setTimeOptions] = useState<TimeOption[]>(() => [
-    { key: 1, at: atTime(18) },
-    { key: 2, at: atTime(20) },
-  ]);
-  const [ideas, setIdeas] = useState<string[]>(["", ""]);
-  const [pickOne, setPickOne] = useState(false);
-  const [hasDeadline, setHasDeadline] = useState(false);
-  const [deadline, setDeadline] = useState(() => addDays(new Date(), 3));
-  const [free, setFree] = useState<FreeCounts | null>(null);
+  // What friends vote on. The poll is set up in its own steps and kept here, so leaving them loses nothing.
+  const [poll, setPoll] = useState<PollDraft>(emptyPoll);
+  const [pollReady, setPollReady] = useState(false);
+  const [pollSteps, setPollSteps] = useState(false);
   // Editing a plan whose day or time is still being voted on leaves that part to the vote.
   const [dayOpen, setDayOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
@@ -155,42 +113,9 @@ export default function CreatePlanScreen() {
     };
   }, [editing]);
 
-  const datePoll = !editing && parts.includes("date");
-  const timePoll = !editing && parts.includes("time");
-  const whatPoll = !editing && parts.includes("what");
-  const anyPoll = datePoll || timePoll || whatPoll;
-  const pollDays = dayOptions.map((o) => ({ first: dayKey(o.first), last: severalDays ? dayKey(o.last) : null }));
-
-  const togglePart = (part: PollPart) => {
-    const on = !parts.includes(part);
-    // The first day to vote on starts from the day already picked.
-    if (on && part === "date") {
-      setDayOptions((options) => options.map((o, i) => (i === 0 ? { ...o, first: day, last: addDays(day, 1) } : o)));
-    }
-    setParts(on ? [...parts, part] : parts.filter((p) => p !== part));
-  };
-
-  // How many of the invited friends have nothing on for each day put to a vote. Numbers only.
-  const freeKey = datePoll && !sample && invited.length > 0 ? `${pollDays.map((d) => `${d.first}|${d.last ?? ""}`).join(",")}#${invited.join(",")}` : "";
-  useEffect(() => {
-    if (!freeKey) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      countFreeFriends({
-        friendIds: invited.slice(0, 50),
-        options: pollDays.map((d) => ({ date: d.first, ...(d.last && d.last > d.first ? { endDate: d.last } : {}) })),
-      })
-        .then((counted) => {
-          if (current) setFree({ key: freeKey, total: counted.total, free: counted.options.map((o) => o.free) });
-        })
-        // Not knowing who is free never stops the plan from being made.
-        .catch(() => undefined);
-    }, 400);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [freeKey]);
+  const anyPoll = !editing && pollReady;
+  const datePoll = anyPoll && poll.parts.includes("date");
+  const timePoll = anyPoll && poll.parts.includes("time");
 
   const submit = async () => {
     const name = title.trim();
@@ -201,19 +126,6 @@ export default function CreatePlanScreen() {
     const endDate = severalDays && !datePoll ? dayKey(lastDay) : null;
     if (endDate !== null && endDate <= dayKey(day)) {
       setProblem(t("The last day has to be after the first day."));
-      return;
-    }
-    const pollProblem = pollDraftProblem(
-      {
-        ...(datePoll ? { days: pollDays } : {}),
-        ...(timePoll ? { times: timeOptions.map((o) => clock(o.at)) } : {}),
-        ...(whatPoll ? { ideas } : {}),
-        deadline: anyPoll && hasDeadline ? dayKey(deadline) : null,
-      },
-      dayKey(new Date()),
-    );
-    if (pollProblem) {
-      setProblem(t(POLL_PROBLEMS[pollProblem]));
       return;
     }
     const linkUrl = normalizeLink(link);
@@ -251,18 +163,7 @@ export default function CreatePlanScreen() {
         ...(datePoll ? {} : { date: dayKey(day) }),
         ...(timed && !timePoll ? { time: startsAt } : {}),
         ...(endsAt && !timePoll ? { endTime: endsAt } : {}),
-        ...(anyPoll
-          ? {
-              poll: {
-                ...(datePoll
-                  ? { dates: pollDays.map((d) => ({ date: d.first, ...(d.last ? { endDate: d.last } : {}) })) }
-                  : {}),
-                ...(timePoll ? { times: timeOptions.map((o) => ({ time: clock(o.at) })) } : {}),
-                ...(whatPoll ? { ideas: cleanIdeas(ideas), ideasPickOne: pickOne } : {}),
-                ...(hasDeadline ? { deadline: dayKey(deadline) } : {}),
-              },
-            }
-          : {}),
+        ...(anyPoll ? { poll: pollPayload(poll) } : {}),
         ...(where ? { location: where } : {}),
         ...(where && spot ? { latitude: spot.latitude, longitude: spot.longitude } : {}),
         ...(endDate ? { endDate } : {}),
@@ -273,20 +174,35 @@ export default function CreatePlanScreen() {
       track("plan_created", {
         plan_number: made.planNumber,
         invitee_count: made.invitedCount,
-        is_multi_day: endDate !== null || (datePoll && severalDays),
+        is_multi_day: endDate !== null || (datePoll && poll.severalDays),
       });
+      if (anyPoll) {
+        track("poll_created", {
+          has_day: poll.parts.includes("date"),
+          has_time: poll.parts.includes("time"),
+          has_idea: poll.parts.includes("what"),
+          option_count: optionCount(poll),
+          friends_can_add: poll.guestsCanAdd,
+          has_deadline: poll.deadline !== null,
+        });
+      }
       trackInvites(made.invitedCount);
       success();
       toast.show({
         message: anyPoll
-          ? t("Plan made. Voting is open 🗳️")
+          ? t("Voting is open 🗳️")
           : invited.length > 0
             ? t("Plan made and invitations sent 🎉")
             : t("Plan made 🎉"),
       });
       router.back();
-    } catch {
-      setProblem(t("Your plan wasn't saved. Check your connection and try again."));
+    } catch (error) {
+      // Refused for its days or its poll rather than lost on the way.
+      setProblem(
+        error instanceof ApiError && (error.status === 400 || error.status === 409)
+          ? t("That didn't work with these days or this poll. Check them and try again.")
+          : t("Your plan wasn't saved. Check your connection and try again."),
+      );
     } finally {
       setBusy(false);
     }
@@ -320,49 +236,16 @@ export default function CreatePlanScreen() {
           returnKeyType="done"
         />
 
-        {!editing ? (
+        {!editing && friends && friends.friends.length > 0 ? (
           <View className="mt-group">
-            <View className="flex-row items-center">
-              <Text accessibilityRole="header" className="flex-1 font-strong text-[13px] leading-[18px]">
-                {t("Need a poll?")}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("What a poll does")}
-                accessibilityState={{ expanded: pollInfo }}
-                onPress={() => setPollInfo(!pollInfo)}
-                className="-my-[11px] min-h-[44px] min-w-[44px] items-end justify-center active:opacity-60"
-              >
-                <SymbolView {...symbolProps("info.circle")} size={20} tintColor={colors.primary} />
-              </Pressable>
-            </View>
-            {pollInfo ? (
-              <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">
-                {t(
-                  "Not sure yet? Let your guests vote on the day, the time or what to do. Everyone ticks what works for them, you watch the votes come in and pick the winner. A deadline keeps it moving.",
-                )}
-              </Text>
-            ) : null}
-            <View className="mt-stack flex-row flex-wrap gap-stack">
-              {POLL_PARTS.map(({ part, label }) => {
-                const on = parts.includes(part);
-                return (
-                  <Pressable
-                    key={part}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                    accessibilityLabel={t("Vote on: {what}", { what: t(label) })}
-                    onPress={() => togglePart(part)}
-                    className={cn(
-                      "min-h-[44px] items-center justify-center rounded-full px-inset",
-                      on ? "bg-primary" : "bg-secondary active:bg-muted",
-                    )}
-                  >
-                    <Text className={cn("font-strong text-[15px] leading-[20px]", on && "text-primary-foreground")}>{t(label)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Text className="mb-stack font-strong text-[13px] leading-[18px]">{t("Invite friends")}</Text>
+            <InvitePicker
+              friends={friends.friends}
+              groups={groups?.groups ?? []}
+              chosen={invited}
+              onChange={setInvited}
+              groupMemberIds={groupMemberIds}
+            />
           </View>
         ) : null}
 
@@ -371,66 +254,7 @@ export default function CreatePlanScreen() {
             <Text className="text-[17px] leading-[22px] text-muted-foreground">
               {t("The day is being voted on. Pick the winner on the plan.")}
             </Text>
-          ) : datePoll ? (
-            <>
-              <Text accessibilityRole="header" className="font-strong text-[13px] leading-[18px]">
-                {t("Days to vote on")}
-              </Text>
-              {dayOptions.map((option, index) => {
-                const update = (changes: Partial<DayOption>) =>
-                  setDayOptions((options) => options.map((o) => (o.key === option.key ? { ...o, ...changes } : o)));
-                const counted = free && free.key === freeKey ? free.free[index] : undefined;
-                return (
-                  <View key={option.key} className="gap-stack">
-                    <DateField
-                      label={severalDays ? t("Option {n}, first day", { n: index + 1 }) : t("Option {n}", { n: index + 1 })}
-                      value={option.first}
-                      onChange={(next) =>
-                        update({ first: next, ...(dayKey(option.last) <= dayKey(next) ? { last: addDays(next, 1) } : {}) })
-                      }
-                    />
-                    {severalDays ? (
-                      <DateField label={t("Last day")} value={option.last} onChange={(next) => update({ last: next })} />
-                    ) : null}
-                    {counted !== undefined || dayOptions.length > 2 ? (
-                      <View className="min-h-[28px] flex-row items-center gap-item">
-                        <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">
-                          {counted !== undefined && free
-                            ? t("{free} of {total} invited friends are free", { free: counted, total: free.total })
-                            : ""}
-                        </Text>
-                        {dayOptions.length > 2 ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t("Remove option {n}", { n: index + 1 })}
-                            onPress={() => setDayOptions((options) => options.filter((o) => o.key !== option.key))}
-                            className="-my-[8px] min-h-[44px] min-w-[44px] items-end justify-center active:opacity-60"
-                          >
-                            <Text className="font-strong text-[15px] leading-[20px] text-destructive">{t("Remove")}</Text>
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
-              {dayOptions.length < MAX_DAY_OPTIONS ? (
-                <Button
-                  variant="tinted"
-                  onPress={() =>
-                    setDayOptions((options) => {
-                      const last = options[options.length - 1];
-                      const first = addDays(last?.first ?? day, 1);
-                      return [...options, { key: Math.max(0, ...options.map((o) => o.key)) + 1, first, last: addDays(first, 1) }];
-                    })
-                  }
-                >
-                  {t("Add another day")}
-                </Button>
-              ) : null}
-              <Toggle label={t("More than one day")} value={severalDays} onChange={setSeveralDays} />
-            </>
-          ) : (
+          ) : datePoll ? null : (
             <>
               <DateField
                 label={severalDays ? t("First day") : t("Day")}
@@ -450,51 +274,7 @@ export default function CreatePlanScreen() {
             <Text className="text-[17px] leading-[22px] text-muted-foreground">
               {t("The time is being voted on. Pick the winner on the plan.")}
             </Text>
-          ) : timePoll ? (
-            <>
-              <Text accessibilityRole="header" className="mt-item font-strong text-[13px] leading-[18px]">
-                {t("Times to vote on")}
-              </Text>
-              {timeOptions.map((option, index) => (
-                <View key={option.key} className="flex-row items-center gap-item">
-                  <View className="flex-1">
-                    <DateField
-                      label={t("Option {n}", { n: index + 1 })}
-                      value={option.at}
-                      mode="time"
-                      onChange={(next) =>
-                        setTimeOptions((options) => options.map((o) => (o.key === option.key ? { ...o, at: next } : o)))
-                      }
-                    />
-                  </View>
-                  {timeOptions.length > 2 ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("Remove option {n}", { n: index + 1 })}
-                      onPress={() => setTimeOptions((options) => options.filter((o) => o.key !== option.key))}
-                      className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
-                    >
-                      <SymbolView {...symbolProps("xmark.circle")} size={22} tintColor={colors.mutedForeground} />
-                    </Pressable>
-                  ) : null}
-                </View>
-              ))}
-              {timeOptions.length < MAX_TIME_OPTIONS ? (
-                <Button
-                  variant="tinted"
-                  onPress={() =>
-                    setTimeOptions((options) => {
-                      const last = options[options.length - 1]?.at ?? atTime(18);
-                      const at = new Date(2000, 0, 1, Math.min(last.getHours() + 1, 23), last.getMinutes());
-                      return [...options, { key: Math.max(0, ...options.map((o) => o.key)) + 1, at }];
-                    })
-                  }
-                >
-                  {t("Add another time")}
-                </Button>
-              ) : null}
-            </>
-          ) : (
+          ) : timePoll ? null : (
             <>
               <Toggle label={t("Set a time")} value={timed} onChange={setTimed} />
               {timed ? <DateField label={t("Starts")} value={time} onChange={setTime} mode="time" /> : null}
@@ -504,50 +284,11 @@ export default function CreatePlanScreen() {
           )}
         </View>
 
-        {whatPoll ? (
-          <View className="mt-group gap-stack">
-            <Text accessibilityRole="header" className="font-strong text-[13px] leading-[18px]">
-              {t("Ideas to vote on")}
-            </Text>
-            {ideas.map((idea, index) => (
-              <Input
-                key={index}
-                value={idea}
-                onChangeText={(text) => setIdeas((all) => all.map((other, i) => (i === index ? text : other)))}
-                accessibilityLabel={t("Idea {n}", { n: index + 1 })}
-                placeholder={index === 0 ? t("Bowling") : index === 1 ? t("Dinner and drinks") : t("Another idea")}
-                maxLength={120}
-                returnKeyType="done"
-              />
-            ))}
-            {ideas.length < MAX_IDEAS ? (
-              <Button variant="tinted" onPress={() => setIdeas((all) => [...all, ""])}>
-                {t("Add another idea")}
-              </Button>
-            ) : null}
-            <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">{t("Each guest can pick")}</Text>
-            <SegmentedControl
-              options={[
-                { label: t("Several ideas"), value: "several" },
-                { label: t("One idea"), value: "one" },
-              ]}
-              value={pickOne ? "one" : "several"}
-              onChange={(value) => setPickOne(value === "one")}
-            />
+        {editing ? null : (
+          <View className="mt-group">
+            {anyPoll ? <PollSummary draft={poll} onEdit={() => setPollSteps(true)} /> : <PollPrompt onStart={() => setPollSteps(true)} />}
           </View>
-        ) : null}
-
-        {anyPoll ? (
-          <View className="mt-group gap-item">
-            <Toggle
-              label={t("Set a voting deadline")}
-              detail={t("Voting closes at the end of that day.")}
-              value={hasDeadline}
-              onChange={setHasDeadline}
-            />
-            {hasDeadline ? <DateField label={t("Last day to vote")} value={deadline} onChange={setDeadline} /> : null}
-          </View>
-        ) : null}
+        )}
 
         <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">Where (optional)</Text>
         <PlaceField
@@ -597,17 +338,6 @@ export default function CreatePlanScreen() {
               textAlignVertical="top"
             />
           </>
-        ) : friends && friends.friends.length > 0 ? (
-          <View className="mt-group">
-            <Text className="mb-stack font-strong text-[13px] leading-[18px]">{t("Invite friends")}</Text>
-            <InvitePicker
-              friends={friends.friends}
-              groups={groups?.groups ?? []}
-              chosen={invited}
-              onChange={setInvited}
-              groupMemberIds={groupMemberIds}
-            />
-          </View>
         ) : null}
 
         {problem ? (
@@ -625,9 +355,31 @@ export default function CreatePlanScreen() {
           {t("Cancel")}
         </Button>
         <Button className="flex-1" disabled={busy || !loaded} onPress={() => void submit()}>
-          {busy ? t("Saving…") : editing ? t("Save") : t("Make plan")}
+          {busy ? t("Saving…") : editing ? t("Save") : anyPoll ? t("Start voting") : t("Make plan")}
         </Button>
       </View>
+      <PollSetup
+        visible={pollSteps}
+        draft={poll}
+        onChange={setPoll}
+        invited={invited}
+        sample={sample}
+        onClose={() => setPollSteps(false)}
+        onDone={() => {
+          setPollReady(true);
+          setPollSteps(false);
+          setProblem(null);
+        }}
+        onRemove={
+          pollReady
+            ? () => {
+                setPoll(emptyPoll());
+                setPollReady(false);
+                setPollSteps(false);
+              }
+            : undefined
+        }
+      />
     </KeyboardAvoidingView>
   );
 }

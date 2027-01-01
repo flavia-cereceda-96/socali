@@ -19,6 +19,8 @@ import { t, useT } from "@/lib/i18n";
 
 type Item = ListActivityOutput["items"][number];
 
+const VOTE_MESSAGES = ["date_poll_invite", "vote_nudge", "poll_closing", "poll_closing_tomorrow"];
+
 /** What happened, in one line. A kind this version does not know gets a general line. */
 function describe(item: Item): string {
   const who = item.actor?.name ?? t("Someone");
@@ -38,6 +40,14 @@ function describe(item: Item): string {
       return t("{who} can't make it to {plan}", { who, plan });
     case "rsvp_maybe":
       return t("{who} might come to {plan}", { who, plan });
+    case "date_poll_invite":
+      return t("{who} wants your vote on {plan}", { who, plan });
+    case "vote_nudge":
+      return t("{who} is waiting for your vote on {plan}", { who, plan });
+    case "poll_closing_tomorrow":
+      return t("Voting for {plan} closes tomorrow", { plan });
+    case "plan_set":
+      return t("{plan} is set. Are you going?", { plan });
     case "rsvp_nudge":
       return t("{who} is waiting for your reply to {plan}", { who, plan });
     case "reply_reminder":
@@ -87,6 +97,8 @@ export default function ActivityScreen() {
 
   const open = (item: Item) => {
     if (item.type === "week_ahead") router.push("/calendar");
+    // A message that asks for a vote opens the vote; the vote screen sends on to the plan when voting is over.
+    else if (item.planId && VOTE_MESSAGES.includes(item.type)) router.push(`/vote/${item.planId}`);
     else if (item.planId) router.push(`/plan/${item.planId}`);
     else if (item.groupId) router.push(`/group/${item.groupId}`);
     else if (item.actor) router.push(`/person/${item.actor.userId}`);

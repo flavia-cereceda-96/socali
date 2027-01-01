@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { loadPeople, unknownPerson } from "@/lib/api-people.server";
+import { friendIdsOf, loadPeople, unknownPerson } from "@/lib/api-people.server";
 import {
   apiDelete,
   apiError,
@@ -17,7 +17,7 @@ import {
   toPlan,
   type EventRow,
 } from "@/lib/api-schemas/plan";
-import { nextReminderDay } from "@/lib/api-schemas/poll";
+import { freeCount, nextReminderDay } from "@/lib/api-schemas/poll";
 
 const Vote = z.enum(["yes", "no"]);
 const vote = (value: string | undefined): z.infer<typeof Vote> | null =>
@@ -78,6 +78,9 @@ const PlanDetail = z.object({
       endTime: z.string().nullable(),
       yesCount: z.number().int(),
       myVote: Vote.nullable(),
+      // While the vote is open: how many of the caller's friends on this plan are free on every day of the
+      // option. A number only, never who. Left out when none of them is a friend.
+      friendsFree: z.number().int().optional(),
       ...OptionOwner,
     }),
   ),
@@ -430,6 +433,55 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             };
           };
 
+          // For the vote: how many of the caller's friends on this plan are free per option. The database function
+          // checks each friendship itself and hands back days only; not knowing must not keep the plan from opening.
+          const friendsFree = new Map<string, number>();
+          if (open && options.length > 0) {
+            try {
+              const friends = await friendIdsOf(supabase, userId);
+              const onPlan = [
+                ...new Set([
+                  event.created_by,
+                  ...parts.map((p) => p.user_id),
+                  ...voterIds,
+                ]),
+              ].filter((id) => id !== userId && friends.has(id));
+              const first = options[0]?.proposed_date;
+              const last = options
+                .map((o) => o.end_date ?? o.proposed_date)
+                .sort()
+                .at(-1);
+              if (
+                onPlan.length > 0 &&
+                first &&
+                last &&
+                (Date.parse(last) - Date.parse(first)) / 86_400_000 <= 100
+              ) {
+                const { data: busyRows } = await supabase.rpc(
+                  "friend_busy_days",
+                  { _friend_ids: onPlan.slice(0, 50), _from: first, _to: last },
+                );
+                const busy = new Map<string, Set<string>>();
+                for (const row of busyRows ?? []) {
+                  const days = busy.get(row.user_id) ?? new Set<string>();
+                  days.add(row.day);
+                  busy.set(row.user_id, days);
+                }
+                for (const o of options)
+                  friendsFree.set(
+                    o.id,
+                    freeCount(
+                      { date: o.proposed_date, endDate: o.end_date },
+                      onPlan,
+                      busy,
+                    ),
+                  );
+              }
+            } catch (error) {
+              console.error("getPlan: free friends not counted", error);
+            }
+          }
+
           const dateOptions: z.input<typeof PlanDetail>["dateOptions"] =
             options.map((o) => ({
               id: o.id,
@@ -439,6 +491,9 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               startTime: hhmm(o.start_time),
               endTime: hhmm(o.end_time),
               yesCount: yes("date", o.id),
+              ...(friendsFree.has(o.id)
+                ? { friendsFree: friendsFree.get(o.id) ?? 0 }
+                : {}),
               myVote: vote(
                 votes.find(
                   (v) => v.date_option_id === o.id && v.user_id === userId,
