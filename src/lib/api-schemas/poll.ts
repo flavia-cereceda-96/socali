@@ -25,7 +25,11 @@ export const PollInput = z.object({
     .min(2)
     .max(MAX_TIME_OPTIONS)
     .optional(),
-  ideas: z.array(z.string().trim().min(1).max(120)).min(2).max(MAX_IDEAS).optional(),
+  ideas: z
+    .array(z.string().trim().min(1).max(120))
+    .min(2)
+    .max(MAX_IDEAS)
+    .optional(),
   // True when each person may pick only one idea; several by default.
   ideasPickOne: z.boolean().optional(),
   // The last day people can vote.
@@ -39,22 +43,38 @@ export function hasPoll(poll: PollInput | undefined): boolean {
 }
 
 /** Every day an option covers, first to last. */
-export function optionDays(option: { date: string; endDate?: string | null | undefined }): string[] {
+export function optionDays(option: {
+  date: string;
+  endDate?: string | null | undefined;
+}): string[] {
   const first = Date.parse(option.date);
-  const last = option.endDate && option.endDate > option.date ? Date.parse(option.endDate) : first;
+  const last =
+    option.endDate && option.endDate > option.date
+      ? Date.parse(option.endDate)
+      : first;
   const days: string[] = [];
-  for (let at = first; at <= last && days.length < MAX_OPTION_DAYS; at += DAY_MS) {
+  for (
+    let at = first;
+    at <= last && days.length < MAX_OPTION_DAYS;
+    at += DAY_MS
+  ) {
     days.push(new Date(at).toISOString().slice(0, 10));
   }
   return days;
 }
 
-const sameChoice = (a: DateChoice, b: DateChoice) => a.date === b.date && (a.endDate ?? a.date) === (b.endDate ?? b.date);
+const sameChoice = (a: DateChoice, b: DateChoice) =>
+  a.date === b.date && (a.endDate ?? a.date) === (b.endDate ?? b.date);
 
 /** Why one date option can't be used, or null when it can. */
 export function dateChoiceProblem(option: DateChoice): string | null {
-  if (option.endDate && option.endDate < option.date) return "A date option ends before it starts";
-  if (option.endDate && (Date.parse(option.endDate) - Date.parse(option.date)) / DAY_MS >= MAX_OPTION_DAYS) {
+  if (option.endDate && option.endDate < option.date)
+    return "A date option ends before it starts";
+  if (
+    option.endDate &&
+    (Date.parse(option.endDate) - Date.parse(option.date)) / DAY_MS >=
+      MAX_OPTION_DAYS
+  ) {
     return "A date option can cover up to 31 days";
   }
   return null;
@@ -67,20 +87,32 @@ export function pollProblem(poll: PollInput, today: string): string | null {
     if (problem) return problem;
   }
   const dates = poll.dates ?? [];
-  if (dates.some((a, i) => dates.some((b, j) => j > i && sameChoice(a, b)))) return "Two date options are the same";
+  if (dates.some((a, i) => dates.some((b, j) => j > i && sameChoice(a, b))))
+    return "Two date options are the same";
   const times = poll.times ?? [];
-  if (times.some((a, i) => times.some((b, j) => j > i && a.time === b.time && a.endTime === b.endTime))) {
+  if (
+    times.some((a, i) =>
+      times.some(
+        (b, j) => j > i && a.time === b.time && a.endTime === b.endTime,
+      ),
+    )
+  ) {
     return "Two time options are the same";
   }
   const ideas = (poll.ideas ?? []).map((idea) => idea.trim().toLowerCase());
   if (new Set(ideas).size !== ideas.length) return "Two ideas are the same";
-  if (poll.deadline && !hasPoll(poll)) return "A voting deadline needs something to vote on";
-  if (poll.deadline && poll.deadline < today) return "The voting deadline has already passed";
+  if (poll.deadline && !hasPoll(poll))
+    return "A voting deadline needs something to vote on";
+  if (poll.deadline && poll.deadline < today)
+    return "The voting deadline has already passed";
   return null;
 }
 
 /** Voting is open through the deadline day and closed from the day after. No deadline never closes. */
-export function pollClosed(deadline: string | null | undefined, today: string): boolean {
+export function pollClosed(
+  deadline: string | null | undefined,
+  today: string,
+): boolean {
   return !!deadline && today > deadline;
 }
 
@@ -88,12 +120,21 @@ export function pollClosed(deadline: string | null | undefined, today: string): 
  * How many of the chosen friends have nothing on during an option: free means free on every day it covers.
  * `busy` holds each friend's busy days; a friend without an entry counts as free.
  */
-export function freeCount(option: DateChoice, friendIds: string[], busy: Map<string, Set<string>>): number {
+export function freeCount(
+  option: DateChoice,
+  friendIds: string[],
+  busy: Map<string, Set<string>>,
+): number {
   const days = optionDays(option);
-  return friendIds.filter((id) => !days.some((day) => busy.get(id)?.has(day))).length;
+  return friendIds.filter((id) => !days.some((day) => busy.get(id)?.has(day)))
+    .length;
 }
 
 /** The database's own refusal once the deadline has passed. */
-export function isVotingClosed(error: { code?: string; message?: string } | null | undefined): boolean {
-  return error?.code === "P0001" && /voting has closed/i.test(error.message ?? "");
+export function isVotingClosed(
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  return (
+    error?.code === "P0001" && /voting has closed/i.test(error.message ?? "")
+  );
 }

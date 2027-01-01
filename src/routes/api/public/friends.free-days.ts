@@ -2,7 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiError, apiHandlers, apiPost } from "@/lib/api-route";
-import { DateChoice, MAX_DATE_OPTIONS, dateChoiceProblem, freeCount } from "@/lib/api-schemas/poll";
+import {
+  DateChoice,
+  MAX_DATE_OPTIONS,
+  dateChoiceProblem,
+  freeCount,
+} from "@/lib/api-schemas/poll";
 
 export const Route = createFileRoute("/api/public/friends/free-days")({
   server: {
@@ -17,7 +22,13 @@ export const Route = createFileRoute("/api/public/friends/free-days")({
         }),
         output: z.object({
           total: z.number().int(),
-          options: z.array(z.object({ date: z.iso.date(), endDate: z.iso.date().nullable(), free: z.number().int() })),
+          options: z.array(
+            z.object({
+              date: z.iso.date(),
+              endDate: z.iso.date().nullable(),
+              free: z.number().int(),
+            }),
+          ),
         }),
         handler: async ({ input, supabase }) => {
           const friendIds = [...new Set(input.friendIds)];
@@ -31,7 +42,10 @@ export const Route = createFileRoute("/api/public/friends/free-days")({
               supabase.rpc("friend_busy_days", {
                 _friend_ids: friendIds,
                 _from: option.date,
-                _to: option.endDate && option.endDate > option.date ? option.endDate : option.date,
+                _to:
+                  option.endDate && option.endDate > option.date
+                    ? option.endDate
+                    : option.date,
               }),
             ),
           );
@@ -39,7 +53,8 @@ export const Route = createFileRoute("/api/public/friends/free-days")({
             total: friendIds.length,
             options: input.options.map((option, i) => {
               const read = reads[i];
-              if (!read || read.error) throw read?.error ?? apiError(500, "Availability not read");
+              if (!read || read.error)
+                throw read?.error ?? apiError(500, "Availability not read");
               const busy = new Map<string, Set<string>>();
               for (const row of read.data ?? []) {
                 const days = busy.get(row.user_id) ?? new Set<string>();
@@ -48,7 +63,10 @@ export const Route = createFileRoute("/api/public/friends/free-days")({
               }
               return {
                 date: option.date,
-                endDate: option.endDate && option.endDate > option.date ? option.endDate : null,
+                endDate:
+                  option.endDate && option.endDate > option.date
+                    ? option.endDate
+                    : null,
                 free: freeCount(option, friendIds, busy),
               };
             }),

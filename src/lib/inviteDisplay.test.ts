@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { goingLabel, inviteDateLabel, inviteHasDate } from "./inviteDisplay";
+import {
+  hasInvitePoll,
+  readInvitePolls,
+  togglePick,
+  voteByLabel,
+} from "./inviteDisplay";
 
 describe("the date on the invite page", () => {
   it("says the date is to be decided while a date poll is open", () => {
@@ -144,5 +150,80 @@ describe("the name an outside guest types", () => {
     expect(guestName("   ")).toBeNull();
     expect(guestName("x".repeat(41))).toBeNull();
     expect(guestName("x".repeat(40))).toBe("x".repeat(40));
+  });
+});
+
+describe("polls on the invite page", () => {
+  const raw = {
+    closed: false,
+    deadline: "2027-03-10",
+    whatMulti: false,
+    dates: [
+      {
+        id: "d1",
+        date: "2027-03-13",
+        endDate: null,
+        startTime: null,
+        endTime: null,
+        yes: 3,
+        mine: true,
+      },
+      {
+        id: "d2",
+        date: "2027-03-19",
+        endDate: "2027-03-21",
+        startTime: null,
+        endTime: null,
+        yes: 1,
+        mine: false,
+      },
+    ],
+    times: [
+      { id: "t1", startTime: "19:00", endTime: "22:00", yes: 2, mine: false },
+    ],
+    ideas: [{ id: "w1", title: "Bowling", yes: 0, mine: false }],
+  };
+
+  it("shows each choice with a count and never a name", () => {
+    const polls = readInvitePolls(raw, "en-GB");
+    expect(polls.dates.map((o) => [o.label, o.yes, o.mine])).toEqual([
+      ["Sat 13 Mar", 3, true],
+      ["Fri 19 Mar – Sun 21 Mar", 1, false],
+    ]);
+    expect(polls.times[0]?.label).toBe("19:00 – 22:00");
+    expect(polls.ideas[0]?.label).toBe("Bowling");
+    expect(Object.keys(polls.dates[0] ?? {}).sort()).toEqual([
+      "id",
+      "label",
+      "mine",
+      "yes",
+    ]);
+  });
+
+  it("a plan without polls, or an unexpected answer, shows no poll", () => {
+    expect(hasInvitePoll(readInvitePolls(null))).toBe(false);
+    expect(
+      hasInvitePoll(
+        readInvitePolls({ dates: "x", ideas: [{ title: "No id" }] }),
+      ),
+    ).toBe(false);
+    expect(hasInvitePoll(readInvitePolls(raw))).toBe(true);
+  });
+
+  it("says when voting ends and when it has ended", () => {
+    expect(voteByLabel(readInvitePolls(raw), "en-GB")).toBe(
+      "Vote by the end of Wed 10 Mar",
+    );
+    expect(voteByLabel(readInvitePolls({ ...raw, closed: true }))).toBe(
+      "Voting has closed",
+    );
+    expect(voteByLabel(readInvitePolls({ ...raw, deadline: null }))).toBeNull();
+  });
+
+  it("several choices can be ticked, or only one where one may be picked", () => {
+    expect(togglePick(["a"], "b", true)).toEqual(["a", "b"]);
+    expect(togglePick(["a", "b"], "a", true)).toEqual(["b"]);
+    expect(togglePick(["a"], "b", false)).toEqual(["b"]);
+    expect(togglePick(["b"], "b", false)).toEqual([]);
   });
 });

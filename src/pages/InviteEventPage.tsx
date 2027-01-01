@@ -12,9 +12,16 @@ import { GET_APP_URL } from "@/lib/appLinks";
 import {
   goingLabel,
   guestName,
+  hasInvitePoll,
   inviteWhenLabel,
   inviterName,
+  readInvitePolls,
+  togglePick,
+  voteByLabel,
+  type InvitePollOption,
+  type InvitePolls,
 } from "@/lib/inviteDisplay";
+import { cn } from "@/lib/utils";
 
 interface InviteInfo {
   event_id: string;
@@ -89,6 +96,77 @@ const GetTheApp = () => (
   </a>
 );
 
+type Picks = { dates: string[]; times: string[]; ideas: string[] };
+const NO_PICKS: Picks = { dates: [], times: [], ideas: [] };
+const mine = (options: InvitePollOption[]) =>
+  options.filter((o) => o.mine).map((o) => o.id);
+
+/** One question of a poll: its choices with how many said yes, and a tick for each when the visitor can vote. */
+function PollQuestion({
+  title,
+  hint,
+  options,
+  picked,
+  multi,
+  canVote,
+  onPick,
+}: {
+  title: string;
+  hint: string;
+  options: InvitePollOption[];
+  picked: string[];
+  multi: boolean;
+  canVote: boolean;
+  onPick: (id: string) => void;
+}) {
+  if (options.length === 0) return null;
+  return (
+    <fieldset className="mt-4 first:mt-0">
+      <legend className="font-bold">{title}</legend>
+      {canVote ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+      ) : null}
+      <div className="mt-2 space-y-2">
+        {options.map((option) => {
+          const on = picked.includes(option.id);
+          const count = `${option.yes} yes`;
+          return canVote ? (
+            <label
+              key={option.id}
+              className={cn(
+                "flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 transition-colors",
+                on ? "bg-primary/10 ring-2 ring-primary" : "bg-secondary/60",
+              )}
+            >
+              <input
+                type={multi ? "checkbox" : "radio"}
+                name={title}
+                checked={on}
+                onChange={() => onPick(option.id)}
+                onClick={() => {
+                  // A picked radio can be taken back with a second tap.
+                  if (!multi && on) onPick(option.id);
+                }}
+                className="h-5 w-5 accent-primary"
+              />
+              <span className="flex-1 font-semibold">{option.label}</span>
+              <span className="text-xs text-muted-foreground">{count}</span>
+            </label>
+          ) : (
+            <div
+              key={option.id}
+              className="flex min-h-12 items-center gap-3 rounded-2xl bg-secondary/60 px-3 py-2"
+            >
+              <span className="flex-1 font-semibold">{option.label}</span>
+              <span className="text-xs text-muted-foreground">{count}</span>
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 const InviteEventPage = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
@@ -100,14 +178,32 @@ const InviteEventPage = () => {
   const [nameMissing, setNameMissing] = useState(false);
   const [reply, setReply] = useState<SavedReply | null>(null);
   const [changing, setChanging] = useState(false);
+  const [polls, setPolls] = useState<InvitePolls | null>(null);
+  const [picks, setPicks] = useState<Picks>(NO_PICKS);
+  const [picksMissing, setPicksMissing] = useState(false);
 
-  const load = async (inviteToken: string) => {
-    const { data, error } = await supabase.rpc("get_invite_details", {
-      _token: inviteToken,
-    });
+  const load = async (inviteToken: string, guestKey?: string) => {
+    const [details, pollRead] = await Promise.all([
+      supabase.rpc("get_invite_details", { _token: inviteToken }),
+      supabase.rpc("get_invite_polls", {
+        _token: inviteToken,
+        ...(guestKey ? { _guest_key: guestKey } : {}),
+      }),
+    ]);
+    const { data, error } = details;
     setInfo(
       error || !data || data.length === 0 ? null : (data[0] as InviteInfo),
     );
+    // Not knowing the polls must not keep the invite from opening.
+    const read = pollRead.error ? null : readInvitePolls(pollRead.data);
+    setPolls(read);
+    // The visitor's own earlier ticks come back with the choices.
+    if (read)
+      setPicks({
+        dates: mine(read.dates),
+        times: mine(read.times),
+        ideas: mine(read.ideas),
+      });
   };
 
   useEffect(() => {
@@ -120,7 +216,7 @@ const InviteEventPage = () => {
         setReply(saved);
         setName(saved.name);
       }
-      await load(token);
+      await load(token, saved?.key);
       setLoading(false);
     })();
   }, [token]);
@@ -185,7 +281,47 @@ const InviteEventPage = () => {
     setChanging(false);
     if (status === "confirmed") mascotSuccessToast("You're in! 🎉");
     else toast.success("Thanks for letting them know 👋");
-    void load(token);
+    void load(token, saved.key);
+  };
+
+  /** Voting with a name only: the ticks are saved with the name, and the visitor counts as going. */
+  const handleGuestVote = async () => {
+    if (!token) return;
+    const clean = guestName(name);
+    const ticked = picks.dates.length + picks.times.length + picks.ideas.length;
+    setNameMissing(!clean);
+    setPicksMissing(ticked === 0);
+    if (!clean || ticked === 0) return;
+    setResponding(true);
+    const { data, error } = await supabase.rpc("vote_on_invite_as_guest", {
+      _token: token,
+      _name: clean,
+      ...(reply ? { _guest_key: reply.key } : {}),
+      _date_ids: picks.dates,
+      _time_ids: picks.times,
+      _what_ids: picks.ideas,
+    });
+    setResponding(false);
+    if (error || !data) {
+      const ours =
+        error?.message && /invite|answers|name|voting/i.test(error.message)
+          ? error.message.replace(/\.$/, "")
+          : null;
+      toast.error(`${ours ?? "That didn't go through. Try again"} 😕`);
+      void load(token, reply?.key);
+      return;
+    }
+    const saved: SavedReply = { key: data, name: clean, status: "confirmed" };
+    try {
+      localStorage.setItem(replyKey(token), JSON.stringify(saved));
+    } catch {
+      // Private browsing: the votes are saved, they just can't be changed from here later.
+    }
+    setReply(saved);
+    setName(clean);
+    setChanging(false);
+    mascotSuccessToast("Your votes are in! 🗳️");
+    void load(token, saved.key);
   };
 
   if (loading || authed === null) {
@@ -221,6 +357,15 @@ const InviteEventPage = () => {
 
   const inviter = inviterName(info);
   const answered = reply && !changing;
+  const polling = hasInvitePoll(polls);
+  // Ticks show for someone answering without an account while voting is open; everyone else sees the counts.
+  const canVote = polling && !polls.closed && !authed && !answered;
+  const canVoteAgain = polling && !polls.closed && !authed;
+  const voted =
+    polling &&
+    (polls.dates.some((o) => o.mine) ||
+      polls.times.some((o) => o.mine) ||
+      polls.ideas.some((o) => o.mine));
 
   return (
     <Shell>
@@ -255,6 +400,75 @@ const InviteEventPage = () => {
           <p className="mt-2 text-sm">{goingLabel(info.going_count)}</p>
         </div>
 
+        {polling ? (
+          <div className="rounded-3xl bg-card p-5 shadow-card">
+            {voteByLabel(polls) ? (
+              <p className="mb-3 text-sm font-semibold text-primary">
+                {voteByLabel(polls)} 🗳️
+              </p>
+            ) : null}
+            <PollQuestion
+              title="Which day works?"
+              hint="Tick every one that works for you."
+              options={polls.dates}
+              picked={picks.dates}
+              multi
+              canVote={canVote}
+              onPick={(id) => {
+                setPicksMissing(false);
+                setPicks((p) => ({
+                  ...p,
+                  dates: togglePick(p.dates, id, true),
+                }));
+              }}
+            />
+            <PollQuestion
+              title="What time works?"
+              hint="Tick every one that works for you."
+              options={polls.times}
+              picked={picks.times}
+              multi
+              canVote={canVote}
+              onPick={(id) => {
+                setPicksMissing(false);
+                setPicks((p) => ({
+                  ...p,
+                  times: togglePick(p.times, id, true),
+                }));
+              }}
+            />
+            <PollQuestion
+              title="What should we do?"
+              hint={
+                polls.whatMulti
+                  ? "Tick every one you'd enjoy."
+                  : "Pick the one you like best."
+              }
+              options={polls.ideas}
+              picked={picks.ideas}
+              multi={polls.whatMulti}
+              canVote={canVote}
+              onPick={(id) => {
+                setPicksMissing(false);
+                setPicks((p) => ({
+                  ...p,
+                  ideas: togglePick(p.ideas, id, polls.whatMulti),
+                }));
+              }}
+            />
+            {picksMissing ? (
+              <p className="mt-3 text-sm text-danger" role="alert">
+                Tick at least one option first.
+              </p>
+            ) : null}
+            {authed && !polls.closed ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Join to add your votes.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {authed ? (
           <div className="flex gap-3">
             <Button
@@ -280,12 +494,16 @@ const InviteEventPage = () => {
           >
             <p className="text-lg font-bold">
               {reply.status === "confirmed"
-                ? `You're in, ${reply.name}! 🎉`
+                ? voted
+                  ? `Your votes are in, ${reply.name}! 🗳️`
+                  : `You're in, ${reply.name}! 🎉`
                 : `Thanks, ${reply.name} 👋`}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {reply.status === "confirmed"
-                ? `${inviter} can see you're coming.`
+                ? voted
+                  ? `${inviter} can see what works for you.`
+                  : `${inviter} can see you're coming.`
                 : `${inviter} knows you can't make it.`}
             </p>
             <Button asChild className="mt-4 h-12 w-full rounded-2xl font-bold">
@@ -301,7 +519,7 @@ const InviteEventPage = () => {
               className="mt-2 w-full text-primary"
               onClick={() => setChanging(true)}
             >
-              Change my answer
+              {canVoteAgain ? "Change my votes" : "Change my answer"}
             </Button>
           </div>
         ) : (
@@ -338,10 +556,12 @@ const InviteEventPage = () => {
               <Button
                 type="button"
                 className="h-12 flex-1 rounded-2xl font-bold"
-                onClick={() => handleGuestReply("confirmed")}
+                onClick={() =>
+                  canVote ? handleGuestVote() : handleGuestReply("confirmed")
+                }
                 disabled={responding}
               >
-                I'm in
+                {canVote ? "Send my votes" : "I'm in"}
               </Button>
               <Button
                 type="button"
@@ -354,7 +574,9 @@ const InviteEventPage = () => {
               </Button>
             </div>
             <p className="pt-2 text-center text-sm">
-              No account needed to answer.
+              {canVote
+                ? "No account needed to vote."
+                : "No account needed to answer."}
               <br />
               Want reminders and photos? <GetTheApp />
             </p>

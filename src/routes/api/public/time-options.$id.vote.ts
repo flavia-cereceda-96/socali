@@ -15,7 +15,8 @@ export const Route = createFileRoute("/api/public/time-options/$id/vote")({
     handlers: apiHandlers(
       apiPost({
         name: "voteOnPlanTime",
-        summary: "Sets or clears the caller's vote on one proposed time of a plan.",
+        summary:
+          "Sets or clears the caller's vote on one proposed time of a plan.",
         input: z.object({ id: z.uuid(), vote: Vote }),
         output: z.object({ id: z.uuid(), vote: Vote }),
         handler: async ({ input, supabase, userId }) => {
@@ -28,16 +29,26 @@ export const Route = createFileRoute("/api/public/time-options/$id/vote")({
           if (findError) throw findError;
           if (input.vote === null) {
             if (existing) {
-              const { error } = await supabase.from("event_time_votes").delete().eq("id", existing.id);
+              const { error } = await supabase
+                .from("event_time_votes")
+                .delete()
+                .eq("id", existing.id);
               if (error) throw refused(error);
             }
           } else if (existing) {
-            const { error } = await supabase.from("event_time_votes").update({ vote: input.vote }).eq("id", existing.id);
+            const { error } = await supabase
+              .from("event_time_votes")
+              .update({ vote: input.vote })
+              .eq("id", existing.id);
             if (error) throw refused(error);
           } else {
             const { error } = await supabase
               .from("event_time_votes")
-              .insert({ time_option_id: input.id, user_id: userId, vote: input.vote });
+              .insert({
+                time_option_id: input.id,
+                user_id: userId,
+                vote: input.vote,
+              });
             if (error) throw refused(error);
           }
           return { id: input.id, vote: input.vote };

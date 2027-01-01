@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -191,6 +191,14 @@ export default function PlanScreen() {
     }
   };
 
+  // Votes reach the server in the order they were tapped: where one idea may be picked, the last tap has to win.
+  const voteQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const inOrder = <T,>(send: () => Promise<T>): Promise<T> => {
+    const sent = voteQueue.current.then(send, send);
+    voteQueue.current = sent.catch(() => undefined);
+    return sent;
+  };
+
   /** A vote that didn't save: after the deadline the screen shows the closed poll, otherwise the tap is undone. */
   const voteFailed = async (error: unknown, before: NonNullable<typeof data>) => {
     setData(before);
@@ -209,7 +217,7 @@ export default function PlanScreen() {
     setData({ ...data, dateOptions: withVote(data.dateOptions, optionId) });
     const current = before.dateOptions.find((o) => o.id === optionId);
     try {
-      await voteOnPlanDate({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
+      await inOrder(() => voteOnPlanDate({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" }));
     } catch (error) {
       await voteFailed(error, before);
     }
@@ -222,7 +230,7 @@ export default function PlanScreen() {
     setData({ ...data, timeOptions: withVote(data.timeOptions, optionId) });
     const current = before.timeOptions?.find((o) => o.id === optionId);
     try {
-      await voteOnPlanTime({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
+      await inOrder(() => voteOnPlanTime({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" }));
     } catch (error) {
       await voteFailed(error, before);
     }
@@ -236,7 +244,7 @@ export default function PlanScreen() {
     setData({ ...data, ideas: withVote(data.ideas, optionId, data.poll?.ideasPickOne ?? false) });
     const current = before.ideas.find((o) => o.id === optionId);
     try {
-      await voteOnPlanIdea({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
+      await inOrder(() => voteOnPlanIdea({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" }));
     } catch (error) {
       await voteFailed(error, before);
     }

@@ -5,7 +5,12 @@ import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { buildPlans } from "@/lib/api-plans.server";
 import { LinkLabel, LinkUrl } from "@/lib/api-schemas/link";
 import { toPerson } from "@/lib/api-schemas/person";
-import { EVENT_COLUMNS, Plan, toPlan, type EventRow } from "@/lib/api-schemas/plan";
+import {
+  EVENT_COLUMNS,
+  Plan,
+  toPlan,
+  type EventRow,
+} from "@/lib/api-schemas/plan";
 import { PollInput, pollProblem } from "@/lib/api-schemas/poll";
 
 const MAX_PLANS = 100;
@@ -15,24 +20,39 @@ export const Route = createFileRoute("/api/public/plans")({
     handlers: apiHandlers(
       apiGet({
         name: "listPlans",
-        summary: "Plans the caller made or is invited to, soonest first; declined invitations are left out.",
-        input: z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() }),
+        summary:
+          "Plans the caller made or is invited to, soonest first; declined invitations are left out.",
+        input: z.object({
+          from: z.iso.date().optional(),
+          to: z.iso.date().optional(),
+        }),
         output: z.object({ plans: z.array(Plan) }),
         handler: async ({ input, supabase, userId }) => {
           // Row-level security already limits events to the caller's own and invited ones.
           let query = supabase.from("events").select(EVENT_COLUMNS);
           if (input.to) {
             query = query.lte("date", input.to);
-            if (input.from) query = query.or(`date.gte.${input.from},end_date.gte.${input.from}`);
+            if (input.from)
+              query = query.or(
+                `date.gte.${input.from},end_date.gte.${input.from}`,
+              );
           } else if (input.from) {
-            query = query.or(`date.gte.${input.from},end_date.gte.${input.from},date.is.null`);
+            query = query.or(
+              `date.gte.${input.from},end_date.gte.${input.from},date.is.null`,
+            );
           }
           const { data: events, error } = await query
             .order("date", { ascending: true, nullsFirst: false })
             .order("id", { ascending: true })
             .limit(MAX_PLANS);
           if (error) throw error;
-          return { plans: await buildPlans(supabase, userId, (events ?? []) as EventRow[]) };
+          return {
+            plans: await buildPlans(
+              supabase,
+              userId,
+              (events ?? []) as EventRow[],
+            ),
+          };
         },
       }),
       apiPost({
@@ -67,20 +87,32 @@ export const Route = createFileRoute("/api/public/plans")({
           inviteUserIds: z.array(z.uuid()).max(50).optional(),
         }),
         // planNumber counts the caller's own plans, this one included; invitedCount is how many people were invited.
-        output: Plan.extend({ planNumber: z.number().int(), invitedCount: z.number().int() }),
+        output: Plan.extend({
+          planNumber: z.number().int(),
+          invitedCount: z.number().int(),
+        }),
         handler: async ({ input, supabase, userId }) => {
           const poll = input.poll ?? {};
           // The earliest day it can be anywhere right now, so a deadline of "today" is never refused by the clock.
-          const today = new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10);
+          const today = new Date(Date.now() - 12 * 3_600_000)
+            .toISOString()
+            .slice(0, 10);
           const problem = pollProblem(poll, today);
           if (problem) throw apiError(400, problem);
           const day = poll.dates ? null : (input.date ?? null);
-          if (!poll.dates && !day) throw apiError(400, "Choose a day, or put the day to a vote");
-          if (day && input.endDate && input.endDate < day) throw apiError(400, "The last day is before the first day");
+          if (!poll.dates && !day)
+            throw apiError(400, "Choose a day, or put the day to a vote");
+          if (day && input.endDate && input.endDate < day)
+            throw apiError(400, "The last day is before the first day");
           const time = poll.times ? null : (input.time ?? null);
-          const located = input.location && input.latitude !== undefined && input.longitude !== undefined;
+          const located =
+            input.location &&
+            input.latitude !== undefined &&
+            input.longitude !== undefined;
           // Only accepted friends can be invited, whatever the phone sends.
-          const wanted = [...new Set(input.inviteUserIds ?? [])].filter((id) => id !== userId);
+          const wanted = [...new Set(input.inviteUserIds ?? [])].filter(
+            (id) => id !== userId,
+          );
           let invitees: string[] = [];
           if (wanted.length > 0) {
             const { data: friendRows, error: friendError } = await supabase
@@ -89,7 +121,11 @@ export const Route = createFileRoute("/api/public/plans")({
               .eq("status", "accepted")
               .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
             if (friendError) throw friendError;
-            const friendIds = new Set((friendRows ?? []).map((f) => (f.user_id === userId ? f.friend_id : f.user_id)));
+            const friendIds = new Set(
+              (friendRows ?? []).map((f) =>
+                f.user_id === userId ? f.friend_id : f.user_id,
+              ),
+            );
             invitees = wanted.filter((id) => friendIds.has(id));
           }
 
@@ -102,7 +138,10 @@ export const Route = createFileRoute("/api/public/plans")({
               time,
               end_time: time && input.endTime ? input.endTime : null,
               location: input.location || null,
-              end_date: day && input.endDate && input.endDate > day ? input.endDate : null,
+              end_date:
+                day && input.endDate && input.endDate > day
+                  ? input.endDate
+                  : null,
               link_url: input.linkUrl ?? null,
               link_label: input.linkUrl ? input.linkLabel || null : null,
               latitude: located ? (input.latitude ?? null) : null,
@@ -120,32 +159,56 @@ export const Route = createFileRoute("/api/public/plans")({
 
           // The choices go in before anyone is invited, so the invitation never opens on an empty poll.
           if (poll.dates) {
-            const { error: optionError } = await supabase.from("event_date_options").insert(
-              poll.dates.map((o) => ({
-                event_id: row.id,
-                proposed_date: o.date,
-                end_date: o.endDate && o.endDate > o.date ? o.endDate : null,
-              })),
-            );
+            const { error: optionError } = await supabase
+              .from("event_date_options")
+              .insert(
+                poll.dates.map((o) => ({
+                  event_id: row.id,
+                  proposed_date: o.date,
+                  end_date: o.endDate && o.endDate > o.date ? o.endDate : null,
+                })),
+              );
             if (optionError) throw optionError;
           }
           if (poll.times) {
             const { error: optionError } = await supabase
               .from("event_time_options")
-              .insert(poll.times.map((o) => ({ event_id: row.id, start_time: o.time, end_time: o.endTime ?? null })));
+              .insert(
+                poll.times.map((o) => ({
+                  event_id: row.id,
+                  start_time: o.time,
+                  end_time: o.endTime ?? null,
+                })),
+              );
             if (optionError) throw optionError;
           }
           if (poll.ideas) {
+            // Ideas show oldest first, so each gets its own moment, in the order they were typed.
+            const started = Date.now();
             const { error: optionError } = await supabase
               .from("event_what_options")
-              .insert(poll.ideas.map((title) => ({ event_id: row.id, title, suggested_by: userId })));
+              .insert(
+                poll.ideas.map((title, i) => ({
+                  event_id: row.id,
+                  title,
+                  suggested_by: userId,
+                  created_at: new Date(started + i).toISOString(),
+                })),
+              );
             if (optionError) throw optionError;
           }
 
           if (invitees.length > 0) {
             const { error: inviteError } = await supabase
               .from("event_participants")
-              .insert(invitees.map((id) => ({ event_id: row.id, user_id: id, status: "pending", role: "attendee" })));
+              .insert(
+                invitees.map((id) => ({
+                  event_id: row.id,
+                  user_id: id,
+                  status: "pending",
+                  role: "attendee",
+                })),
+              );
             if (inviteError) throw inviteError;
             // The invitation in each friend's activity, which also drives their notifications.
             const { error: feedError } = await supabase
@@ -158,7 +221,11 @@ export const Route = createFileRoute("/api/public/plans")({
                   source_user_id: userId,
                 })),
               );
-            if (feedError) console.error("createPlan: invitations not announced", feedError.message);
+            if (feedError)
+              console.error(
+                "createPlan: invitations not announced",
+                feedError.message,
+              );
           }
 
           const { data: me } = await supabase
@@ -170,9 +237,15 @@ export const Route = createFileRoute("/api/public/plans")({
             .from("events")
             .select("id", { count: "exact", head: true })
             .eq("created_by", userId);
-          if (countError) console.error("createPlan: plans not counted", countError.message);
+          if (countError)
+            console.error("createPlan: plans not counted", countError.message);
           return {
-            ...toPlan(row, userId, undefined, me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : []),
+            ...toPlan(
+              row,
+              userId,
+              undefined,
+              me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : [],
+            ),
             planNumber: Math.max(count ?? 1, 1),
             invitedCount: invitees.length,
           };

@@ -164,42 +164,46 @@ export const Route = createFileRoute("/api/public/plans/$id")({
             linkVoteRead,
             closedRead,
           ] = await Promise.all([
-              loadPeople(supabase, [
-                event.created_by,
-                ...parts.map((p) => p.user_id),
-              ]),
-              optionIds.length
-                ? supabase
-                    .from("event_date_votes")
-                    .select("date_option_id, user_id, vote")
-                    .in("date_option_id", optionIds)
-                : { data: [], error: null },
-              whatIds.length
-                ? supabase
-                    .from("event_what_votes")
-                    .select("what_option_id, user_id, vote")
-                    .in("what_option_id", whatIds)
-                : { data: [], error: null },
-              supabase.rpc("recently_nudged_guests", { _event_id: input.id }),
-              supabase.rpc("plan_link_guests", { _event_id: input.id }),
-              timeIds.length
-                ? supabase
-                    .from("event_time_votes")
-                    .select("time_option_id, user_id, vote")
-                    .in("time_option_id", timeIds)
-                : { data: [], error: null },
-              supabase.rpc("plan_link_guest_votes", { _event_id: input.id }),
-              supabase.rpc("plan_polls_closed", { _event_id: input.id }),
-            ]);
+            loadPeople(supabase, [
+              event.created_by,
+              ...parts.map((p) => p.user_id),
+            ]),
+            optionIds.length
+              ? supabase
+                  .from("event_date_votes")
+                  .select("date_option_id, user_id, vote")
+                  .in("date_option_id", optionIds)
+              : { data: [], error: null },
+            whatIds.length
+              ? supabase
+                  .from("event_what_votes")
+                  .select("what_option_id, user_id, vote")
+                  .in("what_option_id", whatIds)
+              : { data: [], error: null },
+            supabase.rpc("recently_nudged_guests", { _event_id: input.id }),
+            supabase.rpc("plan_link_guests", { _event_id: input.id }),
+            timeIds.length
+              ? supabase
+                  .from("event_time_votes")
+                  .select("time_option_id, user_id, vote")
+                  .in("time_option_id", timeIds)
+              : { data: [], error: null },
+            supabase.rpc("plan_link_guest_votes", { _event_id: input.id }),
+            supabase.rpc("plan_polls_closed", { _event_id: input.id }),
+          ]);
           if (timeVoteRead.error) throw timeVoteRead.error;
           if (closedRead.error) throw closedRead.error;
           const timeVotes = timeVoteRead.data ?? [];
           // Votes from people who answered the link by name count with everyone else's. Not knowing them must not
           // keep the plan from opening.
           const linkVotes = new Map(
-            (linkVoteRead.data ?? []).map((v) => [`${v.kind}:${v.option_id}`, v.votes]),
+            (linkVoteRead.data ?? []).map((v) => [
+              `${v.kind}:${v.option_id}`,
+              v.votes,
+            ]),
           );
-          const byLink = (kind: string, optionId: string) => linkVotes.get(`${kind}:${optionId}`) ?? 0;
+          const byLink = (kind: string, optionId: string) =>
+            linkVotes.get(`${kind}:${optionId}`) ?? 0;
           // Not knowing who was nudged must not keep the plan from opening.
           const nudged = new Set(
             (nudgeRead.data ?? []).map((row) => row.nudged_user_id),
@@ -263,10 +267,15 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               return {
                 id: o.id,
                 date: o.proposed_date,
-                endDate: o.end_date && o.end_date > o.proposed_date ? o.end_date : null,
+                endDate:
+                  o.end_date && o.end_date > o.proposed_date
+                    ? o.end_date
+                    : null,
                 startTime: hhmm(o.start_time),
                 endTime: hhmm(o.end_time),
-                yesCount: cast.filter((v) => v.vote === "yes").length + byLink("date", o.id),
+                yesCount:
+                  cast.filter((v) => v.vote === "yes").length +
+                  byLink("date", o.id),
                 myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
               };
             });
@@ -277,7 +286,9 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               id: o.id,
               title: o.title,
               link: o.link,
-              yesCount: cast.filter((v) => v.vote === "yes").length + byLink("what", o.id),
+              yesCount:
+                cast.filter((v) => v.vote === "yes").length +
+                byLink("what", o.id),
               myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
               chosen: event.confirmed_what_option_id === o.id,
             };
@@ -289,7 +300,9 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               id: o.id,
               startTime: o.start_time.slice(0, 5),
               endTime: hhmm(o.end_time),
-              yesCount: cast.filter((v) => v.vote === "yes").length + byLink("time", o.id),
+              yesCount:
+                cast.filter((v) => v.vote === "yes").length +
+                byLink("time", o.id),
               myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
             };
           });

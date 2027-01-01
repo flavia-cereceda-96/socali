@@ -8,7 +8,8 @@ export const Route = createFileRoute("/api/public/plans/$id/confirm-idea")({
     handlers: apiHandlers(
       apiPost({
         name: "confirmPlanIdea",
-        summary: "Settles what a plan will be on one of its ideas and tells the guests.",
+        summary:
+          "Settles what a plan will be on one of its ideas and tells the guests.",
         input: z.object({ id: z.uuid(), optionId: z.uuid() }),
         output: z.object({ id: z.uuid(), optionId: z.uuid() }),
         handler: async ({ input, supabase, userId }) => {
@@ -27,17 +28,31 @@ export const Route = createFileRoute("/api/public/plans/$id/confirm-idea")({
             .eq("id", input.id)
             .select("id");
           if (error) throw error;
-          if (!data || data.length === 0) throw apiError(403, "Only the organisers can choose what to do");
+          if (!data || data.length === 0)
+            throw apiError(403, "Only the organisers can choose what to do");
           const { data: participants } = await supabase
             .from("event_participants")
             .select("user_id")
             .eq("event_id", input.id);
-          const others = (participants ?? []).map((p) => p.user_id).filter((id) => id !== userId);
+          const others = (participants ?? [])
+            .map((p) => p.user_id)
+            .filter((id) => id !== userId);
           if (others.length > 0) {
             const { error: feedError } = await supabase
               .from("activity_feed")
-              .insert(others.map((id) => ({ user_id: id, type: "what_confirmed", event_id: input.id, source_user_id: userId })));
-            if (feedError) console.error("confirmPlanIdea: choice not announced", feedError.message);
+              .insert(
+                others.map((id) => ({
+                  user_id: id,
+                  type: "what_confirmed",
+                  event_id: input.id,
+                  source_user_id: userId,
+                })),
+              );
+            if (feedError)
+              console.error(
+                "confirmPlanIdea: choice not announced",
+                feedError.message,
+              );
           }
           return { id: input.id, optionId: option.id };
         },

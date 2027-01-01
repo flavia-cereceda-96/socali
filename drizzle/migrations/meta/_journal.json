@@ -155,6 +155,13 @@
       "when": 1798826851680,
       "tag": "0021_plan_polls_time_choice_deadline_link_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798827589364,
+      "tag": "0022_poll_closing_reminder_for_any_open_poll",
+      "breakpoints": true
     }
   ]
 }

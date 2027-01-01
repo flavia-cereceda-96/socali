@@ -98,3 +98,112 @@ export function guestName(typed: string): string | null {
   const name = typed.trim().replace(/\s+/g, " ");
   return name.length >= 1 && name.length <= 40 ? name : null;
 }
+
+/** A plan's open polls as the invite page gets them: choices and how many said yes, never who. */
+export type InvitePollOption = {
+  id: string;
+  label: string;
+  yes: number;
+  mine: boolean;
+};
+export type InvitePolls = {
+  /** The deadline day has passed: the counts stay, nobody can vote. */
+  closed: boolean;
+  /** The last day to vote, as 2027-03-13. */
+  deadline: string | null;
+  /** False when each person may pick only one idea. */
+  whatMulti: boolean;
+  dates: InvitePollOption[];
+  times: InvitePollOption[];
+  ideas: InvitePollOption[];
+};
+
+const shortDay = (day: string, locale?: string) =>
+  localDay(day)
+    .toLocaleDateString(locale, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    })
+    .replace(",", "");
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+const text = (value: unknown): string | null =>
+  typeof value === "string" && value ? value : null;
+
+function options(
+  value: unknown,
+  label: (row: Record<string, unknown>) => string | null,
+): InvitePollOption[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row) => {
+    if (!isRecord(row)) return [];
+    const id = text(row["id"]);
+    const words = label(row);
+    if (!id || !words) return [];
+    return [
+      {
+        id,
+        label: words,
+        yes: Math.max(0, Number(row["yes"]) || 0),
+        mine: row["mine"] === true,
+      },
+    ];
+  });
+}
+
+/** Reads what the database hands the invite page about a plan's polls; anything unexpected reads as no poll. */
+export function readInvitePolls(value: unknown, locale?: string): InvitePolls {
+  const data = isRecord(value) ? value : {};
+  return {
+    closed: data["closed"] === true,
+    deadline: text(data["deadline"]),
+    whatMulti: data["whatMulti"] !== false,
+    dates: options(data["dates"], (row) => {
+      const first = text(row["date"]);
+      if (!first) return null;
+      const last = text(row["endDate"]);
+      const days =
+        last && last > first
+          ? `${shortDay(first, locale)} – ${shortDay(last, locale)}`
+          : shortDay(first, locale);
+      const start = text(row["startTime"]);
+      return start ? `${days}, ${start}` : days;
+    }),
+    times: options(data["times"], (row) => {
+      const start = text(row["startTime"]);
+      const end = text(row["endTime"]);
+      return start ? (end ? `${start} – ${end}` : start) : null;
+    }),
+    ideas: options(data["ideas"], (row) => text(row["title"])),
+  };
+}
+
+/** Whether there is anything to vote on. */
+export function hasInvitePoll(polls: InvitePolls | null): polls is InvitePolls {
+  return (
+    !!polls && polls.dates.length + polls.times.length + polls.ideas.length > 0
+  );
+}
+
+/** The line about the deadline: when voting ends, or that it has. Nothing when there is no deadline. */
+export function voteByLabel(
+  polls: InvitePolls,
+  locale?: string,
+): string | null {
+  if (polls.closed) return "Voting has closed";
+  return polls.deadline
+    ? `Vote by the end of ${shortDay(polls.deadline, locale)}`
+    : null;
+}
+
+/** The ticks after a tap: several can be ticked, or only one where one idea may be picked. */
+export function togglePick(
+  picked: string[],
+  id: string,
+  multi: boolean,
+): string[] {
+  if (picked.includes(id)) return picked.filter((other) => other !== id);
+  return multi ? [...picked, id] : [id];
+}

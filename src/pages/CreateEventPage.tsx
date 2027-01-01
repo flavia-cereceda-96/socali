@@ -369,8 +369,9 @@ const CreateEventPage = () => {
 
       // Insert what options if what poll is enabled
       if (whatPoll && event && validWhatOptions.length > 0) {
+        const whatStarted = Date.now();
         const { error: woErr } = await (supabase as any).from('event_what_options').insert(
-          validWhatOptions.map(o => {
+          validWhatOptions.map((o, i) => {
             let normLink: string | null = null;
             if (o.link.trim()) {
               let candidate = o.link.trim();
@@ -382,6 +383,8 @@ const CreateEventPage = () => {
               title: o.title.trim(),
               link: normLink,
               suggested_by: user.id,
+              // Ideas show oldest first, so each gets its own moment, in the order they were typed.
+              created_at: new Date(whatStarted + i).toISOString(),
             };
           })
         );

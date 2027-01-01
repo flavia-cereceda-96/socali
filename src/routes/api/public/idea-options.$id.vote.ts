@@ -29,16 +29,26 @@ export const Route = createFileRoute("/api/public/idea-options/$id/vote")({
           if (findError) throw findError;
           if (input.vote === null) {
             if (existing) {
-              const { error } = await supabase.from("event_what_votes").delete().eq("id", existing.id);
+              const { error } = await supabase
+                .from("event_what_votes")
+                .delete()
+                .eq("id", existing.id);
               if (error) throw refused(error);
             }
           } else if (existing) {
-            const { error } = await supabase.from("event_what_votes").update({ vote: input.vote }).eq("id", existing.id);
+            const { error } = await supabase
+              .from("event_what_votes")
+              .update({ vote: input.vote })
+              .eq("id", existing.id);
             if (error) throw refused(error);
           } else {
             const { error } = await supabase
               .from("event_what_votes")
-              .insert({ what_option_id: input.id, user_id: userId, vote: input.vote });
+              .insert({
+                what_option_id: input.id,
+                user_id: userId,
+                vote: input.vote,
+              });
             if (error) throw refused(error);
           }
           return { id: input.id, vote: input.vote };
