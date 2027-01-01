@@ -13,6 +13,7 @@ import {
   goingLabel,
   guestName,
   hasInvitePoll,
+  invitePhase,
   inviteWhenLabel,
   inviterName,
   readInvitePolls,
@@ -21,6 +22,7 @@ import {
   type InvitePollOption,
   type InvitePolls,
 } from "@/lib/inviteDisplay";
+import { InvitePollFlow, InviteResults } from "@/components/invite/InvitePollFlow";
 import { cn } from "@/lib/utils";
 
 interface InviteInfo {
@@ -43,7 +45,8 @@ interface InviteInfo {
 
 type Answer = "confirmed" | "declined";
 /** What this browser remembers about an answer given without an account, so it can be changed later. */
-type SavedReply = { key: string; name: string; status: Answer };
+// pending: voted on an open poll; the question "are you going?" comes once the plan is set.
+type SavedReply = { key: string; name: string; status: Answer | "pending" };
 
 const PENDING_KEY = "pending_event_invite_token";
 const replyKey = (token: string) => `cali_invite_reply_${token}`;
@@ -62,7 +65,10 @@ function readSavedReply(token: string): SavedReply | null {
     return {
       key: saved.key,
       name: saved.name,
-      status: saved.status === "declined" ? "declined" : "confirmed",
+      status:
+        saved.status === "declined" || saved.status === "pending"
+          ? saved.status
+          : "confirmed",
     };
   } catch {
     return null;
@@ -227,7 +233,7 @@ const InviteEventPage = () => {
     navigate("/login");
   };
 
-  const handleRespond = async (status: Answer) => {
+  const handleRespond = async (status: Answer | "pending") => {
     if (!token) return;
     setResponding(true);
     const { data, error } = await supabase.rpc("join_event_via_invite", {
@@ -240,7 +246,7 @@ const InviteEventPage = () => {
       return;
     }
     if (status === "confirmed") mascotSuccessToast("You're in! 🎉");
-    else toast.success("Declined 👋");
+    else if (status === "declined") toast.success("Declined 👋");
     navigate(`/event/${data}`, { replace: true });
   };
 
@@ -356,7 +362,79 @@ const InviteEventPage = () => {
   }
 
   const inviter = inviterName(info);
-  const answered = reply && !changing;
+  const phase = invitePhase(polls);
+
+  // A plan whose group is still voting: the vote comes first, and nobody is asked if they're going yet.
+  if (polls && (phase === "voting" || phase === "closed")) {
+    return (
+      <Shell>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          {authed ? (
+            <div className="mt-6 space-y-5">
+              <div>
+                <p className="text-sm">{inviter} wants your vote</p>
+                <h1 className="mt-1 text-[1.75rem] font-bold leading-tight">{info.title}</h1>
+              </div>
+              <InviteResults polls={polls} />
+              {phase === "closed" ? (
+                <p className="text-sm" role="status">
+                  Voting is closed. {inviter} is picking the plan.
+                </p>
+              ) : null}
+              <Button className="h-12 w-full rounded-2xl font-bold" disabled={responding} onClick={() => handleRespond("pending")}>
+                {phase === "closed" ? "Open the plan" : "Vote with my account"}
+              </Button>
+            </div>
+          ) : phase === "closed" ? (
+            <div className="mt-6 space-y-5" role="status">
+              <div>
+                <p className="text-sm">{inviter} asked the group</p>
+                <h1 className="mt-1 text-[1.75rem] font-bold leading-tight">{info.title}</h1>
+              </div>
+              <div className="rounded-3xl bg-card p-5 shadow-card">
+                <p className="font-bold">Voting is closed. {inviter} is picking the plan.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Open this link again later to say if you're coming.</p>
+              </div>
+              <InviteResults polls={polls} />
+            </div>
+          ) : (
+            <InvitePollFlow
+              token={token ?? ""}
+              title={info.title}
+              inviter={inviter}
+              polls={polls}
+              guestKey={reply?.key ?? null}
+              savedName={reply?.name ?? ""}
+              onSaved={(key, savedName, status) => {
+                const saved: SavedReply = { key, name: savedName, status };
+                try {
+                  localStorage.setItem(replyKey(token ?? ""), JSON.stringify(saved));
+                } catch {
+                  // Private browsing: the votes are saved, they just can't be changed from here later.
+                }
+                setReply(saved);
+                setName(savedName);
+                if (status === "pending") mascotSuccessToast("Your votes are in! 🗳️");
+                else toast.success("Thanks for letting them know 👋");
+                void load(token ?? "", key);
+              }}
+            />
+          )}
+          {!authed ? (
+            <p className="mt-6 text-center text-sm">
+              <button type="button" className="text-on-mint underline underline-offset-2" onClick={handleLogin}>
+                I already have an account
+              </button>
+            </p>
+          ) : null}
+        </motion.div>
+      </Shell>
+    );
+  }
+
+  // Once the plan is set, someone who voted is asked if they're going; the browser that voted keeps its name.
+  const planSet = phase === "set";
+  const answered = reply && !changing && !(planSet && reply.status === "pending");
   const polling = hasInvitePoll(polls);
   // Ticks show for someone answering without an account while voting is open; everyone else sees the counts.
   const canVote = polling && !polls.closed && !authed && !answered;
@@ -384,7 +462,7 @@ const InviteEventPage = () => {
               animate
             />
           </div>
-          <p className="mt-3 text-sm">{inviter} invited you</p>
+          <p className="mt-3 text-sm">{planSet ? "The date is set. Are you going?" : `${inviter} invited you`}</p>
           <h1 className="mt-1 text-[1.75rem] font-bold leading-tight">
             {info.title}
           </h1>
@@ -561,7 +639,7 @@ const InviteEventPage = () => {
                 }
                 disabled={responding}
               >
-                {canVote ? "Send my votes" : "I'm in"}
+                {canVote ? "Send my votes" : planSet ? "Going" : "I'm in"}
               </Button>
               <Button
                 type="button"

@@ -46,4 +46,35 @@ describe('native push rules', () => {
     expect(pushAllowed(all, 'calendar_request', false)).toBe(true);
     expect(pushAllowed({ ...all, push_friends: false }, 'calendar_request', false)).toBe(false);
   });
+});import { planWhen, VOTE_MESSAGES } from '../../supabase/functions/_shared/notificationContent';
+describe('poll notifications', () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  const all = { push_notifications: true, push_plans: true, push_rsvps: true, push_comments: true, push_group_chat: true, push_friends: true };
+  it('an invitation to a plan with an open poll asks for a vote', () => {
+    expect(buildNotification('date_poll_invite', 'Maya', "Bea's birthday").body).toBe("Maya wants your vote on Bea's birthday");
+  });
+  it('a nudge while voting asks for the vote', () => {
+    expect(buildNotification('vote_nudge', 'Maya', 'Brunch').body).toBe('Maya is waiting for your vote on Brunch');
+    expect(buildNotification('vote_nudge', 'Maya', 'Brunch', '', 'nl').body).toBe('Maya wacht op jouw stem voor Brunch');
+  });
+  it('reminders say tomorrow the day before and today on the closing day', () => {
+    expect(buildNotification('poll_closing_tomorrow', '', 'Brunch').body).toBe('Voting for Brunch closes tomorrow');
+    expect(buildNotification('poll_closing', '', 'Brunch').body).toBe('Voting for Brunch closes today');
+  });
+  it('a set plan names the day and time and asks if you are going', () => {
+    const when = planWhen({ date: '2027-03-13', time: '19:00:00', end_time: '22:00:00' }, 'en');
+    expect(when).toBe('Sat 13 Mar, 19:00 – 22:00');
+    expect(buildNotification('plan_set', 'Maya', 'Brunch', '', 'en', when).body).toBe('Brunch is set: Sat 13 Mar, 19:00 – 22:00. Are you going?');
+    expect(buildNotification('plan_set', 'Maya', 'Brunch').body).toBe('Brunch is set. Are you going?');
+    expect(planWhen({ date: null })).toBe('');
+  });
+  it('the new messages are plan alerts, and voting messages are marked to open the vote', () => {
+    for (const t of ['vote_nudge', 'poll_closing_tomorrow', 'plan_set']) {
+      expect(pushAllowed(all, t, false)).toBe(true);
+      expect(pushAllowed({ ...all, push_plans: false }, t, false)).toBe(false);
+    }
+    expect(VOTE_MESSAGES).toContain('vote_nudge');
+    expect(VOTE_MESSAGES).not.toContain('plan_set');
+    expect(notificationPath({ type: 'plan_set', event_id: id })).toBe(`/event/${id}`);
+  });
 });

@@ -90,6 +90,11 @@ const CreateEventPage = () => {
   const blankDate: DateOption = { proposed_date: '', end_date: '', start_time: '', end_time: '' };
   const [dateOptions, setDateOptions] = useState<DateOption[]>([blankDate, blankDate]);
   const [pollDeadline, setPollDeadline] = useState('');
+  // Friends may add one day, one time and one idea each; off unless the organiser turns it on.
+  const [guestsCanAdd, setGuestsCanAdd] = useState(false);
+  // Reminders for people who haven't voted: the day before voting closes, and the morning it closes.
+  const [remindDayBefore, setRemindDayBefore] = useState(true);
+  const [remindClosingDay, setRemindClosingDay] = useState(true);
 
   // Time poll state
   type TimeOption = { start_time: string; end_time: string };
@@ -196,11 +201,13 @@ const CreateEventPage = () => {
 
   const validPollOptions = dateOptions.filter(o => o.proposed_date);
   const anyPoll = datePoll || timePoll || whatPoll;
+  // A question needs two options, or one when friends can add their own.
+  const leastOptions = guestsCanAdd ? 1 : 2;
   const canSubmit =
     !!title.trim() &&
-    (datePoll ? validPollOptions.length >= 2 : !!dateStr && (isMultiDay ? !!endDateStr : true)) &&
-    (!timePoll || validTimeOptions.length >= 2) &&
-    (!whatPoll || validWhatOptions.length >= 2);
+    (datePoll ? validPollOptions.length >= leastOptions : !!dateStr && (isMultiDay ? !!endDateStr : true)) &&
+    (!timePoll || validTimeOptions.length >= leastOptions) &&
+    (!whatPoll || validWhatOptions.length >= leastOptions);
   // What is put to a vote, in the shape the shared poll rules check.
   const pollDraft = {
     ...(datePoll
@@ -216,6 +223,9 @@ const CreateEventPage = () => {
       : {}),
     ...(whatPoll ? { ideas: validWhatOptions.map(o => o.title.trim()), ideasPickOne: whatPickOne } : {}),
     ...(anyPoll && pollDeadline ? { deadline: pollDeadline } : {}),
+    guestsCanAdd,
+    remindDayBefore,
+    remindClosingDay,
   };
 
   // How many of the people being invited have nothing on for each date put to a vote. Numbers only: the
@@ -325,6 +335,11 @@ const CreateEventPage = () => {
         time_confirmed: !timePoll,
         what_multi_choice: !whatPickOne,
         poll_deadline: anyPoll && pollDeadline ? pollDeadline : null,
+        // While the poll is open the group votes; nobody can answer "going" until the plan is set.
+        poll_status: anyPoll ? 'open' : null,
+        guests_can_add_options: anyPoll && guestsCanAdd,
+        poll_remind_day_before: remindDayBefore,
+        poll_remind_closing_day: remindClosingDay,
         location: location.address.trim() || null,
         latitude: location.latitude,
         longitude: location.longitude,
@@ -350,6 +365,7 @@ const CreateEventPage = () => {
             end_date: isMultiDay && o.end_date > o.proposed_date ? o.end_date : null,
             start_time: !isMultiDay && !timePoll ? (o.start_time || null) : null,
             end_time: !isMultiDay && !timePoll ? (o.end_time || null) : null,
+            suggested_by: user.id,
           }))
         );
         if (optErr) toast.error('Event created but failed to add poll options');
@@ -362,6 +378,7 @@ const CreateEventPage = () => {
             event_id: event.id,
             start_time: o.start_time,
             end_time: o.end_time || null,
+            suggested_by: user.id,
           }))
         );
         if (timeErr) toast.error('Event created but failed to add time options');
@@ -408,7 +425,7 @@ const CreateEventPage = () => {
         await supabase.from('activity_feed').insert(
           participantIds.map(uid => ({
             user_id: uid,
-            type: datePoll ? 'date_poll_invite' : 'invitation',
+            type: anyPoll ? 'date_poll_invite' : 'invitation',
             event_id: event.id,
             source_user_id: user.id,
           }))
@@ -592,8 +609,37 @@ const CreateEventPage = () => {
                     Voting deadline (optional)
                   </Label>
                   <Input id="poll-deadline" type="date" value={pollDeadline} onChange={e => setPollDeadline(e.target.value)} />
-                  <p className="text-[11px] text-muted-foreground">Voting closes at the end of this day.</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Voting closes at the end of this day. It can't be after the first proposed day.
+                  </p>
                 </div>
+              )}
+              {anyPoll && pollDeadline && (
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs font-semibold text-muted-foreground">Remind friends who haven't voted</legend>
+                  <label className="flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" className="h-5 w-5 accent-primary" checked={remindDayBefore} onChange={e => setRemindDayBefore(e.target.checked)} />
+                    The day before
+                  </label>
+                  <label className="flex min-h-11 items-center gap-3 text-sm">
+                    <input type="checkbox" className="h-5 w-5 accent-primary" checked={remindClosingDay} onChange={e => setRemindClosingDay(e.target.checked)} />
+                    The morning it closes
+                  </label>
+                </fieldset>
+              )}
+              {anyPoll && (
+                <label className="flex min-h-11 items-start gap-3 text-sm">
+                  <input type="checkbox" className="mt-0.5 h-5 w-5 accent-primary" checked={guestsCanAdd} onChange={e => setGuestsCanAdd(e.target.checked)} />
+                  <span>
+                    <span className="font-semibold">Friends can add options</span>
+                    <span className="block text-[11px] text-muted-foreground">Days, times and ideas. One each per question. You can remove any.</span>
+                  </span>
+                </label>
+              )}
+              {anyPoll && (
+                <p className="text-[11px] text-muted-foreground">
+                  First the group votes, then you set the plan and everyone says if they're going.
+                </p>
               )}
             </div>
           </div>
@@ -980,7 +1026,7 @@ const CreateEventPage = () => {
             className="w-full font-semibold"
             size="lg"
           >
-            {submitting ? 'Creating...' : 'Create Plan 🚀'}
+            {submitting ? 'Creating...' : anyPoll ? 'Start voting 🗳️' : 'Create Plan 🚀'}
           </Button>
         </motion.div>
       </div>

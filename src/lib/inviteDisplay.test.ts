@@ -193,6 +193,7 @@ describe("polls on the invite page", () => {
     expect(polls.times[0]?.label).toBe("19:00 – 22:00");
     expect(polls.ideas[0]?.label).toBe("Bowling");
     expect(Object.keys(polls.dates[0] ?? {}).sort()).toEqual([
+      "addedByMe",
       "id",
       "label",
       "mine",
@@ -225,5 +226,81 @@ describe("polls on the invite page", () => {
     expect(togglePick(["a", "b"], "a", true)).toEqual(["b"]);
     expect(togglePick(["a"], "b", false)).toEqual(["b"]);
     expect(togglePick(["b"], "b", false)).toEqual([]);
+  });
+});
+
+import {
+  byVotes,
+  canAddInviteOption,
+  closesLabel,
+  invitePhase,
+  inviteQuestions,
+  newOptionLabel,
+  newOptionProblem,
+} from "./inviteDisplay";
+
+describe("voting through the link, in two phases", () => {
+  const raw = {
+    closed: false,
+    deadline: "2027-02-28",
+    whatMulti: false,
+    status: "open",
+    guestsCanAdd: true,
+    voted: 5,
+    me: { name: "Nina", status: "pending", voted: true },
+    dates: [
+      { id: "d1", date: "2027-03-12", yes: 2, mine: false },
+      { id: "d2", date: "2027-03-13", yes: 4, mine: true, addedByMe: true },
+    ],
+    times: [],
+    ideas: [{ id: "w1", title: "Bowling", yes: 3, mine: false }],
+  };
+  const polls = readInvitePolls(raw, "en-GB");
+
+  it("asks only the questions that are in the poll, one per screen", () => {
+    expect(inviteQuestions(polls).map((q) => q.kind)).toEqual(["date", "what"]);
+    expect(inviteQuestions(polls)[1]?.multi).toBe(false);
+    expect(inviteQuestions(polls)[1]?.hint).toBe("Pick the one you like best.");
+  });
+
+  it("knows the phase: voting, closed and waiting, or set", () => {
+    expect(invitePhase(polls)).toBe("voting");
+    expect(invitePhase(readInvitePolls({ ...raw, closed: true }))).toBe("closed");
+    expect(invitePhase(readInvitePolls({ ...raw, status: "set" }))).toBe("set");
+    // A plan without the poll status keeps the page it always had.
+    expect(invitePhase(readInvitePolls({ ...raw, status: null }))).toBe("none");
+    expect(invitePhase(null)).toBe("none");
+  });
+
+  it("someone who voted is still to answer, never going", () => {
+    expect(polls.me).toEqual({ name: "Nina", status: "pending", voted: true });
+    expect(polls.voted).toBe(5);
+    expect(closesLabel(polls, "en-GB")).toBe("Closes Sun 28 Feb");
+  });
+
+  it("lets a visitor add one option per question, only when the organiser allowed it", () => {
+    const [days, ideas] = inviteQuestions(polls);
+    if (!days || !ideas) throw new Error("questions missing");
+    // They already added a day from this browser.
+    expect(canAddInviteOption(polls, days, [])).toBe(false);
+    expect(canAddInviteOption(polls, ideas, [])).toBe(true);
+    expect(canAddInviteOption(polls, ideas, [{ kind: "what", label: "Karaoke", title: "Karaoke" }])).toBe(false);
+    expect(canAddInviteOption(readInvitePolls({ ...raw, guestsCanAdd: false }), ideas, [])).toBe(false);
+  });
+
+  it("refuses a typed option that is empty, in the past or already there", () => {
+    const [days, ideas] = inviteQuestions(polls);
+    if (!days || !ideas) throw new Error("questions missing");
+    const today = "2027-02-01";
+    expect(newOptionProblem({ kind: "what", label: "bowling", title: "bowling" }, ideas, today)).toBe("That is already an option.");
+    expect(newOptionProblem({ kind: "what", label: "", title: " " }, ideas, today)).toBe("Type an idea of up to 80 characters.");
+    expect(newOptionProblem({ kind: "date", label: "x", date: "2027-01-31" }, days, today)).toBe("Choose a day that hasn't passed.");
+    expect(newOptionProblem({ kind: "what", label: "Karaoke", title: "Karaoke" }, ideas, today)).toBeNull();
+    expect(newOptionLabel({ kind: "date", date: "2027-03-20", endDate: "2027-03-21" }, "en-GB")).toBe("Sat 20 Mar – Sun 21 Mar");
+    expect(newOptionLabel({ kind: "time", startTime: "19:00", endTime: "22:00" })).toBe("19:00 – 22:00");
+  });
+
+  it("lists results with the most voted first", () => {
+    expect(byVotes(polls.dates).map((o) => o.id)).toEqual(["d2", "d1"]);
   });
 });

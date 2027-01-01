@@ -24,6 +24,7 @@ import { RsvpSheet, RsvpValue } from '@/components/RsvpSheet';
 import { DatePoll } from '@/components/DatePoll';
 import { WhatPoll } from '@/components/WhatPoll';
 import { TimePoll } from '@/components/TimePoll';
+import { PlanPoll } from '@/components/PlanPoll';
 import { publicAppUrl } from '@/lib/appUrl';
 import { shareAppLink, handleExternalLink } from '@/lib/nativeLinks';
 import { SafetyMenu } from '@/components/SafetyMenu';
@@ -123,7 +124,10 @@ const EventDetailPage = () => {
     ? normalizeRsvp((event as any).creator_rsvp || 'confirmed')
     : normalizeRsvp(myParticipation?.status);
 
-  const canEditOwnRsvp = isCreator || !!myParticipation;
+  // A plan with a poll has two phases: while it is open the group votes and nobody can answer "going" yet.
+  const pollStatus: 'open' | 'set' | null =
+    (event as any).poll_status === 'open' || (event as any).poll_status === 'set' ? (event as any).poll_status : null;
+  const canEditOwnRsvp = (isCreator || !!myParticipation) && pollStatus !== 'open';
 
   const handleSaveRsvp = async (value: RsvpValue) => {
     if (!event || !userId) return;
@@ -142,6 +146,7 @@ const EventDetailPage = () => {
           .eq('id', myParticipation.id);
         if (error) { toast.error(error.message); return; }
       }
+      if (pollStatus === 'open') { toast.success("Got it, you can't make it 👋"); queryClient.invalidateQueries({ queryKey: ['events'] }); return; }
       if (value === 'confirmed') mascotSuccessToast('RSVP updated');
       else toast.success('RSVP updated 👍');
       void maybeShowPushPrompt();
@@ -583,7 +588,37 @@ const EventDetailPage = () => {
           </>
         )}
 
-        {isPoll && (
+        {pollStatus && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="mb-6">
+            <PlanPoll
+              eventId={event.id}
+              userId={userId}
+              canManage={canManage}
+              isCreator={isCreator}
+              organiserName={personName(event.creator_profile, 'The organiser')}
+              status={pollStatus}
+              deadline={(event as any).poll_deadline ?? null}
+              guestsCanAdd={(event as any).guests_can_add_options === true}
+              ideasMulti={(event as any).what_multi_choice !== false}
+              dateOpen={(event as any).date_confirmed === false}
+              timeOpen={(event as any).time_confirmed === false}
+              ideaOpen={!(event as any).confirmed_what_option_id}
+              myStatus={myRsvp}
+              names={Object.fromEntries(event.participants.map(p => [p.user_id, personName(p.profile, 'Someone')]))}
+              onRsvp={(value) => {
+                // "Vote after all": a declined guest comes back as still to answer, then votes.
+                if (pollStatus === 'open' && value === 'confirmed' && myParticipation) {
+                  void supabase.from('event_participants').update({ status: 'pending' }).eq('id', myParticipation.id)
+                    .then(() => queryClient.invalidateQueries({ queryKey: ['events'] }));
+                  return;
+                }
+                void handleSaveRsvp(value);
+              }}
+            />
+          </motion.div>
+        )}
+
+        {!pollStatus && isPoll && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -609,7 +644,7 @@ const EventDetailPage = () => {
           </motion.div>
         )}
 
-        {(event as any).time_confirmed === false && (
+        {!pollStatus && (event as any).time_confirmed === false && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.082 }} className="mb-6">
             <TimePoll
               eventId={event.id}
@@ -621,6 +656,7 @@ const EventDetailPage = () => {
           </motion.div>
         )}
 
+        {pollStatus !== 'open' && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -647,6 +683,7 @@ const EventDetailPage = () => {
             ])}
           />
         </motion.div>
+        )}
 
         {/* Attendees */}
         <motion.div

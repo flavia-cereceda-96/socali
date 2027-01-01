@@ -12,8 +12,10 @@ import { maybeShowPushPrompt } from '@/lib/pushPrompt';
 interface PollRow { eventId: string; title: string; kind: 'date' | 'what'; voted: number; total: number }
 
 function useOpenPolls(events: DbEventWithCreator[], userId: string | null) {
-  const dateIds = events.filter(e => (e as any).date_confirmed === false || !e.date).map(e => e.id);
-  const whatIds = events.filter(e => !(e as any).confirmed_what_option_id).map(e => e.id);
+  // Plans with a two-phase poll have their own "Vote" row below; these are the older, looser polls.
+  const loose = events.filter(e => !(e as any).poll_status);
+  const dateIds = loose.filter(e => (e as any).date_confirmed === false || !e.date).map(e => e.id);
+  const whatIds = loose.filter(e => !(e as any).confirmed_what_option_id).map(e => e.id);
   return useQuery({
     queryKey: ['home-open-polls', userId, dateIds.join(','), whatIds.join(',')],
     enabled: !!userId && (dateIds.length > 0 || whatIds.length > 0),
@@ -64,11 +66,24 @@ export function NeedsYouCard({ events, userId }: { events: DbEventWithCreator[];
   const [busy, setBusy] = useState<string | null>(null);
   const { data: polls = [] } = useOpenPolls(events, userId);
 
-  const invites = events
+  // First the group votes, then people say if they're going: an open poll asks for a vote, never for "Going".
+  const openIds = events.filter(e => (e as any).poll_status === 'open').map(e => e.id);
+  const { data: votedIds = [] } = useQuery({
+    queryKey: ['home-voted-polls', userId, openIds.join(',')],
+    enabled: !!userId && openIds.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from('event_poll_voters').select('event_id').eq('user_id', userId!).in('event_id', openIds);
+      return (data ?? []).map(v => v.event_id);
+    },
+  });
+  const waiting = events
     .map(e => ({ e, me: e.participants.find(p => p.user_id === userId) }))
     .filter(x => x.me && (x.me.status === 'pending' || x.me.status === 'suggested'));
+  const invites = waiting.filter(x => (x.e as any).poll_status !== 'open');
+  // After voting, the plan leaves this list until it is set.
+  const toVote = waiting.filter(x => (x.e as any).poll_status === 'open' && !votedIds.includes(x.e.id));
 
-  const n = invites.length + polls.length;
+  const n = invites.length + polls.length + toVote.length;
   if (n === 0) return null;
 
   const rsvp = async (participantId: string, value: 'confirmed' | 'declined') => {
@@ -88,6 +103,18 @@ export function NeedsYouCard({ events, userId }: { events: DbEventWithCreator[];
     >
       <p className="mb-3 text-xs font-bold uppercase tracking-wide text-accent-soft-foreground">Needs you · {n}</p>
       <ul className="divide-y divide-[#DDEFA0]">
+        {toVote.map(({ e }) => (
+          <li key={`vote-${e.id}`} className="py-3 first:pt-0 last:pb-0">
+            <p className="font-semibold text-foreground">{e.title}</p>
+            <p className="text-sm text-muted-foreground">{personName(e.creator_profile, 'Someone')} wants your vote.</p>
+            <button
+              onClick={() => navigate(`/event/${e.id}`)}
+              className="mt-2 min-h-11 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
+            >
+              Vote
+            </button>
+          </li>
+        ))}
         {invites.map(({ e, me }) => (
           <li key={e.id} className="py-3 first:pt-0 last:pb-0">
             <button onClick={() => navigate(`/event/${e.id}`)} className="block text-left">

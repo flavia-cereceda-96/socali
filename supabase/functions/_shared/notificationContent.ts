@@ -20,7 +20,7 @@ export interface PlanMoment { date?: string | null; end_date?: string | null; ti
 export function planWhen(plan: PlanMoment | null | undefined, language = 'en'): string {
   if (!plan?.date) return '';
   const lang = LANGUAGE_SLOTS.includes(language.slice(0, 2).toLowerCase()) ? language.slice(0, 2).toLowerCase() : 'en';
-  const day = (value: string) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`));
+  const day = (value: string) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`)).replace(',', '');
   const days = plan.end_date && plan.end_date > plan.date ? `${day(plan.date)} – ${day(plan.end_date)}` : day(plan.date);
   const start = plan.time?.slice(0, 5);
   const end = plan.end_time?.slice(0, 5);

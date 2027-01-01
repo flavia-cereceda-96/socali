@@ -471,7 +471,10 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                   friendsFree.set(
                     o.id,
                     freeCount(
-                      { date: o.proposed_date, endDate: o.end_date },
+                      {
+                        date: o.proposed_date,
+                        ...(o.end_date ? { endDate: o.end_date } : {}),
+                      },
                       onPlan,
                       busy,
                     ),
