@@ -74,3 +74,29 @@ describe("the link people open", () => {
     );
   });
 });
+
+import { linkSiteUrl } from "./plan-link";
+
+describe("the website address a shared link starts with", () => {
+  const LIVE = "https://socali.lovable.app";
+  it("never uses a preview or internal address", () => {
+    expect(
+      linkSiteUrl(
+        "https://id-preview--437aa7d0-02a1-413b-a0ad-9ce0f8a8fbfe.lovable.app",
+        LIVE,
+      ),
+    ).toBe(LIVE);
+    expect(linkSiteUrl("https://project--437aa7d0.lovable.app", LIVE)).toBe(
+      LIVE,
+    );
+    expect(linkSiteUrl("http://localhost:8080", LIVE)).toBe(LIVE);
+    expect(linkSiteUrl(undefined, LIVE)).toBe(LIVE);
+    expect(linkSiteUrl("not an address", LIVE)).toBe(LIVE);
+  });
+  it("keeps a real public address", () => {
+    expect(linkSiteUrl("https://cali.example.com", LIVE)).toBe(
+      "https://cali.example.com",
+    );
+    expect(linkSiteUrl(LIVE, LIVE)).toBe(LIVE);
+  });
+});

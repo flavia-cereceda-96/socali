@@ -373,6 +373,45 @@ export type Database = {
         }
         Relationships: []
       }
+      event_link_guests: {
+        Row: {
+          created_at: string
+          event_id: string
+          guest_key: string
+          id: string
+          name: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          guest_key?: string
+          id?: string
+          name: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          guest_key?: string
+          id?: string
+          name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_link_guests_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_participants: {
         Row: {
           created_at: string
@@ -1322,6 +1361,14 @@ export type Database = {
           nudged_user_id: string
         }[]
       }
+      plan_link_guests: {
+        Args: { _event_id: string }
+        Returns: {
+          id: string
+          name: string
+          status: string
+        }[]
+      }
       profile_related: { Args: { _other: string }; Returns: boolean }
       purge_account_data: { Args: { _user_id: string }; Returns: undefined }
       recently_nudged_guests: {
@@ -1329,6 +1376,16 @@ export type Database = {
         Returns: {
           nudged_user_id: string
         }[]
+      }
+      remove_plan_link_guest: { Args: { _guest_id: string }; Returns: boolean }
+      reply_to_invite_as_guest: {
+        Args: {
+          _guest_key?: string
+          _name: string
+          _status: string
+          _token: string
+        }
+        Returns: string
       }
       review_user_report: {
         Args: { _action: string; _report_id: string }

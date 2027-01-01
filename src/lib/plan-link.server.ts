@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { apiError } from "@/lib/api-route";
-import { canManagePlan, planLinkUrl } from "@/lib/api-schemas/plan-link";
+import {
+  canManagePlan,
+  linkSiteUrl,
+  planLinkUrl,
+} from "@/lib/api-schemas/plan-link";
 import { PUBLIC_APP_ORIGIN } from "@/lib/appUrl";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -47,9 +51,9 @@ export async function readPlanLink(
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  // The website's public address; the request itself arrives on a host that serves no pages.
+  // Always the live website: a preview address would open a page other people can't see.
   return planLinkUrl(
-    process.env["LOVABLE_SITE_URL"] || PUBLIC_APP_ORIGIN,
+    linkSiteUrl(process.env["LOVABLE_SITE_URL"], PUBLIC_APP_ORIGIN),
     data.token,
   );
 }

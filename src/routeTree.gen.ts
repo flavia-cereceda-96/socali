@@ -68,6 +68,7 @@ import { Route as ApiPublicPlansIdGuestsRouteImport } from './routes/api/public/
 import { Route as ApiPublicPlansIdInvitesRouteImport } from './routes/api/public/plans.$id.invites'
 import { Route as ApiPublicPlansIdLinkRouteImport } from './routes/api/public/plans.$id.link'
 import { Route as ApiPublicPlansIdNudgesRouteImport } from './routes/api/public/plans.$id.nudges'
+import { Route as ApiPublicPlansIdOutsideGuestsRouteImport } from './routes/api/public/plans.$id.outside-guests'
 import { Route as ApiPublicPlansIdPhotosRouteImport } from './routes/api/public/plans.$id.photos'
 import { Route as ApiPublicPlansIdRsvpRouteImport } from './routes/api/public/plans.$id.rsvp'
 
@@ -377,6 +378,12 @@ const ApiPublicPlansIdNudgesRoute = ApiPublicPlansIdNudgesRouteImport.update({
   path: '/nudges',
   getParentRoute: () => ApiPublicPlansIdRoute,
 } as any)
+const ApiPublicPlansIdOutsideGuestsRoute =
+  ApiPublicPlansIdOutsideGuestsRouteImport.update({
+    id: '/outside-guests',
+    path: '/outside-guests',
+    getParentRoute: () => ApiPublicPlansIdRoute,
+  } as any)
 const ApiPublicPlansIdPhotosRoute = ApiPublicPlansIdPhotosRouteImport.update({
   id: '/photos',
   path: '/photos',
@@ -448,6 +455,7 @@ export interface FileRoutesByFullPath {
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
   '/api/public/plans/$id/link': typeof ApiPublicPlansIdLinkRoute
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
+  '/api/public/plans/$id/outside-guests': typeof ApiPublicPlansIdOutsideGuestsRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
@@ -511,6 +519,7 @@ export interface FileRoutesByTo {
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
   '/api/public/plans/$id/link': typeof ApiPublicPlansIdLinkRoute
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
+  '/api/public/plans/$id/outside-guests': typeof ApiPublicPlansIdOutsideGuestsRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
@@ -575,6 +584,7 @@ export interface FileRoutesById {
   '/api/public/plans/$id/invites': typeof ApiPublicPlansIdInvitesRoute
   '/api/public/plans/$id/link': typeof ApiPublicPlansIdLinkRoute
   '/api/public/plans/$id/nudges': typeof ApiPublicPlansIdNudgesRoute
+  '/api/public/plans/$id/outside-guests': typeof ApiPublicPlansIdOutsideGuestsRoute
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
 }
@@ -640,6 +650,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/invites'
     | '/api/public/plans/$id/link'
     | '/api/public/plans/$id/nudges'
+    | '/api/public/plans/$id/outside-guests'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
   fileRoutesByTo: FileRoutesByTo
@@ -703,6 +714,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/invites'
     | '/api/public/plans/$id/link'
     | '/api/public/plans/$id/nudges'
+    | '/api/public/plans/$id/outside-guests'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
   id:
@@ -766,6 +778,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/invites'
     | '/api/public/plans/$id/link'
     | '/api/public/plans/$id/nudges'
+    | '/api/public/plans/$id/outside-guests'
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/rsvp'
   fileRoutesById: FileRoutesById
@@ -1229,6 +1242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPlansIdNudgesRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
+    '/api/public/plans/$id/outside-guests': {
+      id: '/api/public/plans/$id/outside-guests'
+      path: '/outside-guests'
+      fullPath: '/api/public/plans/$id/outside-guests'
+      preLoaderRoute: typeof ApiPublicPlansIdOutsideGuestsRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
     '/api/public/plans/$id/photos': {
       id: '/api/public/plans/$id/photos'
       path: '/photos'
@@ -1345,6 +1365,7 @@ interface ApiPublicPlansIdRouteChildren {
   ApiPublicPlansIdInvitesRoute: typeof ApiPublicPlansIdInvitesRoute
   ApiPublicPlansIdLinkRoute: typeof ApiPublicPlansIdLinkRoute
   ApiPublicPlansIdNudgesRoute: typeof ApiPublicPlansIdNudgesRoute
+  ApiPublicPlansIdOutsideGuestsRoute: typeof ApiPublicPlansIdOutsideGuestsRoute
   ApiPublicPlansIdPhotosRoute: typeof ApiPublicPlansIdPhotosRoute
   ApiPublicPlansIdRsvpRoute: typeof ApiPublicPlansIdRsvpRoute
 }
@@ -1356,6 +1377,7 @@ const ApiPublicPlansIdRouteChildren: ApiPublicPlansIdRouteChildren = {
   ApiPublicPlansIdInvitesRoute: ApiPublicPlansIdInvitesRoute,
   ApiPublicPlansIdLinkRoute: ApiPublicPlansIdLinkRoute,
   ApiPublicPlansIdNudgesRoute: ApiPublicPlansIdNudgesRoute,
+  ApiPublicPlansIdOutsideGuestsRoute: ApiPublicPlansIdOutsideGuestsRoute,
   ApiPublicPlansIdPhotosRoute: ApiPublicPlansIdPhotosRoute,
   ApiPublicPlansIdRsvpRoute: ApiPublicPlansIdRsvpRoute,
 }

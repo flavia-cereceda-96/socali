@@ -69,6 +69,21 @@ const join = (token: string, link: string) =>
     _token: link,
     _status: "confirmed",
   });
+const guestReply = (
+  link: string,
+  name: string,
+  status: string,
+  guestKey?: string,
+) =>
+  rest(null, "POST", "rpc/reply_to_invite_as_guest", {
+    _token: link,
+    _name: name,
+    _status: status,
+    ...(guestKey ? { _guest_key: guestKey } : {}),
+  });
+type Outside = { id: string; name: string; going: boolean };
+const outsideOf = (reply: Reply): Outside[] =>
+  (reply.data as { outsideGuests?: Outside[] }).outsideGuests ?? [];
 const details = (link: string) =>
   rest(null, "POST", "rpc/get_invite_details", { _token: link });
 
@@ -181,12 +196,100 @@ describe.skipIf(!enabled)("live plan links", () => {
     ).toBe(404);
   });
 
+  it("always shares the live website's address, never a preview one", () => {
+    expect(
+      firstLink.startsWith("https://socali.lovable.app/invite/event/"),
+    ).toBe(true);
+  });
+
+  it("lets someone without an account answer with a name, and change the answer", async () => {
+    const link = tokenOf(firstLink);
+    expect((await guestReply(link, "   ", "confirmed")).status).toBe(400);
+    expect((await guestReply(link, "Ana", "maybe")).status).toBe(400);
+    const first = await guestReply(link, " Ana ", "confirmed");
+    expect(first.status).toBe(200);
+    const guestKey = first.data as string;
+    // The organiser and Ana: still a number, and no names.
+    const row =
+      ((await details(link)).data as Record<string, unknown>[])[0] ?? {};
+    expect(row["going_count"]).toBe(2);
+    expect(JSON.stringify(row)).not.toContain("Ana");
+
+    const plan = await call(a, "GET", `/plans/${planId}`);
+    expect(outsideOf(plan).map((g) => [g.name, g.going])).toEqual([
+      ["Ana", true],
+    ]);
+    // The private key that lets Ana change her answer never reaches the app.
+    expect(JSON.stringify(plan.data)).not.toContain(guestKey);
+
+    // The same visitor changes the answer: still one guest, not two.
+    const again = await guestReply(link, "Ana B", "declined", guestKey);
+    expect(again.data).toBe(guestKey);
+    expect(
+      outsideOf(await call(a, "GET", `/plans/${planId}`)).map((g) => [
+        g.name,
+        g.going,
+      ]),
+    ).toEqual([["Ana B", false]]);
+    expect(
+      (((await details(link)).data as Record<string, unknown>[])[0] ?? {})[
+        "going_count"
+      ],
+    ).toBe(1);
+  });
+
+  it("keeps outside guests away from anyone reading the database directly", async () => {
+    expect(
+      (await rest(null, "GET", "event_link_guests?select=*")).status,
+    ).toBeGreaterThanOrEqual(400);
+    expect(
+      (await rest(a, "GET", "event_link_guests?select=*")).status,
+    ).toBeGreaterThanOrEqual(400);
+    // Someone who is not on the plan gets an empty list.
+    const stranger = await rest(b, "POST", "rpc/plan_link_guests", {
+      _event_id: planId,
+    });
+    expect(stranger.data).toEqual([]);
+  });
+
+  it("lets only organisers remove an outside guest", async () => {
+    const [guest] = outsideOf(await call(a, "GET", `/plans/${planId}`));
+    const guestId = guest?.id ?? "";
+    expect(
+      (await call(b, "DELETE", `/plans/${planId}/outside-guests`, { guestId }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await rest(b, "POST", "rpc/remove_plan_link_guest", {
+          _guest_id: guestId,
+        })
+      ).status,
+    ).toBe(403);
+    expect(outsideOf(await call(a, "GET", `/plans/${planId}`))).toHaveLength(1);
+    expect(
+      (await call(a, "DELETE", `/plans/${planId}/outside-guests`, { guestId }))
+        .status,
+    ).toBe(200);
+    expect(outsideOf(await call(a, "GET", `/plans/${planId}`))).toEqual([]);
+    expect(
+      (await call(a, "DELETE", `/plans/${planId}/outside-guests`, { guestId }))
+        .status,
+    ).toBe(404);
+  });
+
   it("kills the old link when it is turned off, and makes a new one after", async () => {
     expect((await call(a, "DELETE", `/plans/${planId}/link`)).status).toBe(200);
     expect(urlOf(await call(a, "GET", `/plans/${planId}/link`))).toBeNull();
     expect((await details(tokenOf(firstLink))).data).toEqual([]);
     const refused = await join(b, tokenOf(firstLink));
     expect(refused.status).toBe(400);
+    // A turned-off link takes no answers from people without an account either.
+    const late = await guestReply(tokenOf(firstLink), "Late", "confirmed");
+    expect(late.status).toBe(400);
+    expect((late.data as { message: string }).message).toBe(
+      "This invite isn't available.",
+    );
     const next = urlOf(await call(a, "POST", `/plans/${planId}/link`)) ?? "";
     expect(next).not.toBe(firstLink);
     expect((await details(tokenOf(firstLink))).data).toEqual([]);

@@ -29,6 +29,7 @@ import {
   listPlanPhotos,
   nudgePlanGuests,
   removePlanGuest,
+  removePlanOutsideGuest,
   respondToPlan,
   sharePlanLink,
   turnOffPlanLink,
@@ -57,6 +58,7 @@ import { msg, t, useT } from "@/lib/i18n";
 
 type Comment = ListPlanCommentsOutput["comments"][number];
 type Guest = GetPlanOutput["guests"][number];
+type OutsideGuest = NonNullable<GetPlanOutput["outsideGuests"]>[number];
 
 // Store screenshots: a link that goes nowhere stands in for a real one.
 const SAMPLE_LINK = "https://socali.lovable.app/invite/event/sample";
@@ -329,33 +331,27 @@ export default function PlanScreen() {
     return made.url;
   };
 
+  /** One tap: the invitation and its link go to the clipboard, ready to paste in any chat. */
   const share = async () => {
     if (!plan || linkBusy) return;
     setLinkBusy(true);
     try {
       const url = await ensureLink();
-      const outcome = await shareLink(t("Join me for {name}", { name: plan.title }), url);
-      // Closing the share sheet is not an error: nothing else happens.
-      if (outcome === "shared" && !sample) track("plan_link_shared");
-      if (outcome === "failed") failedToast();
-    } catch {
-      failedToast();
-    } finally {
-      setLinkBusy(false);
-    }
-  };
-
-  const copy = async () => {
-    if (linkBusy) return;
-    setLinkBusy(true);
-    try {
-      if (!(await copyText(await ensureLink()))) {
-        failedToast();
+      const words = t("Join me for {name}!", { name: plan.title });
+      if (copyingAvailable) {
+        if (!(await copyText(`${words}\n${url}`))) {
+          failedToast();
+          return;
+        }
+        tick();
+        if (!sample) track("plan_link_shared");
+        toast.show({ message: t("Link copied. Paste it in any chat 🔗") });
         return;
       }
-      tick();
-      if (!sample) track("plan_link_shared");
-      toast.show({ message: t("Link copied 🔗") });
+      // An installed version from before copying existed: the phone's share sheet stands in.
+      const outcome = await shareLink(words, url);
+      if (outcome === "shared" && !sample) track("plan_link_shared");
+      if (outcome === "failed") failedToast();
     } catch {
       failedToast();
     } finally {
@@ -416,6 +412,25 @@ export default function PlanScreen() {
     }
   };
 
+  const removeOutside = async (guest: OutsideGuest) => {
+    if (!data) return;
+    const sure = await confirm(
+      t("Remove {name} from this plan?", { name: guest.name }),
+      t("They answered through the link. They can answer again while the link is on."),
+      t("Remove"),
+    );
+    if (!sure) return;
+    const before = data;
+    setData({ ...data, outsideGuests: outside.filter((g) => g.id !== guest.id) });
+    try {
+      if (!sample) await removePlanOutsideGuest({ id, guestId: guest.id });
+      toast.show({ message: t("{name} was removed 👋", { name: guest.name }) });
+    } catch {
+      setData(before);
+      failedToast();
+    }
+  };
+
   const remove = async () => {
     if (!plan) return;
     if (!(await confirm(t("Delete {name}?", { name: plan.title }), t("The plan is removed for everyone invited. This can't be undone."), t("Delete")))) return;
@@ -428,10 +443,15 @@ export default function PlanScreen() {
     }
   };
 
-  const counts = rsvpCounts(data?.guests ?? []);
+  // People who answered the link with a name only: listed and counted with everyone else.
+  const outside = data?.outsideGuests ?? [];
+  const counts = rsvpCounts([
+    ...(data?.guests ?? []),
+    ...outside.map((g) => ({ status: g.going ? "confirmed" : "declined" })),
+  ]);
   const waiting = data?.canManage ? nudgeable(data.guests) : [];
   // Ordinary guests only: the organiser and co-organisers always stay on the plan.
-  const removable = canManage && (data?.guests ?? []).some((g) => g.role === "guest");
+  const removable = canManage && ((data?.guests ?? []).some((g) => g.role === "guest") || outside.length > 0);
   const removing = removable && editingGuests;
   const onPlan = new Set(data?.guests.map((g) => g.person.userId) ?? []);
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
@@ -636,6 +656,30 @@ export default function PlanScreen() {
               </PersonLine>
             );
           })}
+          {outside.map((guest) => (
+            <View key={guest.id} className="min-h-[60px] flex-row items-center gap-item py-stack">
+              <Avatar person={{ name: guest.name, avatarUrl: null }} />
+              <View className="flex-1">
+                <Text className="font-display text-[17px] leading-[22px]" numberOfLines={1}>
+                  {guest.name}
+                </Text>
+                <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+                  {t("Answered by link")}
+                </Text>
+              </View>
+              <RsvpLabel status={guest.going ? "confirmed" : "declined"}>{t(STATUS[guest.going ? "confirmed" : "declined"])}</RsvpLabel>
+              {removing ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Remove {name} from the plan", { name: guest.name })}
+                  onPress={() => void removeOutside(guest)}
+                  className="min-h-[44px] min-w-[72px] items-center justify-center rounded-full bg-destructive/15 px-item active:bg-destructive/20"
+                >
+                  <Text className="font-strong text-[15px] text-destructive">{t("Remove")}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
           {waiting.length > 1 ? (
             <Button className="mt-item" disabled={nudging} onPress={() => void nudge()}>
               {t("Nudge all {count} who haven't answered", { count: waiting.length })}
@@ -669,13 +713,6 @@ export default function PlanScreen() {
           ) : null}
           {data.canManage ? (
             <View className="mt-stack">
-              {copyingAvailable ? (
-                <Button className="self-end" variant="ghost" disabled={linkBusy} onPress={() => void copy()}>
-                  {t("Copy link")}
-                </Button>
-              ) : (
-                <Text className="text-[13px] leading-[18px] text-muted-foreground">{t("Update Cali to copy the link.")}</Text>
-              )}
               <Toggle
                 label={t("Anyone with the link can join")}
                 value={!!link?.url}

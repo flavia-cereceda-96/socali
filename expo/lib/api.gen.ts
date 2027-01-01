@@ -428,6 +428,11 @@ export interface GetPlanOutput {
     role: "organiser" | "co-organiser" | "guest" | "__unknown__";
     nudged?: boolean;
   }[];
+  outsideGuests?: {
+    id: string;
+    name: string;
+    going: boolean;
+  }[];
   dateOptions: {
     id: string;
     date: string;
@@ -844,6 +849,19 @@ export interface RemovePlanGuestOutput {
 export function removePlanGuest(input: RemovePlanGuestInput): Promise<RemovePlanGuestOutput> {
   const { id, ...rest } = input;
   return api.delete<RemovePlanGuestOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/guests` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as RemovePlanGuestOutput);
+}
+
+export interface RemovePlanOutsideGuestInput {
+  id: string;
+  guestId: string;
+}
+export interface RemovePlanOutsideGuestOutput {
+  ok: true | "__unknown__";
+}
+/** Takes someone who answered the plan's link without an account off the plan. Organisers only. */
+export function removePlanOutsideGuest(input: RemovePlanOutsideGuestInput): Promise<RemovePlanOutsideGuestOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RemovePlanOutsideGuestOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/outside-guests` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"ok":{"enum":[true]}}}) as RemovePlanOutsideGuestOutput);
 }
 
 export interface RemovePushDeviceInput {

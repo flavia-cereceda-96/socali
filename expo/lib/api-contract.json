@@ -1840,6 +1840,31 @@
               "additionalProperties": false
             }
           },
+          "outsideGuests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "going": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "going"
+              ],
+              "additionalProperties": false
+            }
+          },
           "dateOptions": {
             "type": "array",
             "items": {
@@ -3651,6 +3676,48 @@
       }
     },
     {
+      "name": "removePlanOutsideGuest",
+      "method": "DELETE",
+      "path": "/api/public/plans/$id/outside-guests",
+      "file": "src/routes/api/public/plans.$id.outside-guests.ts",
+      "summary": "Takes someone who answered the plan's link without an account off the plan. Organisers only.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "guestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "guestId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "removePushDevice",
       "method": "DELETE",
       "path": "/api/public/push-devices",
@@ -4816,10 +4883,10 @@
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
-    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
+    "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
     "src/lib/api-plans.server.ts": "sha256:1a9b15ca7f09648e6ee3fdf1da5ef04986c0eea19ddbed2912d14de49508a582",
-    "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/calendar-share.ts": "sha256:bccbbcac31df05c43ad0d0e520a8b8c588e08126cd3658bb03bb01ba12201607",
     "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
     "src/lib/api-schemas/group.ts": "sha256:92b8d8cf90384f97f7280e22005bfab0594a265dfaead728a0b4b05883930301",
@@ -4828,13 +4895,13 @@
     "src/lib/api-schemas/person.ts": "sha256:f4f44199613b25db0144751933fb81c87a70469c41f952f1bb6b7f39226543ae",
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
-    "src/lib/api-schemas/plan-link.ts": "sha256:61c9581274cb9aeda1faeb285b8367ae0cf3b7165d44c7bf00cd985ae34c0524",
+    "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
     "src/lib/holidays.server.ts": "sha256:f1b794c0c63d5aa882f57271a251186c443c12b4533413e6d2c070f252a2d3e1",
-    "src/lib/plan-link.server.ts": "sha256:7cfd672b94e10fcb1bb9fd7509c214ad7f816867cdb4692df24c398475603723",
+    "src/lib/plan-link.server.ts": "sha256:cf931864536a1f377844ce2eb8cab4884d92954fc1ca17ba461cf91dcbb2c5f0",
     "src/lib/server-supabase.ts": "sha256:fff836bcf02c7af27b3b1190ff7fdb909a6b49153dc2a56dc5a7b5e846c4847a",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/activity.ts": "sha256:d0b6feefda7b8a604251d4399e2580581617f51a547c88ccdcf6caea906515c6",
@@ -4870,12 +4937,14 @@
     "src/routes/api/public/plans.$id.invites.ts": "sha256:f4985f75d6810464e2681f7c8197bf7150bf39c821588a7579756fab802eab87",
     "src/routes/api/public/plans.$id.link.ts": "sha256:654f8a78e56acbc6bd999b94bbef83e9dc86a8e0eb5664a59e4f75eda5f9bc09",
     "src/routes/api/public/plans.$id.nudges.ts": "sha256:ffedb5156807ecce15f6da6348e292bb66eb79f34c95af4549ecdb5caaaa7961",
+    "src/routes/api/public/plans.$id.outside-guests.ts": "sha256:825c64b6a8a4674ecc15e94830c5fbf4318a19f98bf6dd30367f98ec14e98a6f",
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:99c879a0855841d9d338fdee1ce847c07079421d8eb1ea0a27cf7a2d2305df82",
-    "src/routes/api/public/plans.$id.ts": "sha256:28766385533c4c7c31cc449e92181db399b476dc942ec049a929c236db6d3d18",
+    "src/routes/api/public/plans.$id.ts": "sha256:2b8b81f7e00c3f4de600dec7db55a437ebab9b645d1be1203d69caf21ef2964e",
     "src/routes/api/public/plans.ts": "sha256:fa9de236b896f92838d6b6df5ca98bea883960b36b0e0ead648c6c8f505fb958",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
-    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
+    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
+    "src/start.ts": "sha256:84d2c640d11d27f496c05efcd5d33a8dfe23173b9283ca98f4f6c3475424a330"
   }
 }

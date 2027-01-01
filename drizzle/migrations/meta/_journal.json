@@ -134,6 +134,20 @@
       "when": 1798556181244,
       "tag": "0018_plan_link_invite_details_and_block_check",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798824610084,
+      "tag": "0019_plan_link_outside_guests",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798824921610,
+      "tag": "0020_lock_outside_guests_table",
+      "breakpoints": true
     }
   ]
 }

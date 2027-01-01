@@ -25,3 +25,25 @@ export function removalRefusal(
 export function planLinkUrl(siteUrl: string, token: string): string {
   return new URL(`/invite/event/${token}`, siteUrl).toString();
 }
+
+/**
+ * The website address a shared link starts with. A preview or internal address would send people to a page
+ * they can't open, so anything but a real public address falls back to the live site.
+ */
+export function linkSiteUrl(
+  configured: string | undefined,
+  fallback: string,
+): string {
+  if (!configured) return fallback;
+  try {
+    const { hostname, protocol } = new URL(configured);
+    const internal =
+      protocol !== "https:" ||
+      hostname === "localhost" ||
+      /^(id-preview--|preview--|project--)/.test(hostname) ||
+      hostname.endsWith(".lovableproject.com");
+    return internal ? fallback : configured;
+  } catch {
+    return fallback;
+  }
+}

@@ -1,0 +1,1 @@
+REVOKE ALL ON public.event_link_guests FROM PUBLIC, anon, authenticated;

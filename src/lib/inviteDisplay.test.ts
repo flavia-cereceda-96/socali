@@ -73,3 +73,76 @@ describe("how many are going", () => {
     expect(goingLabel(null)).toBe("0 going");
   });
 });
+
+import { guestName, inviteShareText, inviteWhenLabel } from "./inviteDisplay";
+
+describe("the short line on the invite card", () => {
+  const day = {
+    event_date: "2027-03-13",
+    event_end_date: null,
+    date_confirmed: true,
+  };
+  it("shows the day and the time", () => {
+    expect(inviteWhenLabel({ ...day, event_time: "19:00:00" }, "en-GB")).toBe(
+      "Sat 13 Mar, 19:00",
+    );
+  });
+  it("shows the first and last day of a longer plan", () => {
+    expect(
+      inviteWhenLabel(
+        { ...day, event_end_date: "2027-03-15", event_time: null },
+        "en-GB",
+      ),
+    ).toBe("Sat 13 Mar – Mon 15 Mar");
+  });
+  it("says the date is to be decided while it is open", () => {
+    expect(
+      inviteWhenLabel(
+        { ...day, date_confirmed: false, event_time: "19:00:00" },
+        "en-GB",
+      ),
+    ).toBe("Date to be decided");
+  });
+});
+
+describe("what a pasted link shows", () => {
+  const info = {
+    title: "Rooftop birthday",
+    event_date: "2027-03-13",
+    event_end_date: null,
+    event_time: "19:00:00",
+    date_confirmed: true,
+    location: "Bar Lumen",
+    going_count: 4,
+    inviter_username: "maya",
+    inviter_display_name: "Maya",
+  };
+  it("names who invited and the plan, with when, where and a count only", () => {
+    expect(inviteShareText(info)).toEqual({
+      title: "Maya invited you to Rooftop birthday",
+      description:
+        "Sat 13 Mar, 19:00 · Bar Lumen · 4 going. Tap to say if you're in, no account needed.",
+    });
+  });
+  it("leaves out the count when nobody is going yet and falls back to the handle", () => {
+    const text = inviteShareText({
+      ...info,
+      going_count: 0,
+      inviter_display_name: " ",
+      location: null,
+    });
+    expect(text.title).toBe("@maya invited you to Rooftop birthday");
+    expect(text.description).toBe(
+      "Sat 13 Mar, 19:00. Tap to say if you're in, no account needed.",
+    );
+  });
+});
+
+describe("the name an outside guest types", () => {
+  it("is tidied, and refused when empty or longer than 40 characters", () => {
+    expect(guestName("  Ana   Maria ")).toBe("Ana Maria");
+    expect(guestName("   ")).toBeNull();
+    expect(guestName("x".repeat(41))).toBeNull();
+    expect(guestName("x".repeat(40))).toBe("x".repeat(40));
+  });
+});
