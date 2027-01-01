@@ -23,6 +23,7 @@ import { LocationMap } from '@/components/LocationMapLazy';
 import { RsvpSheet, RsvpValue } from '@/components/RsvpSheet';
 import { DatePoll } from '@/components/DatePoll';
 import { WhatPoll } from '@/components/WhatPoll';
+import { TimePoll } from '@/components/TimePoll';
 import { publicAppUrl } from '@/lib/appUrl';
 import { shareAppLink, handleExternalLink } from '@/lib/nativeLinks';
 import { SafetyMenu } from '@/components/SafetyMenu';
@@ -608,6 +609,18 @@ const EventDetailPage = () => {
           </motion.div>
         )}
 
+        {(event as any).time_confirmed === false && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.082 }} className="mb-6">
+            <TimePoll
+              eventId={event.id}
+              userId={userId}
+              canManage={canManage}
+              pollDeadline={(event as any).poll_deadline}
+              participantIds={[event.created_by, ...event.participants.map(p => p.user_id)]}
+            />
+          </motion.div>
+        )}
+
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -620,6 +633,8 @@ const EventDetailPage = () => {
             canManage={canManage}
             organizerId={event.created_by}
             confirmedOptionId={(event as any).confirmed_what_option_id}
+            multiChoice={(event as any).what_multi_choice !== false}
+            pollDeadline={(event as any).poll_deadline}
             participantProfiles={Object.fromEntries([
               [event.created_by, {
                 username: personName(event.creator_profile, 'Unknown'),

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/public/plans/$id/confirm-date")({
         handler: async ({ input, supabase, userId }) => {
           const { data: option, error: optionError } = await supabase
             .from("event_date_options")
-            .select("proposed_date, start_time, end_time")
+            .select("proposed_date, end_date, start_time, end_time")
             .eq("id", input.optionId)
             .eq("event_id", input.id)
             .maybeSingle();
@@ -24,8 +24,9 @@ export const Route = createFileRoute("/api/public/plans/$id/confirm-date")({
             .from("events")
             .update({
               date: option.proposed_date,
-              time: option.start_time,
-              end_time: option.end_time,
+              end_date: option.end_date && option.end_date > option.proposed_date ? option.end_date : null,
+              // An option without a time of its own leaves the plan's time as it is.
+              ...(option.start_time ? { time: option.start_time, end_time: option.end_time } : {}),
               date_confirmed: true,
             })
             .eq("id", input.id)

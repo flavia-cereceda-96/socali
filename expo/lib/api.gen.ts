@@ -130,6 +130,62 @@ export function confirmPlanDate(input: ConfirmPlanDateInput): Promise<ConfirmPla
   return api.post<ConfirmPlanDateOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/confirm-date`, rest);
 }
 
+export interface ConfirmPlanIdeaInput {
+  id: string;
+  optionId: string;
+}
+export interface ConfirmPlanIdeaOutput {
+  id: string;
+  optionId: string;
+}
+/** Settles what a plan will be on one of its ideas and tells the guests. */
+export function confirmPlanIdea(input: ConfirmPlanIdeaInput): Promise<ConfirmPlanIdeaOutput> {
+  const { id, ...rest } = input;
+  return api.post<ConfirmPlanIdeaOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/confirm-idea`, rest);
+}
+
+export interface ConfirmPlanTimeInput {
+  id: string;
+  optionId: string;
+}
+export interface ConfirmPlanTimeOutput {
+  id: string;
+  time: string;
+}
+/** Settles a plan on one of its proposed times and tells the guests. */
+export function confirmPlanTime(input: ConfirmPlanTimeInput): Promise<ConfirmPlanTimeOutput> {
+  const { id, ...rest } = input;
+  return api.post<ConfirmPlanTimeOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/confirm-time`, rest);
+}
+
+export interface CountFreeFriendsInput {
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  friendIds: string[];
+  /**
+   * @minItems 1
+   * @maxItems 6
+   */
+  options: {
+    date: string;
+    endDate?: string;
+  }[];
+}
+export interface CountFreeFriendsOutput {
+  total: number;
+  options: {
+    date: string;
+    endDate: string | null;
+    free: number;
+  }[];
+}
+/** For each date option, how many of the chosen friends have no plan of their own on any day it covers. Only numbers are returned, never who is busy or with what. People who are not the caller's accepted friends count as free. */
+export function countFreeFriends(input: CountFreeFriendsInput): Promise<CountFreeFriendsOutput> {
+  return api.post<CountFreeFriendsOutput>(`/api/public/friends/free-days`, input);
+}
+
 export interface CreateGroupInput {
   name: string;
   emoji?: string;
@@ -155,8 +211,34 @@ export function createGroup(input: CreateGroupInput): Promise<CreateGroupOutput>
 export interface CreatePlanInput {
   title: string;
   emoji?: string;
-  date: string;
+  date?: string;
   time?: string;
+  endTime?: string;
+  poll?: {
+    /**
+     * @minItems 2
+     * @maxItems 6
+     */
+    dates?: {
+      date: string;
+      endDate?: string;
+    }[];
+    /**
+     * @minItems 2
+     * @maxItems 6
+     */
+    times?: {
+      time: string;
+      endTime?: string;
+    }[];
+    /**
+     * @minItems 2
+     * @maxItems 8
+     */
+    ideas?: string[];
+    ideasPickOne?: boolean;
+    deadline?: string;
+  };
   location?: string;
   endDate?: string;
   linkUrl?: string;
@@ -190,7 +272,7 @@ export interface CreatePlanOutput {
   planNumber: number;
   invitedCount: number;
 }
-/** Creates a plan on a set day and invites the chosen friends. */
+/** Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. */
 export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
   return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}}) as CreatePlanOutput);
 }
@@ -471,11 +553,24 @@ export interface GetPlanOutput {
   dateOptions: {
     id: string;
     date: string;
+    endDate?: string | null;
     startTime: string | null;
     endTime: string | null;
     yesCount: number;
     myVote: ("yes" | "no" | "__unknown__") | null;
   }[];
+  timeOptions?: {
+    id: string;
+    startTime: string;
+    endTime: string | null;
+    yesCount: number;
+    myVote: ("yes" | "no" | "__unknown__") | null;
+  }[];
+  poll?: {
+    deadline: string | null;
+    closed: boolean;
+    ideasPickOne: boolean;
+  };
   ideas: {
     id: string;
     title: string;
@@ -488,7 +583,7 @@ export interface GetPlanOutput {
 /** One plan with its guests, date poll and idea poll. */
 export function getPlan(input: GetPlanInput): Promise<GetPlanOutput> {
   const { id, ...rest } = input;
-  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}}}}) as GetPlanOutput);
+  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}}}}) as GetPlanOutput);
 }
 
 export interface GetPlanLinkInput {
@@ -1129,6 +1224,7 @@ export interface UpdatePlanInput {
   title?: string;
   date?: string;
   time?: string | null;
+  endTime?: string | null;
   location?: string | null;
   notes?: string | null;
   endDate?: string | null;
@@ -1168,8 +1264,22 @@ export interface VoteOnPlanIdeaOutput {
   id: string;
   vote: ("yes" | "no" | "__unknown__") | null;
 }
-/** Sets or clears the caller's vote on one idea for what to do on a plan. */
+/** Sets or clears the caller's vote on one idea for what to do on a plan. On a plan where each person picks one idea, a yes takes away their yes for the other ideas. */
 export function voteOnPlanIdea(input: VoteOnPlanIdeaInput): Promise<VoteOnPlanIdeaOutput> {
   const { id, ...rest } = input;
   return api.post<VoteOnPlanIdeaOutput>(`/api/public/idea-options/${encodeURIComponent(String(id))}/vote`, rest).then((data) => _knownEnums(data, {"props":{"vote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}) as VoteOnPlanIdeaOutput);
+}
+
+export interface VoteOnPlanTimeInput {
+  id: string;
+  vote: ("yes" | "no") | null;
+}
+export interface VoteOnPlanTimeOutput {
+  id: string;
+  vote: ("yes" | "no" | "__unknown__") | null;
+}
+/** Sets or clears the caller's vote on one proposed time of a plan. */
+export function voteOnPlanTime(input: VoteOnPlanTimeInput): Promise<VoteOnPlanTimeOutput> {
+  const { id, ...rest } = input;
+  return api.post<VoteOnPlanTimeOutput>(`/api/public/time-options/${encodeURIComponent(String(id))}/vote`, rest).then((data) => _knownEnums(data, {"props":{"vote":{"anyOf":{"string":{"enum":["yes","no"]}}}}}) as VoteOnPlanTimeOutput);
 }

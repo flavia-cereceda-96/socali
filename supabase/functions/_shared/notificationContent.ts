@@ -33,12 +33,13 @@ export function buildNotification(type: string, actor = 'Someone', event = 'your
     group_invite: [`${actor} invited you to ${group}`, `${actor} te invitó a ${group}`, `${actor} t'a invité dans ${group}`, `${actor} heeft je uitgenodigd voor ${group}`, `${actor} hat dich in ${group} eingeladen`],
     group_message: [`${actor} sent a message in ${group}`, `${actor} envió un mensaje en ${group}`, `${actor} a envoyé un message dans ${group}`, `${actor} heeft een bericht gestuurd in ${group}`, `${actor} hat eine Nachricht in ${group} geschickt`],
     date_confirmed: [`The date for ${event} is confirmed`, `La fecha de ${event} está confirmada`, `La date de ${event} est confirmée`, `De datum voor ${event} staat vast`, `Der Termin für ${event} steht fest`],
+    time_confirmed: [`The time for ${event} is confirmed`, `La hora de ${event} está confirmada`, `L'heure de ${event} est confirmée`, `De tijd voor ${event} staat vast`, `Die Uhrzeit für ${event} steht fest`],
     what_confirmed: [`The plan for ${event} is confirmed`, `El plan de ${event} está confirmado`, `Le programme de ${event} est confirmé`, `Het plan voor ${event} staat vast`, `Der Plan für ${event} steht fest`],
     rsvp_nudge: [`${actor} is asking you to RSVP to ${event}`, `${actor} te pide confirmar tu asistencia a ${event}`, `${actor} te demande de répondre pour ${event}`, `${actor} vraagt of je naar ${event} komt`, `${actor} möchte wissen, ob du zu ${event} kommst`],
     reply_reminder: [`${event} is in 2 days. Let ${actor} know if you can make it! 💌`, `${event} es en 2 días. ¡Confirma a ${actor} si puedes ir! 💌`, `${event} est dans 2 jours. Dis à ${actor} si tu peux venir ! 💌`, `${event} is over 2 dagen. Laat ${actor} weten of je erbij bent! 💌`, `${event} ist in 2 Tagen. Sag ${actor}, ob du dabei bist! 💌`],
     event_reminder: [`${event} is today`, `${event} es hoy`, `${event}, c'est aujourd'hui`, `${event} is vandaag`, `${event} ist heute`],
     week_ahead: [`You have plans coming up this week. Don't forget!`, `Tienes planes esta semana. ¡No lo olvides!`, `Tu as des plans cette semaine. N'oublie pas !`, `Je hebt deze week plannen. Niet vergeten!`, `Du hast diese Woche Pläne. Nicht vergessen!`],
-    poll_closing: [`The date poll for ${event} closes today`, `La encuesta de fechas de ${event} cierra hoy`, `Le sondage de dates pour ${event} se termine aujourd'hui`, `De datumpeiling voor ${event} sluit vandaag`, `Die Terminumfrage für ${event} endet heute`],
+    poll_closing: [`Voting for ${event} closes today`, `La votación de ${event} cierra hoy`, `Le vote pour ${event} se termine aujourd'hui`, `Het stemmen voor ${event} sluit vandaag`, `Die Abstimmung für ${event} endet heute`],
   };
   return { title: 'C A L I', body: (messages[type] ?? ['You have a new notification', 'Tienes una nueva notificación', 'Tu as une nouvelle notification', 'Je hebt een nieuwe melding', 'Du hast eine neue Benachrichtigung'])[slot] };
 }
@@ -46,7 +47,7 @@ export type PushCategory = 'push_plans' | 'push_rsvps' | 'push_comments' | 'push
 export const PUSH_CATEGORIES: PushCategory[] = ['push_plans', 'push_rsvps', 'push_comments', 'push_group_chat', 'push_friends'];
 export function pushCategory(type: string): PushCategory | null {
   if (type.startsWith('rsvp_') && type !== 'rsvp_nudge') return 'push_rsvps';
-  if (['invitation', 'date_poll_invite', 'date_confirmed', 'what_confirmed', 'rsvp_nudge', 'reply_reminder', 'event_reminder', 'week_ahead', 'poll_closing'].includes(type)) return 'push_plans';
+  if (['invitation', 'date_poll_invite', 'date_confirmed', 'time_confirmed', 'what_confirmed', 'rsvp_nudge', 'reply_reminder', 'event_reminder', 'week_ahead', 'poll_closing'].includes(type)) return 'push_plans';
   if (type === 'comment' || type === 'mention') return 'push_comments';
   if (type === 'group_message') return 'push_group_chat';
   if (['friend_request', 'friend_accepted', 'group_invite', 'calendar_request', 'calendar_accepted'].includes(type)) return 'push_friends';

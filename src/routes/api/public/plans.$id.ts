@@ -54,12 +54,34 @@ const PlanDetail = z.object({
     z.object({
       id: z.uuid(),
       date: z.string(),
+      // The last day of an option over several days, such as a trip.
+      endDate: z.string().nullable().optional(),
       startTime: z.string().nullable(),
       endTime: z.string().nullable(),
       yesCount: z.number().int(),
       myVote: Vote.nullable(),
     }),
   ),
+  // The times put to a vote, while the time is still open.
+  timeOptions: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        startTime: z.string(),
+        endTime: z.string().nullable(),
+        yesCount: z.number().int(),
+        myVote: Vote.nullable(),
+      }),
+    )
+    .optional(),
+  // deadline: the last day to vote, as 2027-03-13. closed: that day has passed. ideasPickOne: one idea per person.
+  poll: z
+    .object({
+      deadline: z.string().nullable(),
+      closed: z.boolean(),
+      ideasPickOne: z.boolean(),
+    })
+    .optional(),
   ideas: z.array(
     z.object({
       id: z.uuid(),
@@ -83,12 +105,12 @@ export const Route = createFileRoute("/api/public/plans/$id")({
         handler: async ({ input, supabase, userId }) => {
           // The reads that need only the plan's id go out together; each round trip to the database costs about
           // the same, so one after another they made the plan slow to open.
-          const [eventRead, participantRead, optionRead, whatRead] =
+          const [eventRead, participantRead, optionRead, whatRead, timeRead] =
             await Promise.all([
               supabase
                 .from("events")
                 .select(
-                  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id",
+                  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id, time_confirmed, what_multi_choice, poll_deadline",
                 )
                 .eq("id", input.id)
                 .maybeSingle(),
@@ -98,7 +120,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                 .eq("event_id", input.id),
               supabase
                 .from("event_date_options")
-                .select("id, proposed_date, start_time, end_time")
+                .select("id, proposed_date, end_date, start_time, end_time")
                 .eq("event_id", input.id)
                 .order("proposed_date", { ascending: true })
                 .order("id", { ascending: true }),
@@ -107,6 +129,12 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                 .select("id, title, link")
                 .eq("event_id", input.id)
                 .order("created_at", { ascending: true })
+                .order("id", { ascending: true }),
+              supabase
+                .from("event_time_options")
+                .select("id, start_time, end_time")
+                .eq("event_id", input.id)
+                .order("start_time", { ascending: true })
                 .order("id", { ascending: true }),
             ]);
           const event = eventRead.data;
@@ -121,9 +149,21 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           const whatOptions = whatRead.data ?? [];
           const optionIds = options.map((o) => o.id);
           const whatIds = whatOptions.map((o) => o.id);
+          // The time poll only shows while the time is still open.
+          if (!event.time_confirmed && timeRead.error) throw timeRead.error;
+          const timeChoices = event.time_confirmed ? [] : (timeRead.data ?? []);
+          const timeIds = timeChoices.map((o) => o.id);
 
-          const [people, voteRead, whatVoteRead, nudgeRead, outsideRead] =
-            await Promise.all([
+          const [
+            people,
+            voteRead,
+            whatVoteRead,
+            nudgeRead,
+            outsideRead,
+            timeVoteRead,
+            linkVoteRead,
+            closedRead,
+          ] = await Promise.all([
               loadPeople(supabase, [
                 event.created_by,
                 ...parts.map((p) => p.user_id),
@@ -142,7 +182,24 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                 : { data: [], error: null },
               supabase.rpc("recently_nudged_guests", { _event_id: input.id }),
               supabase.rpc("plan_link_guests", { _event_id: input.id }),
+              timeIds.length
+                ? supabase
+                    .from("event_time_votes")
+                    .select("time_option_id, user_id, vote")
+                    .in("time_option_id", timeIds)
+                : { data: [], error: null },
+              supabase.rpc("plan_link_guest_votes", { _event_id: input.id }),
+              supabase.rpc("plan_polls_closed", { _event_id: input.id }),
             ]);
+          if (timeVoteRead.error) throw timeVoteRead.error;
+          if (closedRead.error) throw closedRead.error;
+          const timeVotes = timeVoteRead.data ?? [];
+          // Votes from people who answered the link by name count with everyone else's. Not knowing them must not
+          // keep the plan from opening.
+          const linkVotes = new Map(
+            (linkVoteRead.data ?? []).map((v) => [`${v.kind}:${v.option_id}`, v.votes]),
+          );
+          const byLink = (kind: string, optionId: string) => linkVotes.get(`${kind}:${optionId}`) ?? 0;
           // Not knowing who was nudged must not keep the plan from opening.
           const nudged = new Set(
             (nudgeRead.data ?? []).map((row) => row.nudged_user_id),
@@ -206,9 +263,10 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               return {
                 id: o.id,
                 date: o.proposed_date,
+                endDate: o.end_date && o.end_date > o.proposed_date ? o.end_date : null,
                 startTime: hhmm(o.start_time),
                 endTime: hhmm(o.end_time),
-                yesCount: cast.filter((v) => v.vote === "yes").length,
+                yesCount: cast.filter((v) => v.vote === "yes").length + byLink("date", o.id),
                 myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
               };
             });
@@ -219,13 +277,30 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               id: o.id,
               title: o.title,
               link: o.link,
-              yesCount: cast.filter((v) => v.vote === "yes").length,
+              yesCount: cast.filter((v) => v.vote === "yes").length + byLink("what", o.id),
               myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
               chosen: event.confirmed_what_option_id === o.id,
             };
           });
 
+          const timeOptions = timeChoices.map((o) => {
+            const cast = timeVotes.filter((v) => v.time_option_id === o.id);
+            return {
+              id: o.id,
+              startTime: o.start_time.slice(0, 5),
+              endTime: hhmm(o.end_time),
+              yesCount: cast.filter((v) => v.vote === "yes").length + byLink("time", o.id),
+              myVote: vote(cast.find((v) => v.user_id === userId)?.vote),
+            };
+          });
+
           return {
+            timeOptions,
+            poll: {
+              deadline: event.poll_deadline,
+              closed: closedRead.data === true,
+              ideasPickOne: !event.what_multi_choice,
+            },
             plan: toPlan(event as EventRow, userId, mine?.status, going),
             notes: event.notes,
             linkUrl: event.link_url,
@@ -250,6 +325,12 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           title: z.string().trim().min(1).max(120).optional(),
           date: z.iso.date().optional(),
           time: z
+            .string()
+            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+            .nullable()
+            .optional(),
+          // When the plan ends; null clears it.
+          endTime: z
             .string()
             .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
             .nullable()
@@ -294,6 +375,11 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               ? { date: input.date, date_confirmed: true }
               : {}),
             ...(input.time !== undefined ? { time: input.time } : {}),
+            ...(input.endTime !== undefined
+              ? { end_time: input.endTime }
+              : input.time === null
+                ? { end_time: null }
+                : {}),
             ...(input.location !== undefined
               ? { location: input.location || null }
               : {}),

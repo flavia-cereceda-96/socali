@@ -6,6 +6,7 @@ import { buildPlans } from "@/lib/api-plans.server";
 import { LinkLabel, LinkUrl } from "@/lib/api-schemas/link";
 import { toPerson } from "@/lib/api-schemas/person";
 import { EVENT_COLUMNS, Plan, toPlan, type EventRow } from "@/lib/api-schemas/plan";
+import { PollInput, pollProblem } from "@/lib/api-schemas/poll";
 
 const MAX_PLANS = 100;
 
@@ -36,15 +37,24 @@ export const Route = createFileRoute("/api/public/plans")({
       }),
       apiPost({
         name: "createPlan",
-        summary: "Creates a plan on a set day and invites the chosen friends.",
+        summary:
+          "Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too.",
         input: z.object({
           title: z.string().trim().min(1).max(120),
           emoji: z.string().trim().min(1).max(16).optional(),
-          date: z.iso.date(),
+          // Left out only when the day is put to a vote with `poll.dates`.
+          date: z.iso.date().optional(),
           time: z
             .string()
             .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
             .optional(),
+          // When the plan ends, on a plan with a start time.
+          endTime: z
+            .string()
+            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+            .optional(),
+          // What the guests vote on: the day, the time, what to do, or any mix of them.
+          poll: PollInput.optional(),
           location: z.string().trim().max(200).optional(),
           // The last day of a plan that runs over several days; left out for a plan on one day.
           endDate: z.iso.date().optional(),
@@ -59,7 +69,15 @@ export const Route = createFileRoute("/api/public/plans")({
         // planNumber counts the caller's own plans, this one included; invitedCount is how many people were invited.
         output: Plan.extend({ planNumber: z.number().int(), invitedCount: z.number().int() }),
         handler: async ({ input, supabase, userId }) => {
-          if (input.endDate && input.endDate < input.date) throw apiError(400, "The last day is before the first day");
+          const poll = input.poll ?? {};
+          // The earliest day it can be anywhere right now, so a deadline of "today" is never refused by the clock.
+          const today = new Date(Date.now() - 12 * 3_600_000).toISOString().slice(0, 10);
+          const problem = pollProblem(poll, today);
+          if (problem) throw apiError(400, problem);
+          const day = poll.dates ? null : (input.date ?? null);
+          if (!poll.dates && !day) throw apiError(400, "Choose a day, or put the day to a vote");
+          if (day && input.endDate && input.endDate < day) throw apiError(400, "The last day is before the first day");
+          const time = poll.times ? null : (input.time ?? null);
           const located = input.location && input.latitude !== undefined && input.longitude !== undefined;
           // Only accepted friends can be invited, whatever the phone sends.
           const wanted = [...new Set(input.inviteUserIds ?? [])].filter((id) => id !== userId);
@@ -80,21 +98,49 @@ export const Route = createFileRoute("/api/public/plans")({
             .insert({
               title: input.title,
               ...(input.emoji ? { emoji: input.emoji } : {}),
-              date: input.date,
-              time: input.time ?? null,
+              date: day,
+              time,
+              end_time: time && input.endTime ? input.endTime : null,
               location: input.location || null,
-              end_date: input.endDate && input.endDate > input.date ? input.endDate : null,
+              end_date: day && input.endDate && input.endDate > day ? input.endDate : null,
               link_url: input.linkUrl ?? null,
               link_label: input.linkUrl ? input.linkLabel || null : null,
               latitude: located ? (input.latitude ?? null) : null,
               longitude: located ? (input.longitude ?? null) : null,
-              date_confirmed: true,
+              date_confirmed: !poll.dates,
+              time_confirmed: !poll.times,
+              what_multi_choice: !poll.ideasPickOne,
+              poll_deadline: poll.deadline ?? null,
               created_by: userId,
             })
             .select(EVENT_COLUMNS)
             .single();
           if (error) throw error;
           const row = event as EventRow;
+
+          // The choices go in before anyone is invited, so the invitation never opens on an empty poll.
+          if (poll.dates) {
+            const { error: optionError } = await supabase.from("event_date_options").insert(
+              poll.dates.map((o) => ({
+                event_id: row.id,
+                proposed_date: o.date,
+                end_date: o.endDate && o.endDate > o.date ? o.endDate : null,
+              })),
+            );
+            if (optionError) throw optionError;
+          }
+          if (poll.times) {
+            const { error: optionError } = await supabase
+              .from("event_time_options")
+              .insert(poll.times.map((o) => ({ event_id: row.id, start_time: o.time, end_time: o.endTime ?? null })));
+            if (optionError) throw optionError;
+          }
+          if (poll.ideas) {
+            const { error: optionError } = await supabase
+              .from("event_what_options")
+              .insert(poll.ideas.map((title) => ({ event_id: row.id, title, suggested_by: userId })));
+            if (optionError) throw optionError;
+          }
 
           if (invitees.length > 0) {
             const { error: inviteError } = await supabase
@@ -105,7 +151,12 @@ export const Route = createFileRoute("/api/public/plans")({
             const { error: feedError } = await supabase
               .from("activity_feed")
               .insert(
-                invitees.map((id) => ({ user_id: id, type: "invitation", event_id: row.id, source_user_id: userId })),
+                invitees.map((id) => ({
+                  user_id: id,
+                  type: poll.dates ? "date_poll_invite" : "invitation",
+                  event_id: row.id,
+                  source_user_id: userId,
+                })),
               );
             if (feedError) console.error("createPlan: invitations not announced", feedError.message);
           }

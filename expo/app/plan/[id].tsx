@@ -16,9 +16,12 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import {
+  ApiError,
   addPlanComment,
   addPlanPhoto,
   confirmPlanDate,
+  confirmPlanIdea,
+  confirmPlanTime,
   deletePlan,
   deletePlanComment,
   getPlan,
@@ -35,12 +38,14 @@ import {
   turnOffPlanLink,
   voteOnPlanDate,
   voteOnPlanIdea,
+  voteOnPlanTime,
   type GetPlanOutput,
   type ListPlanCommentsOutput,
 } from "@/lib/api.gen";
 import { copyingAvailable, copyText } from "@/lib/clipboard";
 import { confirm } from "@/lib/confirm";
-import { dayLabel, rangeLabel, timeAgo, timeLabel } from "@/lib/dates";
+import { rangeLabel, shortDate, timeAgo, timeLabel } from "@/lib/dates";
+import { withVote } from "@/lib/polls";
 import { linkTitle } from "@/lib/links";
 import { mapUrl } from "@/lib/maps";
 import { success, tick } from "@/lib/haptics";
@@ -86,6 +91,8 @@ function PollLine({
   yesCount,
   mine,
   chosen,
+  closed,
+  pickOne,
   onVote,
   onPick,
 }: {
@@ -94,6 +101,10 @@ function PollLine({
   yesCount: number;
   mine: boolean;
   chosen?: boolean;
+  /** Voting is over: the count stays, the tick goes. */
+  closed?: boolean;
+  /** Only one of the choices can be picked. */
+  pickOne?: boolean;
   onVote: () => void;
   onPick?: (() => void) | undefined;
 }) {
@@ -111,18 +122,20 @@ function PollLine({
           {t("Pick")}
         </Button>
       ) : null}
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: mine }}
-        accessibilityLabel={t("Works for me: {title}", { title })}
-        onPress={onVote}
-        className={cn(
-          "min-h-[44px] min-w-[64px] items-center justify-center rounded-full px-inset",
-          mine ? "bg-primary" : "bg-secondary active:bg-muted",
-        )}
-      >
-        <Text className={cn("font-strong text-[15px]", mine && "text-primary-foreground")}>{mine ? "Voted yes" : "Yes"}</Text>
-      </Pressable>
+      {closed ? null : (
+        <Pressable
+          accessibilityRole={pickOne ? "radio" : "checkbox"}
+          accessibilityState={{ checked: mine }}
+          accessibilityLabel={t("Works for me: {title}", { title })}
+          onPress={onVote}
+          className={cn(
+            "min-h-[44px] min-w-[64px] items-center justify-center rounded-full px-inset",
+            mine ? "bg-primary" : "bg-secondary active:bg-muted",
+          )}
+        >
+          <Text className={cn("font-strong text-[15px]", mine && "text-primary-foreground")}>{mine ? t("Voted yes") : t("Yes")}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -178,24 +191,40 @@ export default function PlanScreen() {
     }
   };
 
+  /** A vote that didn't save: after the deadline the screen shows the closed poll, otherwise the tap is undone. */
+  const voteFailed = async (error: unknown, before: NonNullable<typeof data>) => {
+    setData(before);
+    if (error instanceof ApiError && error.status === 409) {
+      toast.show({ message: t("Voting has closed ⏳") });
+      await reload();
+      return;
+    }
+    failedToast();
+  };
+
   const voteDate = async (optionId: string) => {
     if (!data) return;
     const before = data;
     tick();
-    setData({
-      ...data,
-      dateOptions: data.dateOptions.map((o) =>
-        o.id === optionId
-          ? { ...o, myVote: o.myVote === "yes" ? null : "yes", yesCount: o.yesCount + (o.myVote === "yes" ? -1 : 1) }
-          : o,
-      ),
-    });
+    setData({ ...data, dateOptions: withVote(data.dateOptions, optionId) });
     const current = before.dateOptions.find((o) => o.id === optionId);
     try {
       await voteOnPlanDate({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
-    } catch {
-      setData(before);
-      failedToast();
+    } catch (error) {
+      await voteFailed(error, before);
+    }
+  };
+
+  const voteTime = async (optionId: string) => {
+    if (!data?.timeOptions) return;
+    const before = data;
+    tick();
+    setData({ ...data, timeOptions: withVote(data.timeOptions, optionId) });
+    const current = before.timeOptions?.find((o) => o.id === optionId);
+    try {
+      await voteOnPlanTime({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
+    } catch (error) {
+      await voteFailed(error, before);
     }
   };
 
@@ -203,20 +232,13 @@ export default function PlanScreen() {
     if (!data) return;
     const before = data;
     tick();
-    setData({
-      ...data,
-      ideas: data.ideas.map((o) =>
-        o.id === optionId
-          ? { ...o, myVote: o.myVote === "yes" ? null : "yes", yesCount: o.yesCount + (o.myVote === "yes" ? -1 : 1) }
-          : o,
-      ),
-    });
+    // Where each person picks one idea, a new pick replaces the old one, here and on the server.
+    setData({ ...data, ideas: withVote(data.ideas, optionId, data.poll?.ideasPickOne ?? false) });
     const current = before.ideas.find((o) => o.id === optionId);
     try {
       await voteOnPlanIdea({ id: optionId, vote: current?.myVote === "yes" ? null : "yes" });
-    } catch {
-      setData(before);
-      failedToast();
+    } catch (error) {
+      await voteFailed(error, before);
     }
   };
 
@@ -226,6 +248,30 @@ export default function PlanScreen() {
       await confirmPlanDate({ id, optionId });
       success();
       toast.show({ message: t("Date set 📅") });
+      await reload();
+    } catch {
+      failedToast();
+    }
+  };
+
+  const pickTime = async (optionId: string, label: string) => {
+    if (!(await confirm(t("Set the time to {label}?", { label }), t("Everyone invited is told the time."), t("Set time")))) return;
+    try {
+      await confirmPlanTime({ id, optionId });
+      success();
+      toast.show({ message: t("Time set ⏰") });
+      await reload();
+    } catch {
+      failedToast();
+    }
+  };
+
+  const pickIdea = async (optionId: string, label: string) => {
+    if (!(await confirm(t("Go with {label}?", { label }), t("Everyone invited is told what you're doing."), t("Choose")))) return;
+    try {
+      await confirmPlanIdea({ id, optionId });
+      success();
+      toast.show({ message: t("That's settled 🎉") });
       await reload();
     } catch {
       failedToast();
@@ -455,11 +501,28 @@ export default function PlanScreen() {
   const removing = removable && editingGuests;
   const onPlan = new Set(data?.guests.map((g) => g.person.userId) ?? []);
   const invitable = (friends?.friends ?? []).filter((f) => !onPlan.has(f.userId));
-  const when = !plan?.date
-    ? t("Date to be decided")
-    : [rangeLabel(plan.date, plan.endDate), plan.time ? timeLabel(plan.time) : null, plan.endTime ? t("to {time}", { time: timeLabel(plan.endTime) }) : null]
-        .filter(Boolean)
-        .join(", ");
+  const timeOptions = data?.timeOptions ?? [];
+  const when = [
+    plan?.date ? rangeLabel(plan.date, plan.endDate) : t("Date to be decided"),
+    timeOptions.length > 0 ? t("time to be decided") : plan?.date && plan.time ? timeLabel(plan.time) : null,
+    timeOptions.length === 0 && plan?.date && plan.time && plan.endTime ? t("to {time}", { time: timeLabel(plan.endTime) }) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  // Voting is over once the deadline day has passed; an idea poll also ends when the organiser chose.
+  const votingClosed = data?.poll?.closed ?? false;
+  const ideaChosen = (data?.ideas ?? []).some((idea) => idea.chosen);
+  const ideasOpen = (data?.ideas.length ?? 0) > 0 && !ideaChosen;
+  const anyOpenPoll = (data?.dateOptions.length ?? 0) > 0 || timeOptions.length > 0 || ideasOpen;
+  const votingLine = !anyOpenPoll
+    ? null
+    : votingClosed
+      ? data?.canManage
+        ? t("Voting has closed. Pick the winners. 🗳️")
+        : t("Voting has closed. The organiser picks the winners. 🗳️")
+      : data?.poll?.deadline
+        ? t("Vote by the end of {day} 🗳️", { day: shortDate(data.poll.deadline) })
+        : null;
 
   const menu = data
     ? [
@@ -556,13 +619,22 @@ export default function PlanScreen() {
             })}
           </View>
 
+          {votingLine ? (
+            <View className="mt-group rounded-control bg-secondary px-inset py-item">
+              <Text className="font-strong text-[15px] leading-[20px]">{votingLine}</Text>
+            </View>
+          ) : null}
+
           {data.dateOptions.length > 0 ? (
-            <View className="mt-group">
+            <View className={votingLine ? "mt-inset" : "mt-group"}>
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
                 {t("Which day works?")}
               </Text>
+              {votingClosed ? null : (
+                <Text className="mb-stack text-[13px] leading-[18px] text-muted-foreground">{t("Tick every one that works for you.")}</Text>
+              )}
               {data.dateOptions.map((option) => {
-                const label = dayLabel(option.date);
+                const label = rangeLabel(option.date, option.endDate ?? null);
                 return (
                   <PollLine
                     key={option.id}
@@ -570,8 +642,33 @@ export default function PlanScreen() {
                     detail={option.startTime ? timeLabel(option.startTime) : undefined}
                     yesCount={option.yesCount}
                     mine={option.myVote === "yes"}
+                    closed={votingClosed}
                     onVote={() => void voteDate(option.id)}
                     onPick={data.canManage ? () => void pickDate(option.id, label) : undefined}
+                  />
+                );
+              })}
+            </View>
+          ) : null}
+
+          {timeOptions.length > 0 ? (
+            <View className="mt-group">
+              <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
+                {t("What time works?")}
+              </Text>
+              {timeOptions.map((option) => {
+                const label = option.endTime
+                  ? `${timeLabel(option.startTime)} – ${timeLabel(option.endTime)}`
+                  : timeLabel(option.startTime);
+                return (
+                  <PollLine
+                    key={option.id}
+                    title={label}
+                    yesCount={option.yesCount}
+                    mine={option.myVote === "yes"}
+                    closed={votingClosed}
+                    onVote={() => void voteTime(option.id)}
+                    onPick={data.canManage ? () => void pickTime(option.id, label) : undefined}
                   />
                 );
               })}
@@ -583,6 +680,9 @@ export default function PlanScreen() {
               <Text accessibilityRole="header" className="mb-stack font-display text-[17px] leading-[22px]">
                 {t("What should we do?")}
               </Text>
+              {ideasOpen && !votingClosed && data.poll?.ideasPickOne ? (
+                <Text className="mb-stack text-[13px] leading-[18px] text-muted-foreground">{t("Pick the one you like best.")}</Text>
+              ) : null}
               {data.ideas.map((idea) => (
                 <PollLine
                   key={idea.id}
@@ -590,7 +690,10 @@ export default function PlanScreen() {
                   yesCount={idea.yesCount}
                   mine={idea.myVote === "yes"}
                   chosen={idea.chosen}
+                  closed={votingClosed || ideaChosen}
+                  pickOne={data.poll?.ideasPickOne ?? false}
                   onVote={() => void voteIdea(idea.id)}
+                  onPick={data.canManage && !ideaChosen ? () => void pickIdea(idea.id, idea.title) : undefined}
                 />
               ))}
             </View>

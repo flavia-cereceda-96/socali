@@ -44,6 +44,8 @@ function describe(item: Item): string {
       return t("{plan} is in 2 days. Let {who} know if you can make it.", { who, plan });
     case "date_confirmed":
       return t("{who} set the date for {plan}", { who, plan });
+    case "time_confirmed":
+      return t("{who} set the time for {plan}", { who, plan });
     case "what_confirmed":
       return t("{who} decided what you're doing for {plan}", { who, plan });
     case "group_invite":
@@ -53,7 +55,7 @@ function describe(item: Item): string {
     case "event_reminder":
       return t("{plan} is today", { plan });
     case "poll_closing":
-      return t("The date poll for {plan} closes today", { plan });
+      return t("Voting for {plan} closes today", { plan });
     case "week_ahead":
       return t("You have plans coming up this week. Don't forget!");
     case "friend_request":

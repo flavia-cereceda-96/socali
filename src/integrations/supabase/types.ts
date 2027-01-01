@@ -282,6 +282,7 @@ export type Database = {
       event_date_options: {
         Row: {
           created_at: string
+          end_date: string | null
           end_time: string | null
           event_id: string
           id: string
@@ -291,6 +292,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          end_date?: string | null
           end_time?: string | null
           event_id: string
           id?: string
@@ -299,6 +301,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          end_date?: string | null
           end_time?: string | null
           event_id?: string
           id?: string
@@ -372,6 +375,39 @@ export type Database = {
           token?: string
         }
         Relationships: []
+      }
+      event_link_guest_votes: {
+        Row: {
+          created_at: string
+          guest_id: string
+          id: string
+          kind: string
+          option_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          guest_id: string
+          id?: string
+          kind: string
+          option_id: string
+        }
+        Update: {
+          created_at?: string
+          guest_id?: string
+          id?: string
+          kind?: string
+          option_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_link_guest_votes_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "event_link_guests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_link_guests: {
         Row: {
@@ -484,6 +520,72 @@ export type Database = {
           },
         ]
       }
+      event_time_options: {
+        Row: {
+          created_at: string
+          end_time: string | null
+          event_id: string
+          id: string
+          start_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_time?: string | null
+          event_id: string
+          id?: string
+          start_time: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string | null
+          event_id?: string
+          id?: string
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_time_options_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_time_votes: {
+        Row: {
+          created_at: string
+          id: string
+          time_option_id: string
+          user_id: string
+          vote: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          time_option_id: string
+          user_id: string
+          vote?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          time_option_id?: string
+          user_id?: string
+          vote?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_time_votes_time_option_id_fkey"
+            columns: ["time_option_id"]
+            isOneToOne: false
+            referencedRelation: "event_time_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_what_options: {
         Row: {
           created_at: string
@@ -567,8 +669,10 @@ export type Database = {
           notes: string | null
           poll_deadline: string | null
           time: string | null
+          time_confirmed: boolean
           title: string
           updated_at: string
+          what_multi_choice: boolean
         }
         ComputedFields: never
         Insert: {
@@ -592,8 +696,10 @@ export type Database = {
           notes?: string | null
           poll_deadline?: string | null
           time?: string | null
+          time_confirmed?: boolean
           title: string
           updated_at?: string
+          what_multi_choice?: boolean
         }
         Update: {
           confirmed_what_option_id?: string | null
@@ -616,8 +722,10 @@ export type Database = {
           notes?: string | null
           poll_deadline?: string | null
           time?: string | null
+          time_confirmed?: boolean
           title?: string
           updated_at?: string
+          what_multi_choice?: boolean
         }
         Relationships: []
       }
@@ -1214,6 +1322,10 @@ export type Database = {
         Args: { _option_id: string }
         Returns: string
       }
+      event_id_for_time_option: {
+        Args: { _option_id: string }
+        Returns: string
+      }
       event_id_for_what_option: {
         Args: { _option_id: string }
         Returns: string
@@ -1281,6 +1393,10 @@ export type Database = {
           location: string
           title: string
         }[]
+      }
+      get_invite_polls: {
+        Args: { _guest_key?: string; _token: string }
+        Returns: Json
       }
       get_my_bucket_lists: {
         Args: Record<PropertyKey, never>
@@ -1361,6 +1477,14 @@ export type Database = {
           nudged_user_id: string
         }[]
       }
+      plan_link_guest_votes: {
+        Args: { _event_id: string }
+        Returns: {
+          kind: string
+          option_id: string
+          votes: number
+        }[]
+      }
       plan_link_guests: {
         Args: { _event_id: string }
         Returns: {
@@ -1369,6 +1493,7 @@ export type Database = {
           status: string
         }[]
       }
+      plan_polls_closed: { Args: { _event_id: string }; Returns: boolean }
       profile_related: { Args: { _other: string }; Returns: boolean }
       purge_account_data: { Args: { _user_id: string }; Returns: undefined }
       recently_nudged_guests: {
@@ -1412,6 +1537,17 @@ export type Database = {
           start_time: string
           title: string
         }[]
+      }
+      vote_on_invite_as_guest: {
+        Args: {
+          _date_ids?: string[]
+          _guest_key?: string
+          _name: string
+          _time_ids?: string[]
+          _token: string
+          _what_ids?: string[]
+        }
+        Returns: string
       }
     }
     Enums: {

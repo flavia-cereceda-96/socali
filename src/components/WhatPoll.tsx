@@ -12,6 +12,8 @@ import { mascotSuccessToast } from '@/components/MascotToast';
 import { cn } from '@/lib/utils';
 import { handleExternalLink } from '@/lib/nativeLinks';
 import { SafetyMenu } from '@/components/SafetyMenu';
+import { pollClosed } from '@/lib/api-schemas/poll';
+import { useLinkVotes, yesLabel } from '@/hooks/useLinkVotes';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -38,6 +40,10 @@ interface Props {
   canManage: boolean;
   organizerId: string;
   confirmedOptionId?: string | null;
+  /** False when each person may pick only one idea. */
+  multiChoice?: boolean;
+  /** The last day to vote, as 2027-03-13. */
+  pollDeadline?: string | null;
   participantProfiles: Record<string, { username?: string; avatar_url?: string | null }>;
   onConfirmed?: () => void;
 }
@@ -51,9 +57,15 @@ function normalizeUrl(u: string): string | null {
 }
 
 export function WhatPoll({
-  eventId, userId, canManage, organizerId, confirmedOptionId, participantProfiles, onConfirmed,
+  eventId, userId, canManage, organizerId, confirmedOptionId, multiChoice = true, pollDeadline, participantProfiles, onConfirmed,
 }: Props) {
   const qc = useQueryClient();
+  const linkVotes = useLinkVotes(eventId);
+  const now = new Date();
+  const votingClosed = pollClosed(
+    pollDeadline,
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+  );
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newLink, setNewLink] = useState('');
@@ -103,7 +115,7 @@ export function WhatPoll({
   const isConfirmed = !!confirmedOptionId;
 
   const vote = async (optionId: string, value: 'yes' | 'no') => {
-    if (!userId || isConfirmed) return;
+    if (!userId || isConfirmed || votingClosed) return;
     const existing = votes.find(v => v.what_option_id === optionId && v.user_id === userId);
     if (existing && existing.vote === value) {
       const { error } = await (supabase as any).from('event_what_votes').delete().eq('id', existing.id);
@@ -163,7 +175,13 @@ export function WhatPoll({
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           {isConfirmed ? 'Confirmed activity' : 'Vote on what to do'}
         </h2>
+        {!isConfirmed && votingClosed && (
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Closed</span>
+        )}
       </div>
+      {!isConfirmed && !votingClosed && !multiChoice && (
+        <p className="mb-3 text-xs text-muted-foreground">Pick one: a new yes replaces your earlier one.</p>
+      )}
 
       <div className="flex flex-col gap-2">
         {options.map((opt, i) => {
@@ -243,13 +261,13 @@ export function WhatPoll({
                       );
                     })}
                     <span className="ml-1 text-xs text-muted-foreground">
-                      {yesVotes.length} {yesVotes.length === 1 ? 'yes' : 'yeses'}
+                      {yesLabel(yesVotes.length, linkVotes('what', opt.id))}
                     </span>
                   </div>
                   <div className="flex gap-1.5">
                     <button
                       type="button"
-                      disabled={!userId}
+                      disabled={!userId || votingClosed}
                       onClick={() => vote(opt.id, 'yes')}
                       className={cn(
                         'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all disabled:opacity-50',
@@ -262,7 +280,7 @@ export function WhatPoll({
                     </button>
                     <button
                       type="button"
-                      disabled={!userId}
+                      disabled={!userId || votingClosed}
                       onClick={() => vote(opt.id, 'no')}
                       className={cn(
                         'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all disabled:opacity-50',
@@ -281,7 +299,7 @@ export function WhatPoll({
         })}
       </div>
 
-      {!isConfirmed && (
+      {!isConfirmed && !votingClosed && (
         <div className="mt-3">
           <SuggestForm
             userId={userId} eventId={eventId}

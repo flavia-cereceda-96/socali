@@ -4,7 +4,7 @@ import { useFriends, DbProfile } from '@/hooks/useEvents';
 import { useGroups, useGroup, DbGroup } from '@/hooks/useGroups';
 import { UserAvatar } from '@/components/UserAvatar';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Check, X, Users, Shield, Plus, CalendarClock, Smile } from 'lucide-react';
+import { ArrowLeft, X, Users, Shield, Plus, Smile, Info } from 'lucide-react';
 import { useNavigate, useSearchParams, useLocation } from '@/lib/router-compat';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -13,12 +13,39 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { freeCount, pollProblem, MAX_TIME_OPTIONS } from '@/lib/api-schemas/poll';
 import { LocationPicker, LocationValue } from '@/components/LocationPicker';
 import { LocationMap } from '@/components/LocationMapLazy';
 import EmojiPicker, { EmojiStyle } from 'emoji-picker-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ChatEventCreator, ChatDraft } from '@/components/ChatEventCreator';
+
+const POLL_HELP =
+  "Not sure yet? Let your guests vote on the date, the time or what to do. Everyone ticks what works for them, you watch the votes come in and pick the winner. A deadline keeps it moving.";
+
+/** The "i" next to "Need polling?": opens on hover and on tap, so it works with a mouse and on a phone. */
+function PollInfo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label="What polling does"
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          className="rounded-full p-1 text-muted-foreground hover:text-primary"
+        >
+          <Info className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-72 text-sm" onOpenAutoFocus={(e) => e.preventDefault()}>
+        {POLL_HELP}
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 const CreateEventPage = () => {
   const navigate = useNavigate();
@@ -59,12 +86,24 @@ const CreateEventPage = () => {
 
   // Date poll state
   const [datePoll, setDatePoll] = useState(false);
-  type DateOption = { proposed_date: string; start_time: string; end_time: string };
-  const [dateOptions, setDateOptions] = useState<DateOption[]>([
-    { proposed_date: '', start_time: '', end_time: '' },
-    { proposed_date: '', start_time: '', end_time: '' },
-  ]);
+  type DateOption = { proposed_date: string; end_date: string; start_time: string; end_time: string };
+  const blankDate: DateOption = { proposed_date: '', end_date: '', start_time: '', end_time: '' };
+  const [dateOptions, setDateOptions] = useState<DateOption[]>([blankDate, blankDate]);
   const [pollDeadline, setPollDeadline] = useState('');
+
+  // Time poll state
+  type TimeOption = { start_time: string; end_time: string };
+  const [timePoll, setTimePoll] = useState(false);
+  const [timeOptions, setTimeOptions] = useState<TimeOption[]>([
+    { start_time: '', end_time: '' },
+    { start_time: '', end_time: '' },
+  ]);
+  const updateTimeOption = (i: number, patch: Partial<TimeOption>) => {
+    setTimeOptions(prev => prev.map((o, idx) => (idx === i ? { ...o, ...patch } : o)));
+  };
+  const validTimeOptions = timeOptions.filter(o => o.start_time);
+  // Whether each guest may pick only one idea.
+  const [whatPickOne, setWhatPickOne] = useState(false);
 
   // What poll state
   type WhatOption = { title: string; link: string };
@@ -90,7 +129,7 @@ const CreateEventPage = () => {
   };
   const addDateOption = () => {
     if (dateOptions.length >= 6) return;
-    setDateOptions(prev => [...prev, { proposed_date: '', start_time: '', end_time: '' }]);
+    setDateOptions(prev => [...prev, blankDate]);
   };
   const removeDateOption = (i: number) => {
     setDateOptions(prev => prev.filter((_, idx) => idx !== i));
@@ -156,9 +195,58 @@ const CreateEventPage = () => {
   };
 
   const validPollOptions = dateOptions.filter(o => o.proposed_date);
-  const canSubmit = datePoll
-    ? !!title.trim() && validPollOptions.length >= 2
-    : !!title.trim() && !!dateStr && (isMultiDay ? !!endDateStr : true);
+  const anyPoll = datePoll || timePoll || whatPoll;
+  const canSubmit =
+    !!title.trim() &&
+    (datePoll ? validPollOptions.length >= 2 : !!dateStr && (isMultiDay ? !!endDateStr : true)) &&
+    (!timePoll || validTimeOptions.length >= 2) &&
+    (!whatPoll || validWhatOptions.length >= 2);
+  // What is put to a vote, in the shape the shared poll rules check.
+  const pollDraft = {
+    ...(datePoll
+      ? {
+          dates: validPollOptions.map(o => ({
+            date: o.proposed_date,
+            ...(isMultiDay && o.end_date ? { endDate: o.end_date } : {}),
+          })),
+        }
+      : {}),
+    ...(timePoll
+      ? { times: validTimeOptions.map(o => ({ time: o.start_time, ...(o.end_time ? { endTime: o.end_time } : {}) })) }
+      : {}),
+    ...(whatPoll ? { ideas: validWhatOptions.map(o => o.title.trim()), ideasPickOne: whatPickOne } : {}),
+    ...(anyPoll && pollDeadline ? { deadline: pollDeadline } : {}),
+  };
+
+  // How many of the people being invited have nothing on for each date put to a vote. Numbers only: the
+  // database hands back busy days for accepted friends and nothing about their plans.
+  const friendKey = selectedFriends.map(f => f.user_id).sort().join(',');
+  const groupKey = selectedGroups.map(g => g.id).sort().join(',');
+  const datesKey = (pollDraft.dates ?? []).map(d => `${d.date}|${d.endDate ?? ''}`).join(',');
+  const { data: freeByDate } = useQuery({
+    queryKey: ['poll-free', friendKey, groupKey, datesKey],
+    enabled: datePoll && !!datesKey && (!!friendKey || !!groupKey),
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+      const ids = await resolveParticipants(user.id);
+      if (ids.length === 0) return null;
+      const counts: Record<string, number> = {};
+      for (const option of pollDraft.dates ?? []) {
+        const last = option.endDate && option.endDate > option.date ? option.endDate : option.date;
+        const { data, error } = await supabase.rpc('friend_busy_days', { _friend_ids: ids, _from: option.date, _to: last });
+        if (error) continue;
+        const busy = new Map<string, Set<string>>();
+        for (const row of data ?? []) {
+          const days = busy.get(row.user_id) ?? new Set<string>();
+          days.add(row.day);
+          busy.set(row.user_id, days);
+        }
+        counts[`${option.date}|${option.endDate ?? ''}`] = freeCount(option, ids, busy);
+      }
+      return { total: ids.length, counts };
+    },
+  });
 
   // Chat-first mode (default unless arriving from a group)
   const [mode, setMode] = useState<'chat' | 'form'>(prefilledGroupId || inviteGroupIdFromState ? 'form' : 'chat');
@@ -166,7 +254,7 @@ const CreateEventPage = () => {
   const applyDraft = (d: ChatDraft) => {
     setTitle(d.title); setEmoji(d.emoji); setDateStr(d.date);
     setStartTime(d.noTime ? '' : d.startTime); setEndTime(d.noTime ? '' : d.endTime);
-    setSelectedFriends(d.friends); setIsMultiDay(false); setDatePoll(false);
+    setSelectedFriends(d.friends); setIsMultiDay(false); setDatePoll(false); setTimePoll(false);
   };
   useEffect(() => {
     if (autoSubmit) { setAutoSubmit(false); handleSubmit(); }
@@ -200,6 +288,16 @@ const CreateEventPage = () => {
         return;
       }
 
+      if (anyPoll) {
+        const today = new Date();
+        const localDay = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const problem = pollProblem(pollDraft, localDay);
+        if (problem) {
+          toast.error(`${problem} 😕`);
+          return;
+        }
+      }
+
       // Validate link URL if provided
       let normalizedLink: string | null = null;
       if (linkUrl.trim()) {
@@ -221,10 +319,12 @@ const CreateEventPage = () => {
         emoji,
         date: datePoll ? null : dateStr,
         end_date: !datePoll && isMultiDay ? endDateStr : null,
-        time: !datePoll && !isMultiDay ? (startTime || null) : null,
-        end_time: !datePoll && !isMultiDay ? (endTime || null) : null,
+        time: !datePoll && !timePoll && !isMultiDay ? (startTime || null) : null,
+        end_time: !datePoll && !timePoll && !isMultiDay ? (endTime || null) : null,
         date_confirmed: !datePoll,
-        poll_deadline: datePoll && pollDeadline ? pollDeadline : null,
+        time_confirmed: !timePoll,
+        what_multi_choice: !whatPickOne,
+        poll_deadline: anyPoll && pollDeadline ? pollDeadline : null,
         location: location.address.trim() || null,
         latitude: location.latitude,
         longitude: location.longitude,
@@ -232,7 +332,7 @@ const CreateEventPage = () => {
         cover_image: coverImage.trim() || null,
         link_url: normalizedLink,
         link_label: normalizedLink ? (linkLabel.trim() || 'Open link') : null,
-        is_trip: !datePoll && isMultiDay,
+        is_trip: isMultiDay,
         created_by: user.id,
       } as any).select().single();
 
@@ -247,11 +347,24 @@ const CreateEventPage = () => {
           validPollOptions.map(o => ({
             event_id: event.id,
             proposed_date: o.proposed_date,
-            start_time: o.start_time || null,
-            end_time: o.end_time || null,
+            end_date: isMultiDay && o.end_date > o.proposed_date ? o.end_date : null,
+            start_time: !isMultiDay && !timePoll ? (o.start_time || null) : null,
+            end_time: !isMultiDay && !timePoll ? (o.end_time || null) : null,
           }))
         );
         if (optErr) toast.error('Event created but failed to add poll options');
+      }
+
+      // Insert time options if the time is put to a vote
+      if (timePoll && event && validTimeOptions.length > 0) {
+        const { error: timeErr } = await supabase.from('event_time_options').insert(
+          validTimeOptions.map(o => ({
+            event_id: event.id,
+            start_time: o.start_time,
+            end_time: o.end_time || null,
+          }))
+        );
+        if (timeErr) toast.error('Event created but failed to add time options');
       }
 
       // Insert what options if what poll is enabled
@@ -385,25 +498,37 @@ const CreateEventPage = () => {
               />
             </div>
 
-            {/* Not sure what — what poll toggle */}
-            <div className="space-y-2 rounded-2xl border border-border bg-secondary/30 p-3 mt-3">
-              <div className="flex items-center justify-between">
+            {/* Need polling? — one place to put the date, the time or the activity to a vote */}
+            <div className="space-y-3 rounded-2xl border border-border bg-secondary/30 p-3 mt-3">
+              <div className="flex items-center gap-1">
                 <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {whatPoll ? 'Activity options' : 'Not sure what to do?'}
+                  Need polling?
                 </Label>
-                <button
-                  type="button"
-                  onClick={() => setWhatPoll(p => !p)}
-                  className={cn(
-                    'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                    whatPoll ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
-                  )}
-                >
-                  {whatPoll ? 'Poll on' : 'Create a what poll'}
-                </button>
+                <PollInfo />
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="What guests vote on">
+                {([
+                  ['Date', datePoll, () => setDatePoll(p => !p)],
+                  ['Time', timePoll, () => setTimePoll(p => !p)],
+                  ['What to do', whatPoll, () => setWhatPoll(p => !p)],
+                ] as const).map(([label, on, toggle]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={toggle}
+                    className={cn(
+                      'rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+                      on ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
               {whatPoll && (
                 <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-muted-foreground">Activity options (at least 2)</Label>
                   {whatOptions.map((opt, i) => (
                     <div key={i} className="rounded-xl border border-border bg-card p-2 space-y-2">
                       <div className="flex items-center gap-2">
@@ -436,9 +561,35 @@ const CreateEventPage = () => {
                       <Plus className="h-3.5 w-3.5" /> Add option
                     </Button>
                   )}
+                  <div className="flex items-center gap-2 pt-1">
+                    <span className="text-[11px] text-muted-foreground">Each guest can pick</span>
+                    {([['Several', false], ['One', true]] as const).map(([label, one]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-pressed={whatPickOne === one}
+                        onClick={() => setWhatPickOne(one)}
+                        className={cn(
+                          'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                          whatPickOne === one ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                   <p className="text-[11px] text-muted-foreground">
                     Attendees can vote and suggest more options. You'll pick the winner.
                   </p>
+                </div>
+              )}
+              {anyPoll && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="poll-deadline" className="text-xs font-semibold text-muted-foreground">
+                    Voting deadline (optional)
+                  </Label>
+                  <Input id="poll-deadline" type="date" value={pollDeadline} onChange={e => setPollDeadline(e.target.value)} />
+                  <p className="text-[11px] text-muted-foreground">Voting closes at the end of this day.</p>
                 </div>
               )}
             </div>
@@ -602,22 +753,9 @@ const CreateEventPage = () => {
           )}
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>
-                {datePoll ? 'Date options *' : isMultiDay ? 'Dates *' : 'Date & Time *'}
-              </Label>
-              <button
-                type="button"
-                onClick={() => setDatePoll(p => !p)}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all',
-                  datePoll ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:bg-secondary/80'
-                )}
-              >
-                <CalendarClock className="h-3 w-3" />
-                {datePoll ? 'Poll on' : 'Not sure when?'}
-              </button>
-            </div>
+            <Label>
+              {datePoll ? 'Date options *' : isMultiDay ? 'Dates *' : timePoll ? 'Date *' : 'Date & Time *'}
+            </Label>
             {datePoll ? (
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">
@@ -645,16 +783,35 @@ const CreateEventPage = () => {
                           </button>
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      {isMultiDay ? (
                         <div>
-                          <span className="text-[10px] text-muted-foreground">Start (optional)</span>
-                          <Input type="time" value={opt.start_time} onChange={e => updateDateOption(i, { start_time: e.target.value })} />
+                          <span className="text-[10px] text-muted-foreground">Last day</span>
+                          <Input
+                            type="date"
+                            aria-label={`Option ${i + 1} last day`}
+                            value={opt.end_date}
+                            min={opt.proposed_date || undefined}
+                            onChange={e => updateDateOption(i, { end_date: e.target.value })}
+                          />
                         </div>
-                        <div>
-                          <span className="text-[10px] text-muted-foreground">End (optional)</span>
-                          <Input type="time" value={opt.end_time} onChange={e => updateDateOption(i, { end_time: e.target.value })} />
+                      ) : !timePoll ? (
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <span className="text-[10px] text-muted-foreground">Start (optional)</span>
+                            <Input type="time" value={opt.start_time} onChange={e => updateDateOption(i, { start_time: e.target.value })} />
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-muted-foreground">End (optional)</span>
+                            <Input type="time" value={opt.end_time} onChange={e => updateDateOption(i, { end_time: e.target.value })} />
+                          </div>
                         </div>
-                      </div>
+                      ) : null}
+                      {freeByDate && opt.proposed_date &&
+                        freeByDate.counts[`${opt.proposed_date}|${isMultiDay ? opt.end_date : ''}`] !== undefined && (
+                        <p className="text-[11px] font-medium text-primary">
+                          {freeByDate.counts[`${opt.proposed_date}|${isMultiDay ? opt.end_date : ''}`]} of {freeByDate.total} invited look free
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -668,15 +825,6 @@ const CreateEventPage = () => {
                     <Plus className="h-4 w-4" /> Add date option
                   </Button>
                 )}
-                <div className="rounded-xl border border-border bg-secondary/30 p-3 space-y-1.5">
-                  <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Voting deadline (optional)
-                  </Label>
-                  <Input type="date" value={pollDeadline} onChange={e => setPollDeadline(e.target.value)} />
-                  <p className="text-[11px] text-muted-foreground">
-                    Voting will close on this date.
-                  </p>
-                </div>
               </div>
             ) : isMultiDay ? (
               <div className="grid grid-cols-2 gap-2">
@@ -692,7 +840,7 @@ const CreateEventPage = () => {
             ) : (
               <div className="space-y-2">
                 <Input type="date" value={dateStr} onChange={e => setDateStr(e.target.value)} />
-                <div className="grid grid-cols-2 gap-2">
+                <div className={cn('grid grid-cols-2 gap-2', timePoll && 'hidden')}>
                   <div>
                     <span className="text-xs text-muted-foreground">Start time</span>
                     <Input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
@@ -705,6 +853,55 @@ const CreateEventPage = () => {
               </div>
             )}
           </div>
+
+          {timePoll && (
+            <div className="space-y-2">
+              <Label>Time options *</Label>
+              <p className="text-xs text-muted-foreground">Add 2–{MAX_TIME_OPTIONS} times and let attendees vote.</p>
+              {timeOptions.map((opt, i) => (
+                <div key={i} className="flex items-end gap-2 rounded-xl border border-border bg-card p-2.5">
+                  <div className="flex-1">
+                    <span className="text-[10px] text-muted-foreground">Start</span>
+                    <Input
+                      type="time"
+                      aria-label={`Time option ${i + 1} start`}
+                      value={opt.start_time}
+                      onChange={e => updateTimeOption(i, { start_time: e.target.value })}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-[10px] text-muted-foreground">End (optional)</span>
+                    <Input
+                      type="time"
+                      aria-label={`Time option ${i + 1} end`}
+                      value={opt.end_time}
+                      onChange={e => updateTimeOption(i, { end_time: e.target.value })}
+                    />
+                  </div>
+                  {timeOptions.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => setTimeOptions(prev => prev.filter((_, idx) => idx !== i))}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      aria-label="Remove time option"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {timeOptions.length < MAX_TIME_OPTIONS && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTimeOptions(prev => [...prev, { start_time: '', end_time: '' }])}
+                  className="w-full gap-1.5"
+                >
+                  <Plus className="h-4 w-4" /> Add time option
+                </Button>
+              )}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label>Location (optional)</Label>

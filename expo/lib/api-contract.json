@@ -358,6 +358,205 @@
       }
     },
     {
+      "name": "confirmPlanIdea",
+      "method": "POST",
+      "path": "/api/public/plans/$id/confirm-idea",
+      "file": "src/routes/api/public/plans.$id.confirm-idea.ts",
+      "summary": "Settles what a plan will be on one of its ideas and tells the guests.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "optionId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "optionId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "confirmPlanTime",
+      "method": "POST",
+      "path": "/api/public/plans/$id/confirm-time",
+      "file": "src/routes/api/public/plans.$id.confirm-time.ts",
+      "summary": "Settles a plan on one of its proposed times and tells the guests.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "optionId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "time": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "time"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "countFreeFriends",
+      "method": "POST",
+      "path": "/api/public/friends/free-days",
+      "file": "src/routes/api/public/friends.free-days.ts",
+      "summary": "For each date option, how many of the chosen friends have no plan of their own on any day it covers. Only numbers are returned, never who is busy or with what. People who are not the caller's accepted friends count as free.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friendIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "options": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "endDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                }
+              },
+              "required": [
+                "date"
+              ]
+            }
+          }
+        },
+        "required": [
+          "friendIds",
+          "options"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "endDate": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "free": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "endDate",
+                "free"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "total",
+          "options"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createGroup",
       "method": "POST",
       "path": "/api/public/groups",
@@ -451,7 +650,7 @@
       "method": "POST",
       "path": "/api/public/plans",
       "file": "src/routes/api/public/plans.ts",
-      "summary": "Creates a plan on a set day and invites the chosen friends.",
+      "summary": "Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -475,6 +674,77 @@
           "time": {
             "type": "string",
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "endTime": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "poll": {
+            "type": "object",
+            "properties": {
+              "dates": {
+                "minItems": 2,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "endDate": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    }
+                  },
+                  "required": [
+                    "date"
+                  ]
+                }
+              },
+              "times": {
+                "minItems": 2,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "time": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "endTime": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    }
+                  },
+                  "required": [
+                    "time"
+                  ]
+                }
+              },
+              "ideas": {
+                "minItems": 2,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              },
+              "ideasPickOne": {
+                "type": "boolean"
+              },
+              "deadline": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              }
+            }
           },
           "location": {
             "type": "string",
@@ -515,8 +785,7 @@
           }
         },
         "required": [
-          "title",
-          "date"
+          "title"
         ]
       },
       "output": {
@@ -2044,6 +2313,16 @@
                 "date": {
                   "type": "string"
                 },
+                "endDate": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "startTime": {
                   "anyOf": [
                     {
@@ -2094,6 +2373,86 @@
               ],
               "additionalProperties": false
             }
+          },
+          "timeOptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "startTime": {
+                  "type": "string"
+                },
+                "endTime": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "yesCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "myVote": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "yes",
+                        "no"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "startTime",
+                "endTime",
+                "yesCount",
+                "myVote"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "poll": {
+            "type": "object",
+            "properties": {
+              "deadline": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "ideasPickOne": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "deadline",
+              "closed",
+              "ideasPickOne"
+            ],
+            "additionalProperties": false
           },
           "ideas": {
             "type": "array",
@@ -4810,6 +5169,17 @@
               }
             ]
           },
+          "endTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "location": {
             "anyOf": [
               {
@@ -4984,7 +5354,74 @@
       "method": "POST",
       "path": "/api/public/idea-options/$id/vote",
       "file": "src/routes/api/public/idea-options.$id.vote.ts",
-      "summary": "Sets or clears the caller's vote on one idea for what to do on a plan.",
+      "summary": "Sets or clears the caller's vote on one idea for what to do on a plan. On a plan where each person picks one idea, a yes takes away their yes for the other ideas.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "vote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "vote"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "vote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "vote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "voteOnPlanTime",
+      "method": "POST",
+      "path": "/api/public/time-options/$id/vote",
+      "file": "src/routes/api/public/time-options.$id.vote.ts",
+      "summary": "Sets or clears the caller's vote on one proposed time of a plan.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -5064,6 +5501,7 @@
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
     "src/lib/api-schemas/plan.ts": "sha256:4a2f6471634702c6c174c5fddacf589995d9ef712fc902eacf3c965b146f0966",
+    "src/lib/api-schemas/poll.ts": "sha256:99ad311d21c452750f95867acf98abce508a434b072f144ecedb566a82cd16f3",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
@@ -5079,17 +5517,18 @@
     "src/routes/api/public/calendar-shares.plans.ts": "sha256:4097d161c086037c6ff349f8f2bac4c453e0c9643466c1eebccd1a2919b0ded5",
     "src/routes/api/public/calendar-shares.ts": "sha256:b54b45eca1a362841966b5a42db5c419f5e7fe4e1f64b136b7285cc1b80ea1b3",
     "src/routes/api/public/comments.$id.ts": "sha256:0010e525c9b7d4b07016a8fe54b57ccf65fe81136b66f2b8ee6d1fecdc9fc2c0",
-    "src/routes/api/public/date-options.$id.vote.ts": "sha256:1ce00a500de5134c484ba76cc32e41ccb8d11ba711fd265f039075e16e976a06",
+    "src/routes/api/public/date-options.$id.vote.ts": "sha256:b453aec73defafa0793d9da38163ec42c5075edacd82d963cd7c6e92fc12ca19",
     "src/routes/api/public/friend-requests.$id.ts": "sha256:fe367299ca6fbe94d500745b941a24fa505a39ca481b635d8c88e837ec267362",
     "src/routes/api/public/friends.busy-days.ts": "sha256:f2db66e1dd013d3a4151b5905cf0039b29c61be8c57f4deb32c6c65ea28a65a3",
     "src/routes/api/public/friends.catch-up.ts": "sha256:2eeed846f0a9bdd44d19577b335e5455a4b5b1cfd936bc92a37148982ad25b20",
+    "src/routes/api/public/friends.free-days.ts": "sha256:5694319058ead7d030fdae661b3050458b897a63425a88d0b28021cb12fb174f",
     "src/routes/api/public/friends.ts": "sha256:6db638bc504d91d9cc8ab61d223e27230dba13b0d9fe8733d5c4366aa87a1818",
     "src/routes/api/public/groups.$id.invitation.ts": "sha256:b3872d9fae2d5f98c1c3ad2a79183cee41218ab28c626b05e1bee9b0a8deaf57",
     "src/routes/api/public/groups.$id.members.ts": "sha256:893bfedd0a781445079962c59d914cde250ac6f649e54e32c4113bc0b3bdd744",
     "src/routes/api/public/groups.$id.ts": "sha256:11c6b526fa9de494da8202158f42e4a3fcfd9e8dfbcbf5724f68dc34c089c8cf",
     "src/routes/api/public/groups.ts": "sha256:8465faacccfb32cbd0b07d9187bac494f5b887b7588dbec0f654c8ea4beb3a03",
     "src/routes/api/public/holidays.ts": "sha256:a3c99b3e0154e9a41464ce51cab5df08f58aa8897207c0d25bb1ed6391df5d52",
-    "src/routes/api/public/idea-options.$id.vote.ts": "sha256:b3b687de3414fe4fc1a9499a93b1db68d724afb8e955c23e2cc80d1012df9dd0",
+    "src/routes/api/public/idea-options.$id.vote.ts": "sha256:ca2292997c03ac7392977dee145303fccbe733220f7f108dbf5e287005efede3",
     "src/routes/api/public/invites.$token.ts": "sha256:68722eff37fdfa15f479e60c306158245aade768881a8dff99d73e36d6445a84",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
     "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
@@ -5100,7 +5539,9 @@
     "src/routes/api/public/photos.$id.ts": "sha256:89a8414c2dd3d70840f1033fa219f5d22b4fd211d1e5fef4278b6dcdbf587abe",
     "src/routes/api/public/places.ts": "sha256:3587d0080bed86cb3b6e35fbcb82090804de93e0d60797ffeddce2ddc13f7d59",
     "src/routes/api/public/plans.$id.comments.ts": "sha256:39f8cd8e04d0942d5b5a12b802faa6ab92fdc375bbafb5124020f56fbadda718",
-    "src/routes/api/public/plans.$id.confirm-date.ts": "sha256:84d781704b993c9931cc7d216ec922fafc6edbb09443b30bc9c69c40f537e134",
+    "src/routes/api/public/plans.$id.confirm-date.ts": "sha256:e8a0d3fb81926806a10c05123bbd8024714fc784496db1f93392467164b435a3",
+    "src/routes/api/public/plans.$id.confirm-idea.ts": "sha256:7731b4225e3e0474b8c4b1e1b8e4655092f9e4d90120ef67c163abbe272a6b77",
+    "src/routes/api/public/plans.$id.confirm-time.ts": "sha256:ade38238829aa9acea5382dd3ec152028839c65bd5e5bef249574dc455a0731c",
     "src/routes/api/public/plans.$id.guests.ts": "sha256:81e6e111aea66eb739b2264a6d6735c95060640273b333ff2714eee284901188",
     "src/routes/api/public/plans.$id.invites.ts": "sha256:f4985f75d6810464e2681f7c8197bf7150bf39c821588a7579756fab802eab87",
     "src/routes/api/public/plans.$id.link.ts": "sha256:654f8a78e56acbc6bd999b94bbef83e9dc86a8e0eb5664a59e4f75eda5f9bc09",
@@ -5108,10 +5549,11 @@
     "src/routes/api/public/plans.$id.outside-guests.ts": "sha256:825c64b6a8a4674ecc15e94830c5fbf4318a19f98bf6dd30367f98ec14e98a6f",
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:99c879a0855841d9d338fdee1ce847c07079421d8eb1ea0a27cf7a2d2305df82",
-    "src/routes/api/public/plans.$id.ts": "sha256:2b8b81f7e00c3f4de600dec7db55a437ebab9b645d1be1203d69caf21ef2964e",
-    "src/routes/api/public/plans.ts": "sha256:fa9de236b896f92838d6b6df5ca98bea883960b36b0e0ead648c6c8f505fb958",
+    "src/routes/api/public/plans.$id.ts": "sha256:927e0c465b1947aa2cf05d6e5562e81d7f154da374e49e7bcc2b36a2953a81b5",
+    "src/routes/api/public/plans.ts": "sha256:cc4d49e3f5d04c6d1fe745d33b6b4c18f20e77ea992f3559c2b4c43c724905f4",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
+    "src/routes/api/public/time-options.$id.vote.ts": "sha256:5ffe22f2c3bbc057f27cd826813bb385c3e811286eee737468c91d3c2bab5ad1",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "src/start.ts": "sha256:84d2c640d11d27f496c05efcd5d33a8dfe23173b9283ca98f4f6c3475424a330"
   }

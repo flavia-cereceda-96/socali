@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { mascotSuccessToast } from '@/components/MascotToast';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { useLinkVotes, yesLabel } from '@/hooks/useLinkVotes';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +25,8 @@ import {
 interface DateOption {
   id: string;
   proposed_date: string;
+  /** The last day of an option over several days, such as a trip. */
+  end_date?: string | null;
   start_time: string | null;
   end_time: string | null;
 }
@@ -50,6 +53,12 @@ function fmtDate(d: string) {
     day: 'numeric',
   });
 }
+/** One day, or the first and last day of an option that runs over several. */
+function fmtOption(o: { proposed_date: string; end_date?: string | null }) {
+  return o.end_date && o.end_date > o.proposed_date
+    ? `${fmtDate(o.proposed_date)} – ${fmtDate(o.end_date)}`
+    : fmtDate(o.proposed_date);
+}
 function fmtTime(t: string) {
   const [h, m] = t.split(':');
   const hour = parseInt(h ?? '0');
@@ -67,6 +76,7 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
   const [newStart, setNewStart] = useState('');
   const [newEnd, setNewEnd] = useState('');
   const [adding, setAdding] = useState(false);
+  const linkVotes = useLinkVotes(eventId);
 
   const pollClosed = !!pollDeadline && new Date(pollDeadline + 'T23:59:59') < new Date();
 
@@ -124,8 +134,9 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
         .from('events')
         .update({
           date: confirming.proposed_date,
-          time: confirming.start_time,
-          end_time: confirming.end_time,
+          end_date: confirming.end_date && confirming.end_date > confirming.proposed_date ? confirming.end_date : null,
+          // An option without a time of its own leaves the plan's time as it is.
+          ...(confirming.start_time ? { time: confirming.start_time, end_time: confirming.end_time } : {}),
           date_confirmed: true,
         } as any)
         .eq('id', eventId);
@@ -206,7 +217,7 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-semibold text-foreground">{fmtDate(opt.proposed_date)}</p>
+                  <p className="font-semibold text-foreground">{fmtOption(opt)}</p>
                   {opt.start_time && (
                     <p className="text-xs text-muted-foreground">
                       {fmtTime(opt.start_time)}
@@ -214,7 +225,7 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
                     </p>
                   )}
                 </div>
-                {canManage && !pollClosed && (
+                {canManage && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -240,7 +251,7 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
                     );
                   })}
                   <span className="ml-1 text-xs text-muted-foreground">
-                    {yesVotes.length} {yesVotes.length === 1 ? 'yes' : 'yeses'}
+                    {yesLabel(yesVotes.length, linkVotes('date', opt.id))}
                   </span>
                 </div>
                 <div className="flex gap-1.5">
@@ -307,7 +318,7 @@ export function DatePoll({ eventId, userId, canManage, pollDeadline, participant
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Set {confirming && fmtDate(confirming.proposed_date)} as the confirmed date?
+              Set {confirming && fmtOption(confirming)} as the confirmed date?
             </AlertDialogTitle>
             <AlertDialogDescription>
               This closes the poll and notifies everyone. You can edit the date later if needed.
