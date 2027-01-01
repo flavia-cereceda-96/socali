@@ -797,7 +797,7 @@
       "method": "POST",
       "path": "/api/public/plans",
       "file": "src/routes/api/public/plans.ts",
-      "summary": "Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too.",
+      "summary": "Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. With `repeat` the plan repeats, each date a plan of its own.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -970,6 +970,44 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
             }
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "biweekly",
+              "monthly"
+            ]
+          },
+          "repeatUntil": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "voteEachTime": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "boolean"
+              },
+              "time": {
+                "type": "boolean"
+              },
+              "what": {
+                "type": "boolean"
+              },
+              "opensDaysBefore": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "closesDaysBefore": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 29
+              }
+            }
           }
         },
         "required": [
@@ -1139,6 +1177,34 @@
           "pollEveryoneVoted": {
             "type": "boolean"
           },
+          "repeat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "biweekly",
+                  "monthly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seriesId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "planNumber": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -1175,7 +1241,7 @@
       "method": "POST",
       "path": "/api/public/unavailable",
       "file": "src/routes/api/public/unavailable.ts",
-      "summary": "Marks a day, or hours of it, as unavailable for the caller, with an optional private label. Friends then see the caller as busy for that time and nothing else.",
+      "summary": "Marks a day, or hours of it, as unavailable for the caller, with an optional private label, once or repeating. Friends then see the caller as busy for that time and nothing else.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1197,6 +1263,20 @@
           "label": {
             "type": "string",
             "maxLength": 60
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "biweekly",
+              "monthly"
+            ]
+          },
+          "repeatUntil": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           }
         },
         "required": [
@@ -1238,6 +1318,32 @@
             ]
           },
           "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "biweekly",
+                  "monthly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repeatUntil": {
             "anyOf": [
               {
                 "type": "string"
@@ -1446,7 +1552,7 @@
       "method": "DELETE",
       "path": "/api/public/unavailable/$id",
       "file": "src/routes/api/public/unavailable.$id.ts",
-      "summary": "Removes one of the caller's unavailable blocks, so that time is free again.",
+      "summary": "Removes one of the caller's unavailable blocks, so that time is free again. With `date`, only that day of a repeating block is freed and the rest stays.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1456,6 +1562,11 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           }
         },
         "required": [
@@ -2251,6 +2362,34 @@
                 },
                 "pollEveryoneVoted": {
                   "type": "boolean"
+                },
+                "repeat": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "daily",
+                        "weekly",
+                        "biweekly",
+                        "monthly"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "seriesId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -2600,6 +2739,34 @@
               },
               "pollEveryoneVoted": {
                 "type": "boolean"
+              },
+              "repeat": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      "biweekly",
+                      "monthly"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "seriesId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -4753,6 +4920,34 @@
                 },
                 "pollEveryoneVoted": {
                   "type": "boolean"
+                },
+                "repeat": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "daily",
+                        "weekly",
+                        "biweekly",
+                        "monthly"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "seriesId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4908,7 +5103,7 @@
       "method": "GET",
       "path": "/api/public/unavailable",
       "file": "src/routes/api/public/unavailable.ts",
-      "summary": "The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day. Nobody else can read these.",
+      "summary": "The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day; a repeating block comes once per day it falls on. Nobody else can read these.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -4970,6 +5165,32 @@
                   ]
                 },
                 "label": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repeat": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "daily",
+                        "weekly",
+                        "biweekly",
+                        "monthly"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repeatUntil": {
                   "anyOf": [
                     {
                       "type": "string"
@@ -5998,6 +6219,43 @@
       }
     },
     {
+      "name": "stopPlanRepeat",
+      "method": "DELETE",
+      "path": "/api/public/plans/$id/series",
+      "file": "src/routes/api/public/plans.$id.series.ts",
+      "summary": "Stops a repeating plan from this date on: every later date is removed for everyone, this date and earlier ones stay as plans that no longer repeat. Organiser only.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "turnOffPlanLink",
       "method": "DELETE",
       "path": "/api/public/plans/$id/link",
@@ -6770,10 +7028,11 @@
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
-    "src/lib/api-schemas/plan.ts": "sha256:75b160208d36c5d1bcc3ec1578094ebb438292306b8cd4a981779131893d36e1",
+    "src/lib/api-schemas/plan.ts": "sha256:ac1aaeb137ca78b5fb5564ca0d8b8253349caebcb3ff17b00fe1443959f36cda",
     "src/lib/api-schemas/poll.ts": "sha256:080a7bd9dcacc213ccc6c3d0b6624b6f526571c45dffa2cadb4bd256c6ed3248",
+    "src/lib/api-schemas/repeat.ts": "sha256:363a4af0326abdce0aa532c24e04a3fc723d1f284979ffc69c0a9094165bdeb5",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
-    "src/lib/api-schemas/unavailable.ts": "sha256:ad5fe1e8a2b4b695b0ab57e01689c13a6c4ec3418b2f332ff8112cb0d8db9534",
+    "src/lib/api-schemas/unavailable.ts": "sha256:06d3db4f4b628ccd86d5fa839beef868c8c26db2c3d141f07cf1ef74fdad967b",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
     "src/lib/holidays.server.ts": "sha256:f1b794c0c63d5aa882f57271a251186c443c12b4533413e6d2c070f252a2d3e1",
@@ -6824,15 +7083,16 @@
     "src/routes/api/public/plans.$id.photos.ts": "sha256:1922be12d33d99d13a8b2c8f8dbaf4e3129fbc8c14fc0fe626e85f0af6069446",
     "src/routes/api/public/plans.$id.poll-options.ts": "sha256:bc48f5887df4cd85b9a8ea733d93d03cce5b9127372312d99cf457e474231ab0",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:19de14d6489cc8fb68006560f894818e729f98eda91c9cdd5aae1678506813ce",
+    "src/routes/api/public/plans.$id.series.ts": "sha256:a5f087c8952613ef2f97c4ce28c9155c6004f721684b6c24e1d42a66f55e133d",
     "src/routes/api/public/plans.$id.set.ts": "sha256:b1701cdc570f7155859823f44eb3074452718e61b870fec238df39e2fc945930",
-    "src/routes/api/public/plans.$id.ts": "sha256:8f391e370e88b8e70621b21ed10e5dfbb97681c88ab89d4248846759b6d79baf",
+    "src/routes/api/public/plans.$id.ts": "sha256:94d4560457a8c5fd42e25ab22abe4a53e7caafad0902d197bc0d86f288d7bdeb",
     "src/routes/api/public/plans.$id.votes.ts": "sha256:dc77095237d125f1e8d768f4a0db47f096f4d26e799baf22ba01a36b176903a4",
-    "src/routes/api/public/plans.ts": "sha256:8f87505ee657f61bb492ccaa65540875771967e148dffe75a8a0c9983540f997",
+    "src/routes/api/public/plans.ts": "sha256:f1f8a17d9317044d635c68689bf7f22eeee8bc031dd6524d227d08f11198ca80",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/time-options.$id.vote.ts": "sha256:23efde59cb980518fb4294cfb23a72db1bfb4af372e0a11fe9ce079d349e7011",
-    "src/routes/api/public/unavailable.$id.ts": "sha256:ee833c54678f7810c1f1ad5f6b2981fcb8d037fe2473ccd0535bd8a2960ad8c6",
-    "src/routes/api/public/unavailable.ts": "sha256:97c88de503ca9b1621f82c891b7fdeb2c57741fdf69d8a4db4d3394614f06ee7",
+    "src/routes/api/public/unavailable.$id.ts": "sha256:883bc679c51bfc0363ea4310a4b74b2f5b6bdbc0e87209d5e277d4f20c0b90c2",
+    "src/routes/api/public/unavailable.ts": "sha256:beec752072196ea4e2c433cfa0456c6f18cea38f0c74c85ae8a14cdd1afa60fc",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "src/start.ts": "sha256:84d2c640d11d27f496c05efcd5d33a8dfe23173b9283ca98f4f6c3475424a330"
   }

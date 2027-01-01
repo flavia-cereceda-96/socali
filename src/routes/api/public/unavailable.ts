@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
+import { repeatProblem } from "@/lib/api-schemas/repeat";
 import {
   MAX_BLOCKS_PER_DAY,
   toUnavailable,
@@ -20,21 +21,14 @@ export const Route = createFileRoute("/api/public/unavailable")({
       apiGet({
         name: "listUnavailable",
         summary:
-          "The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day. Nobody else can read these.",
+          "The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day; a repeating block comes once per day it falls on. Nobody else can read these.",
         input: z.object({ from: z.iso.date(), to: z.iso.date() }),
         output: z.object({ blocks: z.array(UnavailableBlock) }),
         handler: async ({ input, supabase, userId }) => {
           const span = (Date.parse(input.to) - Date.parse(input.from)) / DAY_MS;
           if (span < 0 || span > MAX_DAYS) throw apiError(400, "Choose a range of up to 100 days");
-          const { data, error } = await supabase
-            .from("unavailable_blocks")
-            .select(UNAVAILABLE_COLUMNS)
-            .eq("user_id", userId)
-            .gte("day", input.from)
-            .lte("day", input.to)
-            .order("day")
-            .order("start_time", { nullsFirst: true })
-            .order("id");
+          // The database lays a repeating block out over the days it falls on, and reads only the caller's own.
+          const { data, error } = await supabase.rpc("my_unavailable", { _from: input.from, _to: input.to });
           if (error) throw error;
           return { blocks: (data ?? []).map(toUnavailable) };
         },
@@ -42,11 +36,13 @@ export const Route = createFileRoute("/api/public/unavailable")({
       apiPost({
         name: "createUnavailable",
         summary:
-          "Marks a day, or hours of it, as unavailable for the caller, with an optional private label. Friends then see the caller as busy for that time and nothing else.",
+          "Marks a day, or hours of it, as unavailable for the caller, with an optional private label, once or repeating. Friends then see the caller as busy for that time and nothing else.",
         input: UnavailableInput,
         output: UnavailableBlock,
         handler: async ({ input, supabase, userId }) => {
-          const problem = unavailableProblem(input);
+          const problem =
+            unavailableProblem(input) ??
+            repeatProblem({ date: input.date, repeatUntil: input.repeatUntil, repeats: !!input.repeat });
           if (problem) throw apiError(400, problem);
           const { count, error: countError } = await supabase
             .from("unavailable_blocks")
@@ -63,6 +59,8 @@ export const Route = createFileRoute("/api/public/unavailable")({
               start_time: input.start ?? null,
               end_time: input.end ?? null,
               label: input.label ? input.label : null,
+              repeat: input.repeat ?? "none",
+              repeat_until: input.repeat ? (input.repeatUntil ?? null) : null,
             })
             .select(UNAVAILABLE_COLUMNS)
             .single();

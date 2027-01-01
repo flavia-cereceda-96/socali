@@ -82,6 +82,7 @@ import { Route as ApiPublicPlansIdOutsideGuestsRouteImport } from './routes/api/
 import { Route as ApiPublicPlansIdPhotosRouteImport } from './routes/api/public/plans.$id.photos'
 import { Route as ApiPublicPlansIdPollOptionsRouteImport } from './routes/api/public/plans.$id.poll-options'
 import { Route as ApiPublicPlansIdRsvpRouteImport } from './routes/api/public/plans.$id.rsvp'
+import { Route as ApiPublicPlansIdSeriesRouteImport } from './routes/api/public/plans.$id.series'
 import { Route as ApiPublicPlansIdSetRouteImport } from './routes/api/public/plans.$id.set'
 import { Route as ApiPublicPlansIdVotesRouteImport } from './routes/api/public/plans.$id.votes'
 import { Route as ApiPublicTimeOptionsIdVoteRouteImport } from './routes/api/public/time-options.$id.vote'
@@ -471,6 +472,11 @@ const ApiPublicPlansIdRsvpRoute = ApiPublicPlansIdRsvpRouteImport.update({
   path: '/rsvp',
   getParentRoute: () => ApiPublicPlansIdRoute,
 } as any)
+const ApiPublicPlansIdSeriesRoute = ApiPublicPlansIdSeriesRouteImport.update({
+  id: '/series',
+  path: '/series',
+  getParentRoute: () => ApiPublicPlansIdRoute,
+} as any)
 const ApiPublicPlansIdSetRoute = ApiPublicPlansIdSetRouteImport.update({
   id: '/set',
   path: '/set',
@@ -562,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/poll-options': typeof ApiPublicPlansIdPollOptionsRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
+  '/api/public/plans/$id/series': typeof ApiPublicPlansIdSeriesRoute
   '/api/public/plans/$id/set': typeof ApiPublicPlansIdSetRoute
   '/api/public/plans/$id/votes': typeof ApiPublicPlansIdVotesRoute
   '/api/public/time-options/$id/vote': typeof ApiPublicTimeOptionsIdVoteRoute
@@ -640,6 +647,7 @@ export interface FileRoutesByTo {
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/poll-options': typeof ApiPublicPlansIdPollOptionsRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
+  '/api/public/plans/$id/series': typeof ApiPublicPlansIdSeriesRoute
   '/api/public/plans/$id/set': typeof ApiPublicPlansIdSetRoute
   '/api/public/plans/$id/votes': typeof ApiPublicPlansIdVotesRoute
   '/api/public/time-options/$id/vote': typeof ApiPublicTimeOptionsIdVoteRoute
@@ -719,6 +727,7 @@ export interface FileRoutesById {
   '/api/public/plans/$id/photos': typeof ApiPublicPlansIdPhotosRoute
   '/api/public/plans/$id/poll-options': typeof ApiPublicPlansIdPollOptionsRoute
   '/api/public/plans/$id/rsvp': typeof ApiPublicPlansIdRsvpRoute
+  '/api/public/plans/$id/series': typeof ApiPublicPlansIdSeriesRoute
   '/api/public/plans/$id/set': typeof ApiPublicPlansIdSetRoute
   '/api/public/plans/$id/votes': typeof ApiPublicPlansIdVotesRoute
   '/api/public/time-options/$id/vote': typeof ApiPublicTimeOptionsIdVoteRoute
@@ -799,6 +808,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/poll-options'
     | '/api/public/plans/$id/rsvp'
+    | '/api/public/plans/$id/series'
     | '/api/public/plans/$id/set'
     | '/api/public/plans/$id/votes'
     | '/api/public/time-options/$id/vote'
@@ -877,6 +887,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/poll-options'
     | '/api/public/plans/$id/rsvp'
+    | '/api/public/plans/$id/series'
     | '/api/public/plans/$id/set'
     | '/api/public/plans/$id/votes'
     | '/api/public/time-options/$id/vote'
@@ -955,6 +966,7 @@ export interface FileRouteTypes {
     | '/api/public/plans/$id/photos'
     | '/api/public/plans/$id/poll-options'
     | '/api/public/plans/$id/rsvp'
+    | '/api/public/plans/$id/series'
     | '/api/public/plans/$id/set'
     | '/api/public/plans/$id/votes'
     | '/api/public/time-options/$id/vote'
@@ -1521,6 +1533,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPlansIdRsvpRouteImport
       parentRoute: typeof ApiPublicPlansIdRoute
     }
+    '/api/public/plans/$id/series': {
+      id: '/api/public/plans/$id/series'
+      path: '/series'
+      fullPath: '/api/public/plans/$id/series'
+      preLoaderRoute: typeof ApiPublicPlansIdSeriesRouteImport
+      parentRoute: typeof ApiPublicPlansIdRoute
+    }
     '/api/public/plans/$id/set': {
       id: '/api/public/plans/$id/set'
       path: '/set'
@@ -1656,6 +1675,7 @@ interface ApiPublicPlansIdRouteChildren {
   ApiPublicPlansIdPhotosRoute: typeof ApiPublicPlansIdPhotosRoute
   ApiPublicPlansIdPollOptionsRoute: typeof ApiPublicPlansIdPollOptionsRoute
   ApiPublicPlansIdRsvpRoute: typeof ApiPublicPlansIdRsvpRoute
+  ApiPublicPlansIdSeriesRoute: typeof ApiPublicPlansIdSeriesRoute
   ApiPublicPlansIdSetRoute: typeof ApiPublicPlansIdSetRoute
   ApiPublicPlansIdVotesRoute: typeof ApiPublicPlansIdVotesRoute
 }
@@ -1673,6 +1693,7 @@ const ApiPublicPlansIdRouteChildren: ApiPublicPlansIdRouteChildren = {
   ApiPublicPlansIdPhotosRoute: ApiPublicPlansIdPhotosRoute,
   ApiPublicPlansIdPollOptionsRoute: ApiPublicPlansIdPollOptionsRoute,
   ApiPublicPlansIdRsvpRoute: ApiPublicPlansIdRsvpRoute,
+  ApiPublicPlansIdSeriesRoute: ApiPublicPlansIdSeriesRoute,
   ApiPublicPlansIdSetRoute: ApiPublicPlansIdSetRoute,
   ApiPublicPlansIdVotesRoute: ApiPublicPlansIdVotesRoute,
 }

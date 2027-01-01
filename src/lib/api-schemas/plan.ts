@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
 import { Person } from "./person";
+import { isRepeat, Repeat } from "./repeat";
 
 export const RsvpStatus = z.enum(["confirmed", "declined", "pending"]);
 
@@ -32,6 +33,10 @@ export const Plan = z.object({
   pollVotedCount: z.number().int().optional(),
   pollPeopleCount: z.number().int().optional(),
   pollEveryoneVoted: z.boolean().optional(),
+  // How the plan repeats, on each of its dates; null or left out for a plan that doesn't. Every date is its own plan.
+  repeat: Repeat.nullable().optional(),
+  // The same on every date of one repeating plan.
+  seriesId: z.uuid().nullable().optional(),
 });
 
 export type PlanExtras = {
@@ -53,10 +58,12 @@ export type EventRow = {
   creator_rsvp: string;
   poll_status?: string | null;
   poll_deadline?: string | null;
+  repeat?: string | null;
+  series_id?: string | null;
 };
 
 export const EVENT_COLUMNS =
-  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, poll_status, poll_deadline";
+  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, poll_status, poll_deadline, repeat, series_id";
 
 const status = (value: string | undefined): z.infer<typeof RsvpStatus> =>
   value === "confirmed" || value === "declined" ? value : "pending";
@@ -93,6 +100,8 @@ export function toPlan(
         : null,
     pollVoted,
     pollDeadline: row.poll_deadline ?? null,
+    repeat: isRepeat(row.repeat) ? row.repeat : null,
+    seriesId: row.series_id ?? null,
     ...(extras.organizerName ? { organizerName: extras.organizerName } : {}),
     ...(extras.progress
       ? {

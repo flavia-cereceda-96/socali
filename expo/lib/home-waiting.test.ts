@@ -134,3 +134,22 @@ test("Open polls lists every running poll that has nothing waiting, soonest clos
   expect(polls.map((poll) => poll.closed)).toEqual([true, true, false, false]);
   expect(openPolls([], [], TODAY)).toEqual([]);
 });
+
+test("a repeating plan asks for an answer on its next date only; its later dates stay in the coming-up lists", () => {
+  const plans = [
+    plan("run-1", { date: "2027-01-14", dateConfirmed: true, seriesId: "run", repeat: "weekly" }),
+    plan("dinner", { date: "2027-01-16", dateConfirmed: true }),
+    plan("run-2", { date: "2027-01-21", dateConfirmed: true, seriesId: "run", repeat: "weekly" }),
+    plan("run-3", { date: "2027-01-28", dateConfirmed: true, seriesId: "run", repeat: "weekly" }),
+  ];
+  expect(keys(plans)).toEqual(["answer-run-1", "answer-dinner"]);
+  expect([...waitingPlanIds(waitingItems(plans, [], TODAY))]).toEqual(["run-1", "dinner"]);
+  // Once the next date is answered, the one after it asks.
+  const answered = plans.map((p) => (p.id === "run-1" ? { ...p, myStatus: "confirmed" as const } : p));
+  expect(keys(answered)).toEqual(["answer-dinner", "answer-run-2"]);
+});
+
+test("a vote on one date of a repeating plan asks for a vote, never for going", () => {
+  const plans = [plan("run-1", { date: "2027-01-14", seriesId: "run", repeat: "weekly", pollStatus: "open", pollDeadline: "2027-01-12" })];
+  expect(keys(plans)).toEqual(["vote-run-1"]);
+});

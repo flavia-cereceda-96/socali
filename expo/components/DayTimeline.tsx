@@ -1,3 +1,4 @@
+import type { ListUnavailableOutput } from "@/lib/api.gen";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, View } from "react-native";
@@ -23,7 +24,8 @@ import { hairline, useThemeColors } from "@/lib/theme";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export type OwnBlock = { id: string; date: string; start: string | null; end: string | null; label: string | null };
+/** The person's own unavailable time; a repeating block comes once per day it falls on, each with the same id. */
+export type OwnBlock = ListUnavailableOutput["blocks"][number];
 export type FriendHours = { place: number; name: string; start: string; end: string };
 
 type Shown = Exclude<PlanKind, "declined">;

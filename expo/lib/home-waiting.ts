@@ -1,5 +1,7 @@
 import type { GetMeOutput, ListPlansOutput } from "@/lib/api.gen";
 
+import { soonestPerSeries } from "./repeat";
+
 type Plan = ListPlansOutput["plans"][number];
 export type FriendRequest = NonNullable<GetMeOutput["friendRequests"]>[number];
 
@@ -19,7 +21,8 @@ export const WAITING_SHOWN = 3;
 /**
  * What waits for the person on Home, in the order it is shown: polls to vote in (soonest closing first), their own
  * polls ready for picking the winners, invitations to answer, then friend requests. `today` is the local day, as
- * 2027-03-13. A plan whose poll is still open never asks for "going".
+ * 2027-03-13. A plan whose poll is still open never asks for "going". A repeating plan asks for an answer on its
+ * next date only; the later dates stay in the coming-up lists.
  */
 export function waitingItems(plans: Plan[], requests: FriendRequest[], today: string): WaitingItem[] {
   const open = (plan: Plan) => plan.pollStatus === "open";
@@ -40,8 +43,7 @@ export function waitingItems(plans: Plan[], requests: FriendRequest[], today: st
     .filter(ready)
     .map((plan): WaitingItem => ({ kind: "pick", key: `pick-${plan.id}`, plan, closed: over(plan) }));
 
-  const answers = plans
-    .filter((plan) => !plan.isMine && plan.myStatus === "pending" && !open(plan))
+  const answers = soonestPerSeries(plans.filter((plan) => !plan.isMine && plan.myStatus === "pending" && !open(plan)))
     .map((plan): WaitingItem => ({ kind: "answer", key: `answer-${plan.id}`, plan, afterPoll: plan.pollStatus === "set" }));
 
   const friends = requests.map((request): WaitingItem => ({ kind: "friend", key: `friend-${request.id}`, request }));

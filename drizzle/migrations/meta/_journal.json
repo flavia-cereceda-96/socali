@@ -183,6 +183,13 @@
       "when": 1798845501611,
       "tag": "0025_unavailable_blocks_and_busy_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798847020445,
+      "tag": "0026_repeating_unavailable_time_and_recurring_plans",
+      "breakpoints": true
     }
   ]
 }

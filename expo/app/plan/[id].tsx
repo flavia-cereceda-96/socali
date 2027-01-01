@@ -24,6 +24,7 @@ import {
   confirmPlanIdea,
   confirmPlanTime,
   deletePlan,
+  stopPlanRepeat,
   deletePlanComment,
   getPlan,
   getPlanLink,
@@ -47,6 +48,7 @@ import {
 import { copyingAvailable, copyText } from "@/lib/clipboard";
 import { confirm } from "@/lib/confirm";
 import { rangeLabel, shortDate, timeAgo, timeLabel } from "@/lib/dates";
+import { repeatSentence } from "@/lib/repeat";
 import { withVote, type Question } from "@/lib/polls";
 import { linkTitle } from "@/lib/links";
 import { mapUrl } from "@/lib/maps";
@@ -526,11 +528,32 @@ export default function PlanScreen() {
 
   const remove = async () => {
     if (!plan) return;
-    if (!(await confirm(t("Delete {name}?", { name: plan.title }), t("The plan is removed for everyone invited. This can't be undone."), t("Delete")))) return;
+    const body = repeatSentence(plan.repeat)
+      ? t("Only this date is removed, for everyone invited. The other dates stay. This can't be undone.")
+      : t("The plan is removed for everyone invited. This can't be undone.");
+    if (!(await confirm(t("Delete {name}?", { name: plan.title }), body, t("Delete")))) return;
     try {
       await deletePlan({ id });
       toast.show({ message: t("Plan deleted 🗑️") });
       router.back();
+    } catch {
+      failedToast();
+    }
+  };
+
+  // Ends a repeating plan from this date on: the later dates go, this one stays as a plan of its own.
+  const stopRepeat = async () => {
+    if (!plan || !data) return;
+    const sure = await confirm(
+      t("Stop repeating {name}?", { name: plan.title }),
+      t("Every later date is removed for everyone invited. This date and earlier ones stay."),
+      t("Stop repeating"),
+    );
+    if (!sure) return;
+    try {
+      await stopPlanRepeat({ id });
+      setData({ ...data, plan: { ...data.plan, repeat: null } });
+      toast.show({ message: t("This plan no longer repeats ✅") });
     } catch {
       failedToast();
     }
@@ -597,6 +620,9 @@ export default function PlanScreen() {
         ...(data.canManage
           ? [{ label: t("Edit plan"), icon: "pencil" as const, onPress: () => router.push({ pathname: "/create", params: { id } }) }]
           : []),
+        ...(plan?.isMine && repeatSentence(plan.repeat)
+          ? [{ label: t("Stop repeating"), icon: "repeat" as const, onPress: () => void stopRepeat() }]
+          : []),
         ...(plan?.isMine
           ? [{ label: t("Delete plan"), icon: "trash" as const, destructive: true, onPress: () => void remove() }]
           : [
@@ -630,7 +656,7 @@ export default function PlanScreen() {
           <Text accessibilityRole="header" className="font-display text-[28px] leading-[34px]">
             {plan.title}
           </Text>
-          <Text className="mt-stack text-[17px] leading-[22px]">{[when, votingNote].filter(Boolean).join(" · ")}</Text>
+          <Text className="mt-stack text-[17px] leading-[22px]">{[when, repeatSentence(plan.repeat) ? t(repeatSentence(plan.repeat) ?? "") : null, votingNote].filter(Boolean).join(" · ")}</Text>
           {chosenIdea ? (
             <View className="mt-stack self-start rounded-full bg-primary/10 px-item py-[4px]">
               <Text className="text-[13px] leading-[18px]">{chosenIdea}</Text>

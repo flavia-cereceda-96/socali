@@ -322,11 +322,13 @@ export default function CalendarScreen() {
         onClose={closeSheet}
         onSaved={(block) => {
           own.setData([...ownBlocks, block]);
+          // A repeating block falls on more days than the one it was made on: they are read again.
+          if (block.repeat) void own.reload();
           closeSheet();
           toast.show({ message: t("Marked as unavailable 🌙") });
         }}
-        onRemoved={(id) => {
-          own.setData(ownBlocks.filter((block) => block.id !== id));
+        onRemoved={(id, date) => {
+          own.setData(ownBlocks.filter((block) => block.id !== id || (date !== undefined && block.date !== date)));
           closeSheet();
           toast.show({ message: t("You're available again ✅") });
         }}

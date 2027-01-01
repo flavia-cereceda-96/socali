@@ -179,7 +179,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               supabase
                 .from("events")
                 .select(
-                  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id, time_confirmed, what_multi_choice, poll_deadline, poll_status, guests_can_add_options, poll_remind_day_before, poll_remind_closing_day",
+                  "id, title, emoji, date, end_date, time, end_time, location, date_confirmed, created_by, creator_rsvp, notes, link_url, link_label, latitude, longitude, confirmed_what_option_id, time_confirmed, what_multi_choice, poll_deadline, poll_status, guests_can_add_options, poll_remind_day_before, poll_remind_closing_day, repeat, series_id, poll_asks_what",
                 )
                 .eq("id", input.id)
                 .maybeSingle(),
@@ -540,7 +540,9 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               ? [
                   ...(!event.date_confirmed ? (["day"] as const) : []),
                   ...(!event.time_confirmed ? (["time"] as const) : []),
-                  ...(!event.confirmed_what_option_id && whatOptions.length
+                  // A vote can ask what to do before anyone has added an idea.
+                  ...(!event.confirmed_what_option_id &&
+                  (whatOptions.length || event.poll_asks_what)
                     ? (["idea"] as const)
                     : []),
                 ]

@@ -735,10 +735,13 @@ export type Database = {
           location: string | null
           longitude: number | null
           notes: string | null
+          poll_asks_what: boolean
           poll_deadline: string | null
           poll_remind_closing_day: boolean
           poll_remind_day_before: boolean
           poll_status: string | null
+          repeat: string | null
+          series_id: string | null
           time: string | null
           time_confirmed: boolean
           title: string
@@ -766,10 +769,13 @@ export type Database = {
           location?: string | null
           longitude?: number | null
           notes?: string | null
+          poll_asks_what?: boolean
           poll_deadline?: string | null
           poll_remind_closing_day?: boolean
           poll_remind_day_before?: boolean
           poll_status?: string | null
+          repeat?: string | null
+          series_id?: string | null
           time?: string | null
           time_confirmed?: boolean
           title: string
@@ -796,17 +802,28 @@ export type Database = {
           location?: string | null
           longitude?: number | null
           notes?: string | null
+          poll_asks_what?: boolean
           poll_deadline?: string | null
           poll_remind_closing_day?: boolean
           poll_remind_day_before?: boolean
           poll_status?: string | null
+          repeat?: string | null
+          series_id?: string | null
           time?: string | null
           time_confirmed?: boolean
           title?: string
           updated_at?: string
           what_multi_choice?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "events_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "plan_series"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feedback: {
         Row: {
@@ -1050,6 +1067,96 @@ export type Database = {
         }
         Relationships: []
       }
+      plan_series: {
+        Row: {
+          created_at: string
+          created_by: string
+          emoji: string
+          end_time: string | null
+          first_day: string
+          id: string
+          invitee_ids: string[]
+          latitude: number | null
+          link_label: string | null
+          link_url: string | null
+          location: string | null
+          longitude: number | null
+          made_through: string | null
+          repeat: string
+          span_days: number
+          start_time: string | null
+          stopped_at: string | null
+          title: string
+          until: string | null
+          vote_closes_days: number
+          vote_day: boolean
+          vote_opens_days: number
+          vote_time: boolean
+          vote_what: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          emoji?: string
+          end_time?: string | null
+          first_day: string
+          id?: string
+          invitee_ids?: string[]
+          latitude?: number | null
+          link_label?: string | null
+          link_url?: string | null
+          location?: string | null
+          longitude?: number | null
+          made_through?: string | null
+          repeat: string
+          span_days?: number
+          start_time?: string | null
+          stopped_at?: string | null
+          title: string
+          until?: string | null
+          vote_closes_days?: number
+          vote_day?: boolean
+          vote_opens_days?: number
+          vote_time?: boolean
+          vote_what?: boolean
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          emoji?: string
+          end_time?: string | null
+          first_day?: string
+          id?: string
+          invitee_ids?: string[]
+          latitude?: number | null
+          link_label?: string | null
+          link_url?: string | null
+          location?: string | null
+          longitude?: number | null
+          made_through?: string | null
+          repeat?: string
+          span_days?: number
+          start_time?: string | null
+          stopped_at?: string | null
+          title?: string
+          until?: string | null
+          vote_closes_days?: number
+          vote_day?: boolean
+          vote_opens_days?: number
+          vote_time?: boolean
+          vote_what?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_series_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1213,6 +1320,9 @@ export type Database = {
           end_time: string | null
           id: string
           label: string | null
+          repeat: string
+          repeat_until: string | null
+          skipped_days: string[]
           start_time: string | null
           user_id: string
         }
@@ -1223,6 +1333,9 @@ export type Database = {
           end_time?: string | null
           id?: string
           label?: string | null
+          repeat?: string
+          repeat_until?: string | null
+          skipped_days?: string[]
           start_time?: string | null
           user_id?: string
         }
@@ -1232,6 +1345,9 @@ export type Database = {
           end_time?: string | null
           id?: string
           label?: string | null
+          repeat?: string
+          repeat_until?: string | null
+          skipped_days?: string[]
           start_time?: string | null
           user_id?: string
         }
@@ -1475,6 +1591,7 @@ export type Database = {
         Args: { _option_id: string }
         Returns: string
       }
+      extend_plan_series: { Args: { _series_id: string }; Returns: number }
       friend_busy_days: {
         Args: { _friend_ids: string[]; _from: string; _to: string }
         Returns: {
@@ -1625,12 +1742,26 @@ export type Database = {
         Args: { _status?: string; _token: string }
         Returns: string
       }
+      my_unavailable: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          day: string
+          end_time: string
+          first_day: string
+          id: string
+          label: string
+          repeat: string
+          repeat_until: string
+          start_time: string
+        }[]
+      }
       nudge_plan_guests: {
         Args: { _event_id: string; _user_ids?: string[] }
         Returns: {
           nudged_user_id: string
         }[]
       }
+      open_series_votes: { Args: { _series_id?: string }; Returns: number }
       plan_link_guest_votes: {
         Args: { _event_id: string }
         Returns: {
@@ -1678,6 +1809,16 @@ export type Database = {
       remove_poll_option: {
         Args: { _kind: string; _option_id: string }
         Returns: boolean
+      }
+      repeat_days: {
+        Args: {
+          _from: string
+          _repeat: string
+          _start: string
+          _to: string
+          _until: string
+        }
+        Returns: string[]
       }
       reply_to_invite_as_guest: {
         Args: {
@@ -1744,6 +1885,7 @@ export type Database = {
           title: string
         }[]
       }
+      stop_plan_series: { Args: { _event_id: string }; Returns: number }
       vote_on_invite_as_guest: {
         Args: {
           _date_ids?: string[]

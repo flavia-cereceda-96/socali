@@ -305,6 +305,15 @@ export interface CreatePlanInput {
    * @maxItems 50
    */
   inviteUserIds?: string[];
+  repeat?: "daily" | "weekly" | "biweekly" | "monthly";
+  repeatUntil?: string;
+  voteEachTime?: {
+    day?: boolean;
+    time?: boolean;
+    what?: boolean;
+    opensDaysBefore?: number;
+    closesDaysBefore?: number;
+  };
 }
 export interface CreatePlanOutput {
   id: string;
@@ -332,12 +341,14 @@ export interface CreatePlanOutput {
   pollVotedCount?: number;
   pollPeopleCount?: number;
   pollEveryoneVoted?: boolean;
+  repeat?: ("daily" | "weekly" | "biweekly" | "monthly" | "__unknown__") | null;
+  seriesId?: string | null;
   planNumber: number;
   invitedCount: number;
 }
-/** Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. */
+/** Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. With `repeat` the plan repeats, each date a plan of its own. */
 export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
-  return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}) as CreatePlanOutput);
+  return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}) as CreatePlanOutput);
 }
 
 export interface CreateUnavailableInput {
@@ -345,6 +356,8 @@ export interface CreateUnavailableInput {
   start?: string;
   end?: string;
   label?: string;
+  repeat?: "daily" | "weekly" | "biweekly" | "monthly";
+  repeatUntil?: string;
 }
 export interface CreateUnavailableOutput {
   id: string;
@@ -352,10 +365,12 @@ export interface CreateUnavailableOutput {
   start: string | null;
   end: string | null;
   label: string | null;
+  repeat?: ("daily" | "weekly" | "biweekly" | "monthly" | "__unknown__") | null;
+  repeatUntil?: string | null;
 }
-/** Marks a day, or hours of it, as unavailable for the caller, with an optional private label. Friends then see the caller as busy for that time and nothing else. */
+/** Marks a day, or hours of it, as unavailable for the caller, with an optional private label, once or repeating. Friends then see the caller as busy for that time and nothing else. */
 export function createUnavailable(input: CreateUnavailableInput): Promise<CreateUnavailableOutput> {
-  return api.post<CreateUnavailableOutput>(`/api/public/unavailable`, input);
+  return api.post<CreateUnavailableOutput>(`/api/public/unavailable`, input).then((data) => _knownEnums(data, {"props":{"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}) as CreateUnavailableOutput);
 }
 
 export interface DeleteGroupInput {
@@ -419,11 +434,12 @@ export function deletePlanPhoto(input: DeletePlanPhotoInput): Promise<DeletePlan
 
 export interface DeleteUnavailableInput {
   id: string;
+  date?: string;
 }
 export interface DeleteUnavailableOutput {
   id: string;
 }
-/** Removes one of the caller's unavailable blocks, so that time is free again. */
+/** Removes one of the caller's unavailable blocks, so that time is free again. With `date`, only that day of a repeating block is freed and the rest stays. */
 export function deleteUnavailable(input: DeleteUnavailableInput): Promise<DeleteUnavailableOutput> {
   const { id, ...rest } = input;
   return api.delete<DeleteUnavailableOutput>(`/api/public/unavailable/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
@@ -578,12 +594,14 @@ export interface GetMyPlanHistoryOutput {
     pollVotedCount?: number;
     pollPeopleCount?: number;
     pollEveryoneVoted?: boolean;
+    repeat?: ("daily" | "weekly" | "biweekly" | "monthly" | "__unknown__") | null;
+    seriesId?: string | null;
   }[];
   nextOffset: number | null;
 }
 /** How many plans the caller has coming up and how many they went to, with one page of the past ones, most recent first. `today` is the caller's local day. */
 export function getMyPlanHistory(input: GetMyPlanHistoryInput): Promise<GetMyPlanHistoryOutput> {
-  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}}}}) as GetMyPlanHistoryOutput);
+  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as GetMyPlanHistoryOutput);
 }
 
 export interface GetPersonInput {
@@ -638,6 +656,8 @@ export interface GetPlanOutput {
     pollVotedCount?: number;
     pollPeopleCount?: number;
     pollEveryoneVoted?: boolean;
+    repeat?: ("daily" | "weekly" | "biweekly" | "monthly" | "__unknown__") | null;
+    seriesId?: string | null;
   };
   notes: string | null;
   linkUrl: string | null;
@@ -740,7 +760,7 @@ export interface GetPlanOutput {
 /** One plan with its guests and its poll on the day, the time and what to do. */
 export function getPlan(input: GetPlanInput): Promise<GetPlanOutput> {
   const { id, ...rest } = input;
-  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"outsideGuests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"poll":{"props":{"status":{"anyOf":{"string":{"enum":["open","set"]}}},"questions":{"items":{"enum":["day","time","idea"]}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}}}}) as GetPlanOutput);
+  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"outsideGuests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"poll":{"props":{"status":{"anyOf":{"string":{"enum":["open","set"]}}},"questions":{"items":{"enum":["day","time","idea"]}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}}}}) as GetPlanOutput);
 }
 
 export interface GetPlanLinkInput {
@@ -1073,11 +1093,13 @@ export interface ListPlansOutput {
     pollVotedCount?: number;
     pollPeopleCount?: number;
     pollEveryoneVoted?: boolean;
+    repeat?: ("daily" | "weekly" | "biweekly" | "monthly" | "__unknown__") | null;
+    seriesId?: string | null;
   }[];
 }
 /** Plans the caller made or is invited to, soonest first; declined invitations are left out. */
 export function listPlans(input: ListPlansInput = {}): Promise<ListPlansOutput> {
-  return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}}}}) as ListPlansOutput);
+  return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as ListPlansOutput);
 }
 
 export interface ListSharedCalendarPlansInput {
@@ -1118,11 +1140,13 @@ export interface ListUnavailableOutput {
     start: string | null;
     end: string | null;
     label: string | null;
+    repeat?: ("daily" | "weekly" | "biweekly" | "monthly" | "__unknown__") | null;
+    repeatUntil?: string | null;
   }[];
 }
-/** The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day. Nobody else can read these. */
+/** The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day; a repeating block comes once per day it falls on. Nobody else can read these. */
 export function listUnavailable(input: ListUnavailableInput): Promise<ListUnavailableOutput> {
-  return api.get<ListUnavailableOutput>(`/api/public/unavailable` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+  return api.get<ListUnavailableOutput>(`/api/public/unavailable` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"blocks":{"items":{"props":{"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as ListUnavailableOutput);
 }
 
 export interface MarkActivityReadOutput {
@@ -1414,6 +1438,18 @@ export interface SharePlanLinkOutput {
 export function sharePlanLink(input: SharePlanLinkInput): Promise<SharePlanLinkOutput> {
   const { id, ...rest } = input;
   return api.post<SharePlanLinkOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/link`, rest);
+}
+
+export interface StopPlanRepeatInput {
+  id: string;
+}
+export interface StopPlanRepeatOutput {
+  removed: number;
+}
+/** Stops a repeating plan from this date on: every later date is removed for everyone, this date and earlier ones stay as plans that no longer repeat. Organiser only. */
+export function stopPlanRepeat(input: StopPlanRepeatInput): Promise<StopPlanRepeatOutput> {
+  const { id, ...rest } = input;
+  return api.delete<StopPlanRepeatOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/series` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface TurnOffPlanLinkInput {

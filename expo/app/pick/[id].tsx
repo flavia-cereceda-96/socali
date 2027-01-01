@@ -100,7 +100,7 @@ export default function PickWinnersScreen() {
   }, [data]);
 
   const complete =
-    (!questions.includes("day") || !!pick.dateId) && (!questions.includes("time") || !!pick.timeId) && (!questions.includes("idea") || !!pick.ideaId);
+    (!questions.includes("day") || !!pick.dateId) && (!questions.includes("time") || !!pick.timeId) && (!questions.includes("idea") || ideas.length === 0 || !!pick.ideaId);
   const ballots = data?.poll?.ballots ?? [];
   const summary = [
     days.find((o) => o.id === pick.dateId)?.title,
@@ -158,7 +158,7 @@ export default function PickWinnersScreen() {
             {questions.includes("time") ? (
               <Question heading={t("The time")} options={times} leadIds={lead.time.leadIds} chosen={pick.timeId} onChoose={(timeId) => choose({ timeId })} />
             ) : null}
-            {questions.includes("idea") ? (
+            {questions.includes("idea") && ideas.length > 0 ? (
               <Question heading={t("What to do")} options={ideas} leadIds={lead.idea.leadIds} chosen={pick.ideaId} onChoose={(ideaId) => choose({ ideaId })} />
             ) : null}
             <View accessibilityLiveRegion="polite" className="mt-inset rounded-control bg-mint px-inset py-item">

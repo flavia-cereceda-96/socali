@@ -13,12 +13,15 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { InvitePicker } from "@/components/InvitePicker";
 import { PlaceField, type Spot } from "@/components/PlaceField";
+import { RepeatField } from "@/components/RepeatField";
+import { RepeatVoteBox } from "@/components/RepeatVoteBox";
 import { track, trackInvites } from "@/lib/analytics";
 import { ApiError, createPlan, getGroup, getPlan, listFriends, listGroups, updatePlan } from "@/lib/api.gen";
 import { addDays, dayKey, parseDay } from "@/lib/dates";
 import { normalizeLink } from "@/lib/links";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { emptyVote, votePayload, type Repeat, type VoteDraft } from "@/lib/repeat";
 import { clock, emptyPoll, optionCount, pollPayload, type PollDraft } from "@/lib/polls";
 import { space } from "@/lib/theme";
 import { sampleFriends, sampleGroupMemberIds, sampleGroups, useSampleData } from "@/lib/sample-data";
@@ -55,6 +58,10 @@ export default function CreatePlanScreen() {
   const [poll, setPoll] = useState<PollDraft>(emptyPoll);
   const [pollReady, setPollReady] = useState(false);
   const [pollSteps, setPollSteps] = useState(false);
+  // A plan that repeats: how often, until when, and the vote that opens before each of its dates.
+  const [repeat, setRepeat] = useState<Repeat | null>(null);
+  const [repeatUntil, setRepeatUntil] = useState<string | null>(null);
+  const [vote, setVote] = useState<VoteDraft>(emptyVote);
   // Editing a plan whose day or time is still being voted on leaves that part to the vote.
   const [dayOpen, setDayOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
@@ -122,6 +129,8 @@ export default function CreatePlanScreen() {
   const anyPoll = !editing && pollReady;
   const datePoll = anyPoll && poll.parts.includes("date");
   const timePoll = anyPoll && poll.parts.includes("time");
+  // A plan with a vote at the start has no fixed day to repeat from.
+  const repeating = !editing && !anyPoll ? repeat : null;
 
   const submit = async () => {
     const name = title.trim();
@@ -140,6 +149,11 @@ export default function CreatePlanScreen() {
       return;
     }
     const linkLabel = linkUrl ? linkName.trim() || null : null;
+    const voteEachTime = repeating ? votePayload(vote, timed) : undefined;
+    if (repeating && vote.on && !voteEachTime) {
+      setProblem(t("Choose at least one thing to vote on."));
+      return;
+    }
     const where = place.trim();
     setBusy(true);
     setProblem(null);
@@ -176,6 +190,9 @@ export default function CreatePlanScreen() {
         ...(linkUrl ? { linkUrl } : {}),
         ...(linkUrl && linkLabel ? { linkLabel } : {}),
         inviteUserIds: invited,
+        ...(repeating ? { repeat: repeating } : {}),
+        ...(repeating && repeatUntil ? { repeatUntil: repeatUntil < dayKey(day) ? dayKey(day) : repeatUntil } : {}),
+        ...(voteEachTime ? { voteEachTime } : {}),
       });
       track("plan_created", {
         plan_number: made.planNumber,
@@ -198,7 +215,13 @@ export default function CreatePlanScreen() {
         setLive({ id: made.id, title: name, deadline: poll.deadline });
         return;
       }
-      toast.show({ message: invited.length > 0 ? t("Plan made and invitations sent 🎉") : t("Plan made 🎉") });
+      toast.show({
+        message: repeating
+          ? t("Repeating plan made 🔁")
+          : invited.length > 0
+            ? t("Plan made and invitations sent 🎉")
+            : t("Plan made 🎉"),
+      });
       router.back();
     } catch (error) {
       // Refused for its days or its poll rather than lost on the way.
@@ -275,9 +298,39 @@ export default function CreatePlanScreen() {
           )}
         </View>
 
+        {editing || anyPoll ? null : (
+          <View className="mt-group">
+            <RepeatField
+              value={repeat}
+              until={repeatUntil}
+              first={dayKey(day)}
+              onChange={(next, last) => {
+                setRepeat(next);
+                setRepeatUntil(last);
+              }}
+            />
+            {repeating ? (
+              <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">
+                {t("Each date is its own plan: friends answer every time.")}
+              </Text>
+            ) : null}
+          </View>
+        )}
+
         {editing ? null : (
           <View className="mt-group">
-            {anyPoll ? <PollSummary draft={poll} onEdit={() => setPollSteps(true)} /> : <PollPrompt onStart={() => setPollSteps(true)} />}
+            {repeating ? (
+              <RepeatVoteBox draft={vote} hasTime={timed} onChange={setVote} />
+            ) : anyPoll ? (
+              <>
+                <PollSummary draft={poll} onEdit={() => setPollSteps(true)} />
+                <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">
+                  {t("A plan that starts with a poll can't repeat. Remove the poll to make it repeat, with a vote before each date.")}
+                </Text>
+              </>
+            ) : (
+              <PollPrompt onStart={() => setPollSteps(true)} />
+            )}
           </View>
         )}
 

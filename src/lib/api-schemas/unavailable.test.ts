@@ -20,7 +20,7 @@ describe("unavailable time", () => {
 
   it("hands the owner their label, and friends only the hours", () => {
     const row = { id: "b1", day: "2027-01-17", start_time: "09:00:00", end_time: "12:00:00", label: "Admin day" };
-    expect(toUnavailable(row)).toEqual({ id: "b1", date: "2027-01-17", start: "09:00", end: "12:00", label: "Admin day" });
+    expect(toUnavailable(row)).toMatchObject({ id: "b1", date: "2027-01-17", start: "09:00", end: "12:00", label: "Admin day" });
     expect(toBusyHours(row)).toEqual({ date: "2027-01-17", start: "09:00", end: "12:00" });
     expect(Object.keys(toBusyHours(row))).not.toContain("label");
   });

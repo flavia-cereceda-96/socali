@@ -12,6 +12,16 @@ import {
   type EventRow,
 } from "@/lib/api-schemas/plan";
 import { PollInput, hasPoll, pollProblem } from "@/lib/api-schemas/poll";
+import {
+  Repeat,
+  VOTE_CLOSES_DAYS,
+  VOTE_OPENS_DAYS,
+  VoteEachTime,
+  repeatProblem,
+  voteEachTimeProblem,
+} from "@/lib/api-schemas/repeat";
+
+const DAY_MS = 86_400_000;
 
 const MAX_PLANS = 100;
 
@@ -58,7 +68,7 @@ export const Route = createFileRoute("/api/public/plans")({
       apiPost({
         name: "createPlan",
         summary:
-          "Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too.",
+          "Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. With `repeat` the plan repeats, each date a plan of its own.",
         input: z.object({
           title: z.string().trim().min(1).max(120),
           emoji: z.string().trim().min(1).max(16).optional(),
@@ -85,6 +95,12 @@ export const Route = createFileRoute("/api/public/plans")({
           latitude: z.number().min(-90).max(90).optional(),
           longitude: z.number().min(-180).max(180).optional(),
           inviteUserIds: z.array(z.uuid()).max(50).optional(),
+          // A plan that repeats from `date` on, until `repeatUntil` when given. Every date becomes a plan of its own,
+          // with its own answers; the plan returned is the first date. Not together with `poll`.
+          repeat: Repeat.optional(),
+          repeatUntil: z.iso.date().optional(),
+          // On a repeating plan: a vote that opens before each date, with the booked day and time as first options.
+          voteEachTime: VoteEachTime.optional(),
         }),
         // planNumber counts the caller's own plans, this one included; invitedCount is how many people were invited.
         output: Plan.extend({
@@ -97,7 +113,14 @@ export const Route = createFileRoute("/api/public/plans")({
           const today = new Date(Date.now() - 12 * 3_600_000)
             .toISOString()
             .slice(0, 10);
-          const problem = pollProblem(poll, today);
+          const problem =
+            pollProblem(poll, today) ??
+            repeatProblem({ date: input.date, repeatUntil: input.repeatUntil, repeats: !!input.repeat }) ??
+            voteEachTimeProblem(input.voteEachTime, {
+              repeats: !!input.repeat,
+              hasTime: !!input.time,
+              hasPoll: hasPoll(poll),
+            });
           if (problem) throw apiError(400, problem);
           const day = poll.dates ? null : (input.date ?? null);
           if (!poll.dates && !day)
@@ -127,6 +150,103 @@ export const Route = createFileRoute("/api/public/plans")({
               ),
             );
             invitees = wanted.filter((id) => friendIds.has(id));
+          }
+
+          // What every new plan answers with: the plan, which of the caller's plans it is, and how many were invited.
+          const made = async (row: EventRow, iVoted: boolean, invitedCount: number) => {
+            const { data: me } = await supabase
+              .from("profiles")
+              .select("user_id, username, display_name, avatar_url")
+              .eq("user_id", userId)
+              .maybeSingle();
+            const { count, error: countError } = await supabase
+              .from("events")
+              .select("id", { count: "exact", head: true })
+              .eq("created_by", userId);
+            if (countError)
+              console.error("createPlan: plans not counted", countError.message);
+            return {
+              ...toPlan(
+                row,
+                userId,
+                undefined,
+                me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : [],
+                iVoted,
+              ),
+              planNumber: Math.max(count ?? 1, 1),
+              invitedCount,
+            };
+          };
+
+          if (input.repeat && day) {
+            // The rule is kept once; the database makes each coming date as its own plan and invites the friends.
+            const vote = input.voteEachTime;
+            const { data: series, error: seriesError } = await supabase
+              .from("plan_series")
+              .insert({
+                created_by: userId,
+                repeat: input.repeat,
+                first_day: day,
+                until: input.repeatUntil ?? null,
+                span_days:
+                  input.endDate && input.endDate > day
+                    ? Math.min(30, Math.round((Date.parse(input.endDate) - Date.parse(day)) / DAY_MS))
+                    : 0,
+                title: input.title,
+                ...(input.emoji ? { emoji: input.emoji } : {}),
+                start_time: time,
+                end_time: time && input.endTime ? input.endTime : null,
+                location: input.location || null,
+                latitude: located ? (input.latitude ?? null) : null,
+                longitude: located ? (input.longitude ?? null) : null,
+                link_url: input.linkUrl ?? null,
+                link_label: input.linkUrl ? input.linkLabel || null : null,
+                invitee_ids: invitees,
+                vote_day: !!vote?.day,
+                vote_time: !!vote?.time,
+                vote_what: !!vote?.what,
+                vote_opens_days: vote?.opensDaysBefore ?? VOTE_OPENS_DAYS,
+                vote_closes_days: vote?.closesDaysBefore ?? VOTE_CLOSES_DAYS,
+              })
+              .select("id")
+              .single();
+            if (seriesError) throw seriesError;
+            const { error: extendError } = await supabase.rpc("extend_plan_series", { _series_id: series.id });
+            if (extendError) throw extendError;
+            // A first date that is already inside the voting days opens its vote at once, and asks for votes itself.
+            if (vote) {
+              const { error: voteError } = await supabase.rpc("open_series_votes", { _series_id: series.id });
+              if (voteError) console.error("createPlan: the first vote was not opened", voteError.message);
+            }
+            const { data: first, error: firstError } = await supabase
+              .from("events")
+              .select(EVENT_COLUMNS)
+              .eq("series_id", series.id)
+              .order("date", { ascending: true })
+              .order("id", { ascending: true })
+              .limit(1)
+              .maybeSingle();
+            if (firstError) throw firstError;
+            if (!first) throw apiError(400, "No date falls between the first and the last day");
+            const firstRow = first as EventRow;
+            const { data: asked, error: askedError } = await supabase
+              .from("event_participants")
+              .select("user_id")
+              .eq("event_id", firstRow.id);
+            if (askedError) throw askedError;
+            // One invitation for the whole repeating plan, on its first date; later dates remind on their own.
+            if ((asked ?? []).length > 0 && firstRow.poll_status !== "open") {
+              const { error: feedError } = await supabase.from("activity_feed").insert(
+                (asked ?? []).map((p) => ({
+                  user_id: p.user_id,
+                  type: "invitation",
+                  event_id: firstRow.id,
+                  source_user_id: userId,
+                })),
+              );
+              if (feedError) console.error("createPlan: invitations not announced", feedError.message);
+            }
+            return made(firstRow, false, (asked ?? []).length);
           }
 
           const { data: event, error } = await supabase
@@ -283,28 +403,7 @@ export const Route = createFileRoute("/api/public/plans")({
               );
           }
 
-          const { data: me } = await supabase
-            .from("profiles")
-            .select("user_id, username, display_name, avatar_url")
-            .eq("user_id", userId)
-            .maybeSingle();
-          const { count, error: countError } = await supabase
-            .from("events")
-            .select("id", { count: "exact", head: true })
-            .eq("created_by", userId);
-          if (countError)
-            console.error("createPlan: plans not counted", countError.message);
-          return {
-            ...toPlan(
-              row,
-              userId,
-              undefined,
-              me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : [],
-              iVoted,
-            ),
-            planNumber: Math.max(count ?? 1, 1),
-            invitedCount: invitees.length,
-          };
+          return made(row, iVoted, invitees.length);
         },
       }),
     ),
