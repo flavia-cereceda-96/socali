@@ -55,6 +55,7 @@ import { readable } from "@/lib/layout";
 import { track, trackInvites, trackRsvp } from "@/lib/analytics";
 import { byRsvp, nudgeable, RSVP_PAPER, rsvpCounts, rsvpOf, type Rsvp } from "@/lib/rsvp";
 import { photoPickingAvailable, pickPhoto } from "@/lib/pickPhoto";
+import { pollShareWords } from "@/lib/poll-share";
 import { shareLink } from "@/lib/share-link";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
@@ -426,7 +427,7 @@ export default function PlanScreen() {
       const url = await ensureLink();
       const words =
         kind === "vote"
-          ? t("Vote on {name} with me!", { name: plan.title })
+          ? pollShareWords(plan.title, data?.poll?.deadline)
           : kind === "set"
             ? t("{name} is set: {when}. Are you going?", { name: plan.title, when })
             : t("Join me for {name}!", { name: plan.title });

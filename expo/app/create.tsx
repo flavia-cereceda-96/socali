@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DateField, Toggle } from "@/components/native";
 import { PollPrompt, PollSummary } from "@/components/poll/PollBox";
+import { PollLiveSheet, type LivePoll } from "@/components/poll/PollLiveSheet";
 import { PollSetup } from "@/components/poll/PollSetup";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -56,6 +57,8 @@ export default function CreatePlanScreen() {
   const [timeOpen, setTimeOpen] = useState(false);
   // "Suggest a plan" on a friend opens this screen with that friend already ticked.
   const [invited, setInvited] = useState<string[]>(() => (params.invite && !params.id ? [params.invite] : []));
+  // A poll that just started: its sheet offers the link before the screen closes.
+  const [live, setLive] = useState<LivePoll | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
@@ -188,13 +191,11 @@ export default function CreatePlanScreen() {
       }
       trackInvites(made.invitedCount);
       success();
-      toast.show({
-        message: anyPoll
-          ? t("Voting is open 🗳️")
-          : invited.length > 0
-            ? t("Plan made and invitations sent 🎉")
-            : t("Plan made 🎉"),
-      });
+      if (anyPoll) {
+        setLive({ id: made.id, title: name, deadline: poll.deadline });
+        return;
+      }
+      toast.show({ message: invited.length > 0 ? t("Plan made and invitations sent 🎉") : t("Plan made 🎉") });
       router.back();
     } catch (error) {
       // Refused for its days or its poll rather than lost on the way.
@@ -354,10 +355,19 @@ export default function CreatePlanScreen() {
         <Button className="flex-1" variant="tinted" onPress={() => router.back()}>
           {t("Cancel")}
         </Button>
-        <Button className="flex-1" disabled={busy || !loaded} onPress={() => void submit()}>
+        <Button className="flex-1" disabled={busy || !loaded || live !== null} onPress={() => void submit()}>
           {busy ? t("Saving…") : editing ? t("Save") : anyPoll ? t("Start voting") : t("Make plan")}
         </Button>
       </View>
+      <PollLiveSheet
+        poll={live}
+        onDone={() => {
+          const id = live?.id;
+          setLive(null);
+          if (id) router.replace(`/plan/${id}`);
+          else router.back();
+        }}
+      />
       <PollSetup
         visible={pollSteps}
         draft={poll}
