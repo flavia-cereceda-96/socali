@@ -146,4 +146,5 @@
 
 - [x] Step 1: day by the hour under the month, unavailable days or hours with a private label, friends see busy hours only.
 - [ ] Step 1 leftover: free-friend counts for time votes by the hour (day votes already count whole-day blocks).
-- [ ] Step 2: repeating unavailable time and recurring plans with their own answers and optional vote each time — waits on the owner's go-ahead after trying step 1.
+- [x] Step 2: repeating unavailable time and recurring plans with their own answers and an optional vote before each date (tried in Quick view and with two test accounts; not on an iPhone).
+- [ ] Step 2 leftover: the website has no repeat controls, and editing a repeating plan changes one date only.
