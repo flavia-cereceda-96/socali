@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { useToast } from "@/components/ui/Toast";
 import { supabase } from "@/integrations/supabase/client";
+import { goHomeAfterSignIn } from "@/lib/after-sign-in";
 import { afterFailedLink, parseAuthLink } from "@/lib/auth-link";
 import { success } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
@@ -66,7 +67,7 @@ export function AuthLinkBridge() {
       }
       const saved = await savePendingProfile();
       success();
-      router.replace("/home");
+      goHomeAfterSignIn();
       if (!saved) toast.show({ message: t("Your photo or bio wasn't saved. Add it from your profile. 😕") });
     })();
   }, [url, ready, t, toast]);

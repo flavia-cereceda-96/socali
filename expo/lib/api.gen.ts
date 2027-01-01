@@ -90,6 +90,21 @@ export function addPlanPhoto(input: AddPlanPhotoInput): Promise<AddPlanPhotoOutp
   return api.post<AddPlanPhotoOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/photos`, rest);
 }
 
+export interface AnswerInviteInput {
+  token: string;
+  status: "confirmed" | "declined";
+}
+export interface AnswerInviteOutput {
+  planId: string;
+  status: "confirmed" | "declined" | "__unknown__";
+  isFirstReply: boolean;
+}
+/** The signed-in caller joins the plan behind an invite link with their answer. No name is asked: the account is the guest. */
+export function answerInvite(input: AnswerInviteInput): Promise<AnswerInviteOutput> {
+  const { token, ...rest } = input;
+  return api.post<AnswerInviteOutput>(`/api/public/invites/${encodeURIComponent(String(token))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["confirmed","declined"]}}}) as AnswerInviteOutput);
+}
+
 export interface BlockPersonInput {
   userId: string;
 }
@@ -295,6 +310,26 @@ export interface GetGroupOutput {
 export function getGroup(input: GetGroupInput): Promise<GetGroupOutput> {
   const { id, ...rest } = input;
   return api.get<GetGroupOutput>(`/api/public/groups/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetInviteInput {
+  token: string;
+}
+export interface GetInviteOutput {
+  planId: string;
+  title: string;
+  inviterName: string | null;
+  date: string | null;
+  endDate: string | null;
+  time: string | null;
+  location: string | null;
+  goingCount: number;
+  myAnswer: "none" | "pending" | "confirmed" | "declined" | "organiser" | "__unknown__";
+}
+/** What a plan's invite link shows when it opens in the phone app, and whether the caller already answered. */
+export function getInvite(input: GetInviteInput): Promise<GetInviteOutput> {
+  const { token, ...rest } = input;
+  return api.get<GetInviteOutput>(`/api/public/invites/${encodeURIComponent(String(token))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"myAnswer":{"enum":["none","pending","confirmed","declined","organiser"]}}}) as GetInviteOutput);
 }
 
 export interface GetMeOutput {

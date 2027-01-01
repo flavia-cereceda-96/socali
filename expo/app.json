@@ -15,7 +15,10 @@
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
-      "bundleIdentifier": "com.socialcali.mobile"
+      "bundleIdentifier": "com.socialcali.mobile",
+      "associatedDomains": [
+        "applinks:socali.lovable.app"
+      ]
     },
     "web": {
       "bundler": "metro",

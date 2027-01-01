@@ -9,6 +9,7 @@ import { CalMascot } from "@/components/CalMascot";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
+import { goHomeAfterSignIn } from "@/lib/after-sign-in";
 import { readable } from "@/lib/layout";
 import { signIn } from "@/lib/supabase-auth";
 import { space } from "@/lib/theme";
@@ -34,7 +35,7 @@ export default function LoginScreen() {
     setProblem(null);
     try {
       await signIn(address, secret);
-      router.replace("/home");
+      goHomeAfterSignIn();
     } catch {
       setProblem(t("That email and password don't match an account. Check them and try again."));
     } finally {

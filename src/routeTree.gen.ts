@@ -24,6 +24,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as EventIdRouteImport } from './routes/event/$id'
 import { Route as PeopleIndexRouteImport } from './routes/people/index'
 import { Route as PersonUserIdRouteImport } from './routes/person/$userId'
@@ -53,6 +54,7 @@ import { Route as ApiPublicFriendRequestsIdRouteImport } from './routes/api/publ
 import { Route as ApiPublicFriendsBusyDaysRouteImport } from './routes/api/public/friends.busy-days'
 import { Route as ApiPublicFriendsCatchUpRouteImport } from './routes/api/public/friends.catch-up'
 import { Route as ApiPublicGroupsIdRouteImport } from './routes/api/public/groups.$id'
+import { Route as ApiPublicInvitesTokenRouteImport } from './routes/api/public/invites.$token'
 import { Route as ApiPublicMeAvatarRouteImport } from './routes/api/public/me.avatar'
 import { Route as ApiPublicMeHistoryRouteImport } from './routes/api/public/me.history'
 import { Route as ApiPublicPeopleIdRouteImport } from './routes/api/public/people.$id'
@@ -147,6 +149,12 @@ const WelcomeRoute = WelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAppleAppSiteAssociationRoute =
+  DotwellKnownAppleAppSiteAssociationRouteImport.update({
+    id: '/.well-known/apple-app-site-association',
+    path: '/.well-known/apple-app-site-association',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const EventIdRoute = EventIdRouteImport.update({
   id: '/event/$id',
   path: '/event/$id',
@@ -297,6 +305,11 @@ const ApiPublicGroupsIdRoute = ApiPublicGroupsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicGroupsRoute,
 } as any)
+const ApiPublicInvitesTokenRoute = ApiPublicInvitesTokenRouteImport.update({
+  id: '/api/public/invites/$token',
+  path: '/api/public/invites/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMeAvatarRoute = ApiPublicMeAvatarRouteImport.update({
   id: '/avatar',
   path: '/avatar',
@@ -411,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/event/$id': typeof EventIdRoute
   '/person/$userId': typeof PersonUserIdRoute
   '/people/': typeof PeopleIndexRoute
@@ -440,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
+  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRoute
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
@@ -475,6 +490,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/event/$id': typeof EventIdRoute
   '/person/$userId': typeof PersonUserIdRoute
   '/people': typeof PeopleIndexRoute
@@ -504,6 +520,7 @@ export interface FileRoutesByTo {
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
+  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRoute
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
@@ -540,6 +557,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
   '/welcome': typeof WelcomeRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/event/$id': typeof EventIdRoute
   '/person/$userId': typeof PersonUserIdRoute
   '/people/': typeof PeopleIndexRoute
@@ -569,6 +587,7 @@ export interface FileRoutesById {
   '/api/public/friends/busy-days': typeof ApiPublicFriendsBusyDaysRoute
   '/api/public/friends/catch-up': typeof ApiPublicFriendsCatchUpRoute
   '/api/public/groups/$id': typeof ApiPublicGroupsIdRouteWithChildren
+  '/api/public/invites/$token': typeof ApiPublicInvitesTokenRoute
   '/api/public/me/avatar': typeof ApiPublicMeAvatarRoute
   '/api/public/me/history': typeof ApiPublicMeHistoryRoute
   '/api/public/people/$id': typeof ApiPublicPeopleIdRoute
@@ -606,6 +625,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/welcome'
+    | '/.well-known/apple-app-site-association'
     | '/event/$id'
     | '/person/$userId'
     | '/people/'
@@ -635,6 +655,7 @@ export interface FileRouteTypes {
     | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
+    | '/api/public/invites/$token'
     | '/api/public/me/avatar'
     | '/api/public/me/history'
     | '/api/public/people/$id'
@@ -670,6 +691,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/welcome'
+    | '/.well-known/apple-app-site-association'
     | '/event/$id'
     | '/person/$userId'
     | '/people'
@@ -699,6 +721,7 @@ export interface FileRouteTypes {
     | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
+    | '/api/public/invites/$token'
     | '/api/public/me/avatar'
     | '/api/public/me/history'
     | '/api/public/people/$id'
@@ -734,6 +757,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/terms'
     | '/welcome'
+    | '/.well-known/apple-app-site-association'
     | '/event/$id'
     | '/person/$userId'
     | '/people/'
@@ -763,6 +787,7 @@ export interface FileRouteTypes {
     | '/api/public/friends/busy-days'
     | '/api/public/friends/catch-up'
     | '/api/public/groups/$id'
+    | '/api/public/invites/$token'
     | '/api/public/me/avatar'
     | '/api/public/me/history'
     | '/api/public/people/$id'
@@ -799,6 +824,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
   WelcomeRoute: typeof WelcomeRoute
+  DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   EventIdRoute: typeof EventIdRoute
   PersonUserIdRoute: typeof PersonUserIdRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
@@ -822,6 +848,7 @@ export interface RootRouteChildren {
   PeopleGroupsNewRoute: typeof PeopleGroupsNewRoute
   ApiPublicCommentsIdRoute: typeof ApiPublicCommentsIdRoute
   ApiPublicFriendRequestsIdRoute: typeof ApiPublicFriendRequestsIdRoute
+  ApiPublicInvitesTokenRoute: typeof ApiPublicInvitesTokenRoute
   ApiPublicPhotosIdRoute: typeof ApiPublicPhotosIdRoute
   ApiPublicDateOptionsIdVoteRoute: typeof ApiPublicDateOptionsIdVoteRoute
   ApiPublicIdeaOptionsIdVoteRoute: typeof ApiPublicIdeaOptionsIdVoteRoute
@@ -932,6 +959,13 @@ declare module '@tanstack/react-router' {
       path: '/welcome'
       fullPath: '/welcome'
       preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/apple-app-site-association': {
+      id: '/.well-known/apple-app-site-association'
+      path: '/.well-known/apple-app-site-association'
+      fullPath: '/.well-known/apple-app-site-association'
+      preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/event/$id': {
@@ -1136,6 +1170,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/groups/$id'
       preLoaderRoute: typeof ApiPublicGroupsIdRouteImport
       parentRoute: typeof ApiPublicGroupsRoute
+    }
+    '/api/public/invites/$token': {
+      id: '/api/public/invites/$token'
+      path: '/api/public/invites/$token'
+      fullPath: '/api/public/invites/$token'
+      preLoaderRoute: typeof ApiPublicInvitesTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/me/avatar': {
       id: '/api/public/me/avatar'
@@ -1413,6 +1454,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
   WelcomeRoute: WelcomeRoute,
+  DotwellKnownAppleAppSiteAssociationRoute:
+    DotwellKnownAppleAppSiteAssociationRoute,
   EventIdRoute: EventIdRoute,
   PersonUserIdRoute: PersonUserIdRoute,
   PeopleIndexRoute: PeopleIndexRoute,
@@ -1436,6 +1479,7 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleGroupsNewRoute: PeopleGroupsNewRoute,
   ApiPublicCommentsIdRoute: ApiPublicCommentsIdRoute,
   ApiPublicFriendRequestsIdRoute: ApiPublicFriendRequestsIdRoute,
+  ApiPublicInvitesTokenRoute: ApiPublicInvitesTokenRoute,
   ApiPublicPhotosIdRoute: ApiPublicPhotosIdRoute,
   ApiPublicDateOptionsIdVoteRoute: ApiPublicDateOptionsIdVoteRoute,
   ApiPublicIdeaOptionsIdVoteRoute: ApiPublicIdeaOptionsIdVoteRoute,

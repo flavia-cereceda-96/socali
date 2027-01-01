@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { supabase } from "@/integrations/supabase/client";
+import { goHomeAfterSignIn } from "@/lib/after-sign-in";
 import { identifyUser, track } from "@/lib/analytics";
 import { AUTH_LINK_PATH } from "@/lib/auth-link";
 import { success } from "@/lib/haptics";
@@ -137,7 +138,7 @@ export default function SignUpScreen() {
   const saveProfile = async () => {
     const saved = await savePendingProfile();
     success();
-    router.replace("/home");
+    goHomeAfterSignIn();
     if (!saved) toast.show({ message: t("Your photo or bio wasn't saved. Add it from your profile. 😕") });
   };
 
