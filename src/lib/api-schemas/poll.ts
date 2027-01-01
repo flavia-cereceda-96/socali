@@ -39,6 +39,16 @@ export const PollInput = z.object({
   // Reminders for people who haven't voted: the day before voting closes and the morning it closes. On by default.
   remindDayBefore: z.boolean().optional(),
   remindClosingDay: z.boolean().optional(),
+  // The organiser's own vote, sent with the poll so it opens with their vote in: for each question, the positions
+  // (from 0) of the options above that work for them. A question left out is not answered; an empty list is
+  // "none of these". Without it the organiser has not voted yet.
+  myVotes: z
+    .object({
+      dates: z.array(z.number().int().min(0)).max(MAX_DATE_OPTIONS).optional(),
+      times: z.array(z.number().int().min(0)).max(MAX_TIME_OPTIONS).optional(),
+      ideas: z.array(z.number().int().min(0)).max(MAX_IDEAS).optional(),
+    })
+    .optional(),
 });
 export type PollInput = z.infer<typeof PollInput>;
 

@@ -5,6 +5,7 @@ export type FriendRequest = NonNullable<GetMeOutput["friendRequests"]>[number];
 
 /** One thing on Home that waits for the person: a vote, winners to pick, an invitation to answer, a friend request. */
 export type WaitingItem =
+  // On my own poll (`plan.isMine`) nobody else is asking: I haven't voted in it yet.
   | { kind: "vote"; key: string; plan: Plan }
   // `closed`: the closing day is over. Otherwise everyone invited has voted before it.
   | { kind: "pick"; key: string; plan: Plan; closed: boolean }
@@ -24,15 +25,19 @@ export function waitingItems(plans: Plan[], requests: FriendRequest[], today: st
   const open = (plan: Plan) => plan.pollStatus === "open";
   const over = (plan: Plan) => !!plan.pollDeadline && plan.pollDeadline < today;
 
+  // My own poll is ready for its winners once the closing day is over or everyone invited has voted.
+  const ready = (plan: Plan) => plan.isMine && open(plan) && (over(plan) || plan.pollEveryoneVoted === true);
+
   const votes = plans
-    .filter((plan) => !plan.isMine && open(plan) && plan.myStatus === "pending" && !plan.pollVoted && !over(plan))
+    // A friend's poll I'm still to answer, or my own that I have not voted in and that is not yet waiting for its winners.
+    .filter((plan) => open(plan) && !plan.pollVoted && !over(plan) && (plan.isMine ? !ready(plan) : plan.myStatus === "pending"))
     .map((plan, at) => ({ plan, at }))
     // No closing day sorts last; equal days keep the order they came in.
     .sort((a, b) => (a.plan.pollDeadline ?? "9999").localeCompare(b.plan.pollDeadline ?? "9999") || a.at - b.at)
     .map(({ plan }): WaitingItem => ({ kind: "vote", key: `vote-${plan.id}`, plan }));
 
   const picks = plans
-    .filter((plan) => plan.isMine && open(plan) && (over(plan) || plan.pollEveryoneVoted === true))
+    .filter(ready)
     .map((plan): WaitingItem => ({ kind: "pick", key: `pick-${plan.id}`, plan, closed: over(plan) }));
 
   const answers = plans
@@ -47,4 +52,24 @@ export function waitingItems(plans: Plan[], requests: FriendRequest[], today: st
 /** The plans Home lists under "Waiting for you" in place of its coming-up lists: votes to give and invitations to answer. */
 export function waitingPlanIds(items: WaitingItem[]): Set<string> {
   return new Set(items.flatMap((item) => (item.kind === "vote" || item.kind === "answer" ? [item.plan.id] : [])));
+}
+
+/**
+ * A poll still running that has nothing waiting for the person: they voted, or the closing day is over and the
+ * organiser is picking. `closed`: the closing day is over.
+ */
+export type OpenPoll = { key: string; plan: Plan; closed: boolean };
+
+/**
+ * Home's "Open polls": every poll still open that the person is on and has not said no to, soonest closing first,
+ * so anyone can look at the votes so far and change their own until voting closes. Polls already listed under
+ * "Waiting for you" (a vote to give, winners to pick) are left out, so a plan shows once.
+ */
+export function openPolls(plans: Plan[], waiting: WaitingItem[], today: string): OpenPoll[] {
+  const listed = new Set(waiting.flatMap((item) => (item.kind === "friend" ? [] : [item.plan.id])));
+  return plans
+    .filter((plan) => plan.pollStatus === "open" && plan.myStatus !== "declined" && !listed.has(plan.id))
+    .map((plan, at) => ({ plan, at }))
+    .sort((a, b) => (a.plan.pollDeadline ?? "9999").localeCompare(b.plan.pollDeadline ?? "9999") || a.at - b.at)
+    .map(({ plan }) => ({ key: `poll-${plan.id}`, plan, closed: !!plan.pollDeadline && plan.pollDeadline < today }));
 }

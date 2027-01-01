@@ -163,36 +163,60 @@ export const Route = createFileRoute("/api/public/plans")({
           const row = event as EventRow;
 
           // The choices go in before anyone is invited, so the invitation never opens on an empty poll.
+          // The organiser's own vote names options by their place in the lists sent; the saved options are matched
+          // back by what they say, never by the order the database returns them in.
+          const mine = poll.myVotes;
+          const ticked = (places: number[] | undefined, at: number) =>
+            (places ?? []).includes(at);
+          const myDateIds: string[] = [];
+          const myTimeIds: string[] = [];
+          const myIdeaIds: string[] = [];
           if (poll.dates) {
-            const { error: optionError } = await supabase
+            const options = poll.dates.map((o) => ({
+              event_id: row.id,
+              proposed_date: o.date,
+              end_date: o.endDate && o.endDate > o.date ? o.endDate : null,
+              suggested_by: userId,
+            }));
+            const { data: saved, error: optionError } = await supabase
               .from("event_date_options")
-              .insert(
-                poll.dates.map((o) => ({
-                  event_id: row.id,
-                  proposed_date: o.date,
-                  end_date: o.endDate && o.endDate > o.date ? o.endDate : null,
-                  suggested_by: userId,
-                })),
-              );
+              .insert(options)
+              .select("id, proposed_date, end_date");
             if (optionError) throw optionError;
+            options.forEach((o, at) => {
+              const match = (saved ?? []).find(
+                (s) =>
+                  s.proposed_date === o.proposed_date &&
+                  (s.end_date ?? null) === o.end_date,
+              );
+              if (match && ticked(mine?.dates, at)) myDateIds.push(match.id);
+            });
           }
           if (poll.times) {
-            const { error: optionError } = await supabase
+            const options = poll.times.map((o) => ({
+              event_id: row.id,
+              start_time: o.time,
+              end_time: o.endTime ?? null,
+              suggested_by: userId,
+            }));
+            const { data: saved, error: optionError } = await supabase
               .from("event_time_options")
-              .insert(
-                poll.times.map((o) => ({
-                  event_id: row.id,
-                  start_time: o.time,
-                  end_time: o.endTime ?? null,
-                  suggested_by: userId,
-                })),
-              );
+              .insert(options)
+              .select("id, start_time, end_time");
             if (optionError) throw optionError;
+            options.forEach((o, at) => {
+              const match = (saved ?? []).find(
+                (s) =>
+                  s.start_time.slice(0, 5) === o.start_time &&
+                  (s.end_time ? s.end_time.slice(0, 5) : null) === o.end_time,
+              );
+              if (match && ticked(mine?.times, at)) myTimeIds.push(match.id);
+            });
           }
           if (poll.ideas) {
             // Ideas show oldest first, so each gets its own moment, in the order they were typed.
             const started = Date.now();
-            const { error: optionError } = await supabase
+            const { data: saved, error: optionError } = await supabase
               .from("event_what_options")
               .insert(
                 poll.ideas.map((title, i) => ({
@@ -201,8 +225,31 @@ export const Route = createFileRoute("/api/public/plans")({
                   suggested_by: userId,
                   created_at: new Date(started + i).toISOString(),
                 })),
-              );
+              )
+              .select("id, title");
             if (optionError) throw optionError;
+            poll.ideas.forEach((title, at) => {
+              const match = (saved ?? []).find((s) => s.title === title);
+              if (match && ticked(mine?.ideas, at)) myIdeaIds.push(match.id);
+            });
+          }
+
+          // The organiser votes first: the poll opens with their vote already in. A vote that fails to save leaves
+          // the plan made; Home then asks them to vote like anyone else.
+          let iVoted = false;
+          if (hasPoll(poll) && mine) {
+            const { error: voteError } = await supabase.rpc("send_poll_votes", {
+              _event_id: row.id,
+              _date_ids: myDateIds,
+              _time_ids: myTimeIds,
+              _what_ids: myIdeaIds,
+            });
+            if (voteError)
+              console.error(
+                "createPlan: the organiser's vote was not saved",
+                voteError.message,
+              );
+            else iVoted = true;
           }
 
           if (invitees.length > 0) {
@@ -253,6 +300,7 @@ export const Route = createFileRoute("/api/public/plans")({
               userId,
               undefined,
               me && row.creator_rsvp === "confirmed" ? [toPerson(me)] : [],
+              iVoted,
             ),
             planNumber: Math.max(count ?? 1, 1),
             invitedCount: invitees.length,

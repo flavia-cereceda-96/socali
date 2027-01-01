@@ -213,10 +213,12 @@ export const Route = createFileRoute("/api/public/plans/$id")({
           if (!event) throw apiError(404, "Plan not found");
           if (participantRead.error) throw participantRead.error;
           if (whatRead.error) throw whatRead.error;
-          const status =
-            event.poll_status === "open" || event.poll_status === "set"
-              ? event.poll_status
-              : null;
+          const status: "open" | "set" | null =
+            event.poll_status === "open"
+              ? "open"
+              : event.poll_status === "set"
+                ? "set"
+                : null;
           const open = status === "open";
           // The date poll only shows while the day is still open.
           if (!event.date_confirmed && optionRead.error) throw optionRead.error;

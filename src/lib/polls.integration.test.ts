@@ -430,6 +430,37 @@ describe.skipIf(!enabled)("live plan polls, in two phases", () => {
     expect(Array.isArray(((await call(o, "GET", "/me")).data as { friendRequests?: unknown }).friendRequests)).toBe(true);
   });
 
+  it("the organiser's vote goes in with the poll, and can be changed until voting closes", async () => {
+    const reply = await make({
+      title: "Organiser votes first",
+      poll: { ...POLL, ideasPickOne: false, deadline: day(2), myVotes: { dates: [1], times: [], ideas: [0, 1] } },
+    });
+    expect(reply.status).toBe(200);
+    expect(reply.data).toMatchObject({ pollStatus: "open", pollVoted: true });
+    const plan = await detail(o, reply.id);
+    expect(plan.poll).toMatchObject({ iVoted: true, votedCount: 1 });
+    // The second day, "none of these" for the time, both ideas.
+    expect(plan.dateOptions.map((d) => [d.date, d.myVote, d.yesCount])).toEqual([["2027-06-12", null, 0], ["2027-06-18", "yes", 1]]);
+    expect(plan.timeOptions.map((t) => t.yesCount)).toEqual([0, 0]);
+    expect(plan.ideas.map((i) => [i.title, i.yesCount])).toEqual([["Bowling", 1], ["Pizza night", 1]]);
+    // A vote is not an answer: the plan list shows it voted, and it never asks the organiser to vote again.
+    const listed = ((await call(o, "GET", "/plans", { from: "2027-01-01" })).data as { plans: { id: string; pollVoted?: boolean }[] }).plans.find((p) => p.id === reply.id);
+    expect(listed?.pollVoted).toBe(true);
+
+    // Changing the vote replaces it, and still counts once.
+    const first = plan.dateOptions[0]?.id ?? "";
+    expect((await call(o, "POST", `/plans/${reply.id}/votes`, { dateIds: [first], timeIds: [], ideaIds: [] })).status).toBe(200);
+    const changed = await detail(o, reply.id);
+    expect(changed.dateOptions.map((d) => d.yesCount)).toEqual([1, 0]);
+    expect(changed.ideas.map((i) => i.yesCount)).toEqual([0, 0]);
+    expect(changed.poll).toMatchObject({ iVoted: true, votedCount: 1 });
+
+    // Without a vote sent along, as older app versions do, the organiser has not voted yet.
+    const old = await make({ title: "No vote sent", poll: { ...POLL, deadline: day(2) } });
+    expect(old.data).toMatchObject({ pollVoted: false });
+    expect((await detail(o, old.id)).poll).toMatchObject({ iVoted: false, votedCount: 0 });
+  });
+
   it("guests can't read a plan's link any more; organisers can", async () => {
     const read = await rest(g, "GET", `event_invite_links?select=token&event_id=eq.${planId}`);
     expect(read.status === 200 ? (read.data as unknown[]).length : 0).toBe(0);

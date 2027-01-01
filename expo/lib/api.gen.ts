@@ -280,6 +280,20 @@ export interface CreatePlanInput {
     guestsCanAdd?: boolean;
     remindDayBefore?: boolean;
     remindClosingDay?: boolean;
+    myVotes?: {
+      /**
+       * @maxItems 6
+       */
+      dates?: number[];
+      /**
+       * @maxItems 6
+       */
+      times?: number[];
+      /**
+       * @maxItems 8
+       */
+      ideas?: number[];
+    };
   };
   location?: string;
   endDate?: string;

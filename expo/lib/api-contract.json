@@ -899,6 +899,38 @@
               },
               "remindClosingDay": {
                 "type": "boolean"
+              },
+              "myVotes": {
+                "type": "object",
+                "properties": {
+                  "dates": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "times": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "ideas": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                }
               }
             }
           },
@@ -6414,7 +6446,7 @@
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
     "src/lib/api-schemas/plan.ts": "sha256:75b160208d36c5d1bcc3ec1578094ebb438292306b8cd4a981779131893d36e1",
-    "src/lib/api-schemas/poll.ts": "sha256:43c927f865c2dd5066aeaefefa7fc7d12d0315e22feff4d4cacef80762400000",
+    "src/lib/api-schemas/poll.ts": "sha256:080a7bd9dcacc213ccc6c3d0b6624b6f526571c45dffa2cadb4bd256c6ed3248",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
@@ -6466,9 +6498,9 @@
     "src/routes/api/public/plans.$id.poll-options.ts": "sha256:bc48f5887df4cd85b9a8ea733d93d03cce5b9127372312d99cf457e474231ab0",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:19de14d6489cc8fb68006560f894818e729f98eda91c9cdd5aae1678506813ce",
     "src/routes/api/public/plans.$id.set.ts": "sha256:b1701cdc570f7155859823f44eb3074452718e61b870fec238df39e2fc945930",
-    "src/routes/api/public/plans.$id.ts": "sha256:cf6df5eb6e176bbb1fe0d67bed30b09dfde8fc10143a27727e28865315c89111",
+    "src/routes/api/public/plans.$id.ts": "sha256:8f391e370e88b8e70621b21ed10e5dfbb97681c88ab89d4248846759b6d79baf",
     "src/routes/api/public/plans.$id.votes.ts": "sha256:dc77095237d125f1e8d768f4a0db47f096f4d26e799baf22ba01a36b176903a4",
-    "src/routes/api/public/plans.ts": "sha256:697eba379fbfc0309056d86a29a0eead455d091c9d26bf24badf77e87ed76a2b",
+    "src/routes/api/public/plans.ts": "sha256:8f87505ee657f61bb492ccaa65540875771967e148dffe75a8a0c9983540f997",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/time-options.$id.vote.ts": "sha256:23efde59cb980518fb4294cfb23a72db1bfb4af372e0a11fe9ce079d349e7011",

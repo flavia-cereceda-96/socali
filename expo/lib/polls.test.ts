@@ -9,15 +9,18 @@ import {
   freeLegend,
   freeLevel,
   leaders,
+  ownVote,
   pollDraftProblem,
   pollPayload,
   tickNone,
   tickOption,
+  tickOwn,
   toggleDay,
   toggleTimeChip,
   voteShare,
   withVote,
   worksFor,
+  type PollPart,
 } from "./polls";
 
 const today = "2027-03-01";
@@ -79,7 +82,38 @@ test("only the ticked questions are sent", () => {
     guestsCanAdd: true,
     remindDayBefore: false,
     remindClosingDay: true,
+    myVotes: { times: [0, 1] },
   });
+});
+
+test("the organiser votes first: every option is theirs until they untick it, and the vote goes out with the poll", () => {
+  const draft = {
+    ...emptyPoll(),
+    parts: ["date", "what"] as PollPart[],
+    days: [day("2027-03-13"), day("2027-03-19", "2027-03-21")],
+    times: [{ label: null, start: "19:00", end: null }],
+    ideas: ["Bowling", "Picnic", "Cinema"],
+  };
+  // Only the questions asked are voted on.
+  expect(ownVote(draft)).toEqual({ days: [true, true], ideas: [true, true, true] });
+  const unticked = tickOwn(tickOwn(draft, "date", "2027-03-19|2027-03-21"), "what", "picnic");
+  expect(ownVote(unticked)).toEqual({ days: [true, false], ideas: [true, false, true] });
+  expect(pollPayload(unticked).myVotes).toEqual({ dates: [0], ideas: [0, 2] });
+  // A second tap ticks it again, and an option added later counts until it is unticked.
+  expect(ownVote(tickOwn(unticked, "what", "picnic")).ideas).toEqual([true, true, true]);
+  expect(ownVote({ ...unticked, days: [...unticked.days, day("2027-03-27")] }).days).toEqual([true, false, true]);
+  // Unticking everything is "none of these": an empty list, still a vote.
+  expect(pollPayload(tickOwn(unticked, "date", "2027-03-13|2027-03-13")).myVotes.dates).toEqual([]);
+});
+
+test("where friends pick just one idea, so does the organiser", () => {
+  const draft = { ...emptyPoll(), parts: ["what"] as PollPart[], ideas: ["Bowling", "Picnic", "Cinema"], pickOne: true };
+  expect(ownVote(draft).ideas).toEqual([true, false, false]);
+  const moved = tickOwn(draft, "what", "cinema");
+  expect(ownVote(moved).ideas).toEqual([false, false, true]);
+  expect(pollPayload(moved).myVotes).toEqual({ ideas: [2] });
+  // A tap on the picked idea clears the pick.
+  expect(ownVote(tickOwn(moved, "what", "cinema")).ideas).toEqual([false, false, false]);
 });
 
 test("calendar colours: green for most free, yellow for around half, peach for fewer", () => {

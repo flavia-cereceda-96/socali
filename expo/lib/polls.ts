@@ -8,15 +8,17 @@ export const MAX_IDEA_LENGTH = 80;
 export type PollPart = "date" | "time" | "what";
 export const POLL_PARTS: PollPart[] = ["date", "time", "what"];
 
-export type PollStep = "pick" | "friends" | PollPart | "closing";
+export type PollStep = "pick" | "friends" | PollPart | "mine" | "closing";
 
 /**
  * The steps of setting up a poll, in order. With a vote on the day, "who do you want there" comes right after
- * picking the questions, because the calendar that follows shows how many of those friends are free.
+ * picking the questions, because the calendar that follows shows how many of those friends are free. Once the
+ * options are in, the organiser votes first ("mine"), before the closing day.
  */
 export function pollSteps(parts: PollPart[]): PollStep[] {
   const chosen = POLL_PARTS.filter((part) => parts.includes(part));
-  return ["pick", ...(chosen.includes("date") ? (["friends"] as const) : []), ...chosen, "closing"];
+  if (chosen.length === 0) return ["pick", "closing"];
+  return ["pick", ...(chosen.includes("date") ? (["friends"] as const) : []), ...chosen, "mine", "closing"];
 }
 
 /** A day put to a vote; `last` is set when the option runs over several days, such as a trip. */
@@ -37,6 +39,11 @@ export type PollDraft = {
   remindDayBefore: boolean;
   remindClosingDay: boolean;
   guestsCanAdd: boolean;
+  /**
+   * The organiser's own vote, kept as the options that do NOT work for them, so every option, also one added
+   * later, counts as theirs until they untick it. Days and times by their dates and hours, ideas by their words.
+   */
+  notMine: { days: string[]; times: string[]; ideas: string[] };
 };
 
 export const emptyPoll = (): PollDraft => ({
@@ -50,6 +57,7 @@ export const emptyPoll = (): PollDraft => ({
   remindDayBefore: true,
   remindClosingDay: true,
   guestsCanAdd: false,
+  notMine: { days: [], times: [], ideas: [] },
 });
 
 export type TimeChip = "brunch" | "lunch" | "afternoon" | "evening";
@@ -78,8 +86,10 @@ export const clock = (at: Date) => `${String(at.getHours()).padStart(2, "0")}:${
 /** The ideas as they are sent: trimmed, empty ones dropped. */
 export const cleanIdeas = (ideas: string[]) => ideas.map((idea) => idea.trim()).filter(Boolean);
 
-const dayId = (d: DayDraft) => `${d.first}|${d.last && d.last > d.first ? d.last : d.first}`;
-const timeId = (o: { start: string; end: string | null }) => `${o.start}|${o.end ?? ""}`;
+/** What names an option in the organiser's own vote: a day by its dates, a time by its hours, an idea by its words. */
+export const dayId = (d: DayDraft) => `${d.first}|${d.last && d.last > d.first ? d.last : d.first}`;
+export const timeId = (o: { start: string; end: string | null }) => `${o.start}|${o.end ?? ""}`;
+export const ideaId = (idea: string) => idea.trim().toLowerCase();
 
 /** The first day anyone proposed, or null. */
 export const firstProposedDay = (draft: Pick<PollDraft, "parts" | "days">): string | null =>
@@ -127,8 +137,42 @@ export function toggleTimeChip(times: TimeDraft[], chip: TimeChip): TimeDraft[] 
   return [...times, { label: chip, start: preset.start, end: preset.end }];
 }
 
-/** What the poll sends to the server with the new plan. */
+/**
+ * The organiser's own vote: for each question asked, whether each option works for them, in the order the options
+ * are sent. Everything works until they untick it. Where friends pick just one idea, so does the organiser: the
+ * first idea they have not unticked.
+ */
+export function ownVote(draft: PollDraft): { days?: boolean[]; times?: boolean[]; ideas?: boolean[] } {
+  const out = draft.notMine;
+  const ideas = cleanIdeas(draft.ideas).map((idea) => !out.ideas.includes(ideaId(idea)));
+  const first = ideas.indexOf(true);
+  return {
+    ...(draft.parts.includes("date") ? { days: draft.days.map((d) => !out.days.includes(dayId(d))) } : {}),
+    ...(draft.parts.includes("time") ? { times: draft.times.map((o) => !out.times.includes(timeId(o))) } : {}),
+    ...(draft.parts.includes("what") ? { ideas: draft.pickOne ? ideas.map((_, at) => at === first) : ideas } : {}),
+  };
+}
+
+/**
+ * A tap on one of the organiser's own options: ticks or unticks it. Where just one idea may be picked, a tap on
+ * another idea moves the pick there and a tap on the picked one clears it.
+ */
+export function tickOwn(draft: PollDraft, part: PollPart, id: string): PollDraft {
+  const out = draft.notMine;
+  const flip = (ids: string[]) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+  if (part === "date") return { ...draft, notMine: { ...out, days: flip(out.days) } };
+  if (part === "time") return { ...draft, notMine: { ...out, times: flip(out.times) } };
+  if (!draft.pickOne) return { ...draft, notMine: { ...out, ideas: flip(out.ideas) } };
+  const all = cleanIdeas(draft.ideas).map(ideaId);
+  const picked = all[(ownVote(draft).ideas ?? []).indexOf(true)];
+  return { ...draft, notMine: { ...out, ideas: picked === id ? all : all.filter((other) => other !== id) } };
+}
+
+const places = (ticks: boolean[]) => ticks.flatMap((on, at) => (on ? [at] : []));
+
+/** What the poll sends to the server with the new plan, the organiser's own vote included. */
 export function pollPayload(draft: PollDraft) {
+  const mine = ownVote(draft);
   return {
     ...(draft.parts.includes("date")
       ? { dates: draft.days.map((d) => ({ date: d.first, ...(d.last && d.last > d.first ? { endDate: d.last } : {}) })) }
@@ -141,6 +185,11 @@ export function pollPayload(draft: PollDraft) {
     guestsCanAdd: draft.guestsCanAdd,
     remindDayBefore: draft.remindDayBefore,
     remindClosingDay: draft.remindClosingDay,
+    myVotes: {
+      ...(mine.days ? { dates: places(mine.days) } : {}),
+      ...(mine.times ? { times: places(mine.times) } : {}),
+      ...(mine.ideas ? { ideas: places(mine.ideas) } : {}),
+    },
   };
 }
 

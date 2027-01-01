@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { PollClosingStep } from "./PollClosingStep";
 import { PollDaysStep } from "./PollDaysStep";
 import { PollIdeasStep } from "./PollIdeasStep";
+import { PollMineStep } from "./PollMineStep";
 import { PollTimesStep } from "./PollTimesStep";
 import { StepBars, TickBox } from "./VoteParts";
 
@@ -44,6 +45,7 @@ type Picker = ComponentProps<typeof InvitePicker>;
 /**
  * The poll steps over the New plan screen: what to vote on, then one step per ticked part, then the closing day.
  * With a vote on the day, "Who do you want there?" comes before the calendar, which counts those friends' free days.
+ * Before the closing day the organiser votes first, so the poll opens with their vote in.
  * Every change lands in the draft and the invited friends the New plan screen holds, so going back or closing loses
  * nothing and there is one list of friends.
  */
@@ -202,6 +204,8 @@ export function PollSetup({
             <PollTimesStep draft={draft} onChange={onChange} />
           ) : step === "what" ? (
             <PollIdeasStep draft={draft} onChange={onChange} />
+          ) : step === "mine" ? (
+            <PollMineStep draft={draft} onChange={onChange} />
           ) : (
             <PollClosingStep draft={draft} onChange={onChange} />
           )}

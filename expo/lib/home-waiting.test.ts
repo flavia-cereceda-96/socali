@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { WAITING_SHOWN, waitingItems, waitingPlanIds, type FriendRequest } from "./home-waiting";
+import { WAITING_SHOWN, openPolls, waitingItems, waitingPlanIds, type FriendRequest } from "./home-waiting";
 import { pollSteps } from "./polls";
 
 type Plan = Parameters<typeof waitingItems>[0][number];
@@ -27,17 +27,18 @@ const request = (id: string): FriendRequest => ({ id, from: { userId: `u-${id}`,
 const keys = (plans: Plan[], requests: FriendRequest[] = []) => waitingItems(plans, requests, TODAY).map((item) => item.key);
 
 test("the poll steps put friends between the questions and the calendar, only with a vote on the day", () => {
-  expect(pollSteps(["date", "time", "what"])).toEqual(["pick", "friends", "date", "time", "what", "closing"]);
-  expect(pollSteps(["what", "date"])).toEqual(["pick", "friends", "date", "what", "closing"]);
-  expect(pollSteps(["time", "what"])).toEqual(["pick", "time", "what", "closing"]);
-  expect(pollSteps(["time"])).toEqual(["pick", "time", "closing"]);
+  expect(pollSteps(["date", "time", "what"])).toEqual(["pick", "friends", "date", "time", "what", "mine", "closing"]);
+  expect(pollSteps(["what", "date"])).toEqual(["pick", "friends", "date", "what", "mine", "closing"]);
+  // The organiser's own vote comes after the options and before the closing day.
+  expect(pollSteps(["time", "what"])).toEqual(["pick", "time", "what", "mine", "closing"]);
+  expect(pollSteps(["time"])).toEqual(["pick", "time", "mine", "closing"]);
   expect(pollSteps([])).toEqual(["pick", "closing"]);
 });
 
 test("Home lists votes, then winners to pick, then invitations, then friend requests", () => {
   const plans = [
     plan("invite", { date: "2027-01-16", dateConfirmed: true }),
-    plan("mine-closed", { isMine: true, myStatus: "confirmed", pollStatus: "open", pollDeadline: "2027-01-07", pollVotedCount: 7, pollPeopleCount: 8 }),
+    plan("mine-closed", { isMine: true, myStatus: "confirmed", pollStatus: "open", pollDeadline: "2027-01-07", pollVoted: true, pollVotedCount: 7, pollPeopleCount: 8 }),
     plan("vote-late", { pollStatus: "open", pollDeadline: "2027-01-20" }),
     plan("set", { date: "2027-03-12", endDate: "2027-03-14", dateConfirmed: true, pollStatus: "set" }),
     plan("vote-soon", { pollStatus: "open", pollDeadline: "2027-01-09" }),
@@ -76,7 +77,7 @@ test("a plan whose poll is open never asks for going", () => {
 });
 
 test("my own poll waits for winners only when voting is over or everyone invited has voted", () => {
-  const mine = { isMine: true, myStatus: "confirmed", pollStatus: "open" } as const;
+  const mine = { isMine: true, myStatus: "confirmed", pollStatus: "open", pollVoted: true } as const;
   expect(keys([plan("running", { ...mine, pollDeadline: "2027-01-20", pollEveryoneVoted: false })])).toEqual([]);
   expect(keys([plan("no-friends", { ...mine, pollDeadline: null })])).toEqual([]);
   const early = waitingItems([plan("all-in", { ...mine, pollDeadline: "2027-01-20", pollEveryoneVoted: true })], [], TODAY);
@@ -99,4 +100,37 @@ test("answered, declined and own plans don't wait, and only votes and invitation
 test("plans from a server that doesn't send poll fields are plain invitations", () => {
   const { pollStatus: _none, ...old } = plan("old", { date: "2027-02-01" });
   expect(keys([old as Plan])).toEqual(["answer-old"]);
+});
+
+test("my own poll asks for my vote until I send it, and not once it waits for its winners", () => {
+  const mine = { isMine: true, myStatus: "confirmed", pollStatus: "open" } as const;
+  expect(keys([plan("unvoted", { ...mine, pollDeadline: "2027-01-20" })])).toEqual(["vote-unvoted"]);
+  expect(keys([plan("voted", { ...mine, pollDeadline: "2027-01-20", pollVoted: true })])).toEqual([]);
+  // Everyone invited has voted, or the closing day is over: one row, for the winners.
+  expect(keys([plan("all-in", { ...mine, pollDeadline: "2027-01-20", pollEveryoneVoted: true })])).toEqual(["pick-all-in"]);
+  expect(keys([plan("over", { ...mine, pollDeadline: "2027-01-07" })])).toEqual(["pick-over"]);
+  // Mine and a friend's sort together, soonest closing first.
+  expect(keys([plan("mine", { ...mine, pollDeadline: "2027-01-20" }), plan("theirs", { pollStatus: "open", pollDeadline: "2027-01-09" })])).toEqual([
+    "vote-theirs",
+    "vote-mine",
+  ]);
+});
+
+test("Open polls lists every running poll that has nothing waiting, soonest closing first", () => {
+  const plans = [
+    plan("to-vote", { pollStatus: "open", pollDeadline: "2027-01-09" }),
+    plan("voted-late", { pollStatus: "open", pollDeadline: "2027-01-20", pollVoted: true }),
+    plan("mine", { isMine: true, myStatus: "confirmed", pollStatus: "open", pollDeadline: "2027-01-12", pollVoted: true, pollVotedCount: 3, pollPeopleCount: 8 }),
+    plan("mine-ready", { isMine: true, myStatus: "confirmed", pollStatus: "open", pollVoted: true, pollEveryoneVoted: true }),
+    plan("picking", { pollStatus: "open", pollDeadline: "2027-01-07", pollVoted: true }),
+    plan("missed", { pollStatus: "open", pollDeadline: "2027-01-06" }),
+    plan("declined", { pollStatus: "open", myStatus: "declined" }),
+    plan("set", { pollStatus: "set", date: "2027-02-01" }),
+    plan("plain", { date: "2027-02-02" }),
+  ];
+  const polls = openPolls(plans, waitingItems(plans, [], TODAY), TODAY);
+  // Votes to give and winners to pick stay under "Waiting for you"; set, declined and plain plans are no open polls.
+  expect(polls.map((poll) => poll.key)).toEqual(["poll-missed", "poll-picking", "poll-mine", "poll-voted-late"]);
+  expect(polls.map((poll) => poll.closed)).toEqual([true, true, false, false]);
+  expect(openPolls([], [], TODAY)).toEqual([]);
 });

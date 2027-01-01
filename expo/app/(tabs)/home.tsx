@@ -12,6 +12,7 @@ import { NEXT_PLAN_PAPERS, dayPapers } from "@/lib/day-colors";
 import { NotificationPrimer } from "@/components/os/NotificationPrimer";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
+import { OpenPolls } from "@/components/OpenPolls";
 import { WaitingForYou } from "@/components/WaitingForYou";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -21,7 +22,7 @@ import { getMe, listMemories, listPlans, respondToFriendRequest, respondToPlan, 
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
 import { datedDayLabel, dayKey, deviceTimeZone, pastDayLabel, splitByMonth, timeLabel, monthInSentence } from "@/lib/dates";
 import { success } from "@/lib/haptics";
-import { waitingItems, waitingPlanIds, type FriendRequest } from "@/lib/home-waiting";
+import { openPolls, waitingItems, waitingPlanIds, type FriendRequest } from "@/lib/home-waiting";
 import { readable } from "@/lib/layout";
 import { turnOnPush } from "@/lib/push";
 import { useTabScreenPadding } from "@/lib/tab-screen";
@@ -145,7 +146,10 @@ export default function HomeScreen() {
   const waiting = waitingItems(plans, data?.me.friendRequests ?? [], dayKey(new Date()));
   // Votes to give and invitations to answer show there instead of in the lists below.
   const waitingIds = waitingPlanIds(waiting);
-  const coming = plans.filter((p) => !waitingIds.has(p.id));
+  // Polls still running get their own block under it, so the votes so far are one tap away and each plan shows once.
+  const polls = openPolls(plans, waiting, dayKey(new Date()));
+  const pollIds = new Set(polls.map((poll) => poll.plan.id));
+  const coming = plans.filter((p) => !waitingIds.has(p.id) && !pollIds.has(p.id));
   const next = coming.find((p) => p.myStatus === "confirmed");
   const later = coming.filter((p) => p !== next);
   const { thisMonth, nextMonth, nextMonthName } = splitByMonth(later);
@@ -250,6 +254,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
       <WaitingForYou items={waiting} onAnswer={answer} onFriend={answerFriend} />
+      <OpenPolls polls={polls} />
       {data ? (
         <GettingStarted
           userId={data.me.me.userId}
