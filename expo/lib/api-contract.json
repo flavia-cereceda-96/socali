@@ -6300,7 +6300,7 @@
     "src/routes/api/public/plans.$id.poll-options.ts": "sha256:bc48f5887df4cd85b9a8ea733d93d03cce5b9127372312d99cf457e474231ab0",
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:19de14d6489cc8fb68006560f894818e729f98eda91c9cdd5aae1678506813ce",
     "src/routes/api/public/plans.$id.set.ts": "sha256:b1701cdc570f7155859823f44eb3074452718e61b870fec238df39e2fc945930",
-    "src/routes/api/public/plans.$id.ts": "sha256:d9fad7c97baa20a3bcb35b55140594b5f22e8c6b0181fc74fb3dfc81cafc9e70",
+    "src/routes/api/public/plans.$id.ts": "sha256:cf6df5eb6e176bbb1fe0d67bed30b09dfde8fc10143a27727e28865315c89111",
     "src/routes/api/public/plans.$id.votes.ts": "sha256:dc77095237d125f1e8d768f4a0db47f096f4d26e799baf22ba01a36b176903a4",
     "src/routes/api/public/plans.ts": "sha256:697eba379fbfc0309056d86a29a0eead455d091c9d26bf24badf77e87ed76a2b",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
