@@ -234,6 +234,14 @@ export function sampleBusyDays(friendIds: string[], from: string, to: string): L
   };
 }
 
+/** The same made-up busy days as whole busy days, for the calendar's hour view. */
+export function sampleBusyHours(friendIds: string[], from: string, to: string) {
+  return sampleBusyDays(friendIds, from, to).friends.map((friend) => ({
+    userId: friend.userId,
+    busy: friend.days.map((date) => ({ date, start: null, end: null })),
+  }));
+}
+
 export function sampleFriends(): ListFriendsOutput {
   return { friends: FRIENDS, requests: [] };
 }

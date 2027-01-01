@@ -33,6 +33,7 @@ export function MonthView({
   onSelect,
   weekStartsOnSunday,
   friendDots,
+  blocked,
   busyNames,
   holidays,
   longWeekends,
@@ -44,8 +45,13 @@ export function MonthView({
   selected: string;
   onSelect: (key: string) => void;
   weekStartsOnSunday: boolean;
-  /** Dot colour classes for the friends busy on a day; leave out when no friend is compared. */
+  /**
+   * Classes of the dot for each friend busy on a day: filled when busy all day, an outline when busy for some
+   * hours only. Leave out when no friend is compared.
+   */
   friendDots?: ReadonlyMap<string, readonly string[]>;
+  /** Days the person marked as unavailable as a whole; drawn on a quiet ground and read out with the day. */
+  blocked?: ReadonlySet<string>;
   /** The names of the friends busy on a day, read out with the day. */
   busyNames?: ReadonlyMap<string, string>;
   /** The public holidays of the month, by day; each takes the holiday paper and is read out with the day. */
@@ -169,6 +175,7 @@ export function MonthView({
             const holiday = holidays?.get(key);
             // A holiday keeps its own paper; any other day with plans takes the paper of its date.
             const paper = holiday ? holidayPaper.paper : hasPlans ? papers?.get(key) : undefined;
+            const isBlocked = blocked?.has(key) ?? false;
             // A long weekend is one band across its days, rounded where it starts, ends or meets the edge of the week.
             const inWeekend = longWeekends?.has(key) ?? false;
             const before = week[d - 1];
@@ -182,7 +189,7 @@ export function MonthView({
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={`${weekdayNames()[date.getDay()]} ${date.getDate()}${hasPlans ? t(", has plans") : ""}${
                   busy ? t(", {names} busy", { names: busy }) : ""
-                }${holiday ? `, ${holiday}` : ""}${inWeekend ? t(", long weekend") : ""}${
+                }${isBlocked ? t(", unavailable") : ""}${holiday ? `, ${holiday}` : ""}${inWeekend ? t(", long weekend") : ""}${
                   key === today ? t(", today") : ""
                 }`}
                 onPress={() => {
@@ -202,7 +209,7 @@ export function MonthView({
                 <View
                   className={cn(
                     "h-[40px] w-[40px] items-center justify-center rounded-full",
-                    paper,
+                    paper ?? (isBlocked ? "bg-secondary" : undefined),
                     isSelected && "bg-primary",
                   )}
                 >
@@ -211,6 +218,7 @@ export function MonthView({
                       "text-[17px] leading-[22px]",
                       // Papers are the same in both appearances, so their lettering is always ink.
                       paper && "text-ink",
+                      !paper && isBlocked && "text-muted-foreground line-through",
                       key === today && (paper ? "font-display" : "font-display text-primary"),
                       isSelected && "font-display text-primary-foreground",
                     )}
@@ -232,9 +240,9 @@ export function MonthView({
                 </View>
                 </View>
                 {friendDots ? (
-                  <View className="h-[6px] flex-row items-center gap-[3px]">
+                  <View className="h-[7px] flex-row items-center gap-[3px]">
                     {(friendDots.get(key) ?? []).map((dot) => (
-                      <View key={dot} className={cn("h-[6px] w-[6px] rounded-full", dot)} />
+                      <View key={dot} className={cn("h-[7px] w-[7px] rounded-full", dot)} />
                     ))}
                   </View>
                 ) : null}

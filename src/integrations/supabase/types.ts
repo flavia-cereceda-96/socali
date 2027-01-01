@@ -1206,6 +1206,45 @@ export type Database = {
           },
         ]
       }
+      unavailable_blocks: {
+        Row: {
+          created_at: string
+          day: string
+          end_time: string | null
+          id: string
+          label: string | null
+          start_time: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          end_time?: string | null
+          id?: string
+          label?: string | null
+          start_time?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          end_time?: string | null
+          id?: string
+          label?: string | null
+          start_time?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unavailable_blocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_blocks: {
         Row: {
           blocked_user_id: string
@@ -1440,6 +1479,15 @@ export type Database = {
         Args: { _friend_ids: string[]; _from: string; _to: string }
         Returns: {
           day: string
+          user_id: string
+        }[]
+      }
+      friend_busy_hours: {
+        Args: { _friend_ids: string[]; _from: string; _to: string }
+        Returns: {
+          day: string
+          end_time: string
+          start_time: string
           user_id: string
         }[]
       }

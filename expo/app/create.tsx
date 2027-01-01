@@ -26,6 +26,7 @@ import { useLoad } from "@/lib/useLoad";
 import { useT } from "@/lib/i18n";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HOUR = /^([01]\d|2[0-3]):00$/;
 
 const atTime = (hours: number) => new Date(2000, 0, 1, hours, 0);
 
@@ -33,7 +34,7 @@ export default function CreatePlanScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const params = useLocalSearchParams<{ date?: string; id?: string; invite?: string }>();
+  const params = useLocalSearchParams<{ date?: string; time?: string; id?: string; invite?: string }>();
   const editing = params.id;
   const [title, setTitle] = useState("");
   const [place, setPlace] = useState("");
@@ -44,10 +45,12 @@ export default function CreatePlanScreen() {
   const [spot, setSpot] = useState<Spot | null>(null);
   const [link, setLink] = useState("");
   const [linkName, setLinkName] = useState("");
-  const [timed, setTimed] = useState(false);
-  const [time, setTime] = useState(() => atTime(19));
+  // An hour tapped in the calendar's day view comes along as the start time.
+  const startHour = params.time && HOUR.test(params.time) && !params.id ? Number(params.time.slice(0, 2)) : null;
+  const [timed, setTimed] = useState(startHour !== null);
+  const [time, setTime] = useState(() => atTime(startHour ?? 19));
   const [ends, setEnds] = useState(false);
-  const [endTime, setEndTime] = useState(() => atTime(21));
+  const [endTime, setEndTime] = useState(() => (startHour !== null && startHour >= 22 ? new Date(2000, 0, 1, 23, 59) : atTime((startHour ?? 19) + 2)));
   // What friends vote on. The poll is set up in its own steps and kept here, so leaving them loses nothing.
   const [poll, setPoll] = useState<PollDraft>(emptyPoll);
   const [pollReady, setPollReady] = useState(false);

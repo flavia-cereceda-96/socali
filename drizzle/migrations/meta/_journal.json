@@ -176,6 +176,13 @@
       "when": 1798840015323,
       "tag": "0024_poll_options_only_for_questions_asked",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798845501611,
+      "tag": "0025_unavailable_blocks_and_busy_hours",
+      "breakpoints": true
     }
   ]
 }

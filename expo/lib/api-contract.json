@@ -1171,6 +1171,94 @@
       }
     },
     {
+      "name": "createUnavailable",
+      "method": "POST",
+      "path": "/api/public/unavailable",
+      "file": "src/routes/api/public/unavailable.ts",
+      "summary": "Marks a day, or hours of it, as unavailable for the caller, with an optional private label. Friends then see the caller as busy for that time and nothing else.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "date"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "start",
+          "end",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteGroup",
       "method": "DELETE",
       "path": "/api/public/groups/$id",
@@ -1322,6 +1410,43 @@
       "path": "/api/public/photos/$id",
       "file": "src/routes/api/public/photos.$id.ts",
       "summary": "Deletes one of the caller's own photos from a plan.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deleteUnavailable",
+      "method": "DELETE",
+      "path": "/api/public/unavailable/$id",
+      "file": "src/routes/api/public/unavailable.$id.ts",
+      "summary": "Removes one of the caller's unavailable blocks, so that time is free again.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -3675,6 +3800,112 @@
       }
     },
     {
+      "name": "listFriendBusyHours",
+      "method": "GET",
+      "path": "/api/public/friends/busy-hours",
+      "file": "src/routes/api/public/friends.busy-hours.ts",
+      "summary": "When each chosen friend is busy from `from` to `to`: the hours of plans they made or said yes to and of time they marked unavailable. A block without hours covers its whole day. Only the day and hours are returned, never what it is. People who are not the caller's accepted friends come back with nothing.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friendIds": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "friendIds",
+          "from",
+          "to"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friends": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "busy": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "date",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "userId",
+                "busy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "friends"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listFriends",
       "method": "GET",
       "path": "/api/public/friends",
@@ -4668,6 +4899,100 @@
         },
         "required": [
           "friends"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listUnavailable",
+      "method": "GET",
+      "path": "/api/public/unavailable",
+      "file": "src/routes/api/public/unavailable.ts",
+      "summary": "The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day. Nobody else can read these.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "start": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "end": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "date",
+                "start",
+                "end",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "blocks"
         ],
         "additionalProperties": false
       }
@@ -6448,6 +6773,7 @@
     "src/lib/api-schemas/plan.ts": "sha256:75b160208d36c5d1bcc3ec1578094ebb438292306b8cd4a981779131893d36e1",
     "src/lib/api-schemas/poll.ts": "sha256:080a7bd9dcacc213ccc6c3d0b6624b6f526571c45dffa2cadb4bd256c6ed3248",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
+    "src/lib/api-schemas/unavailable.ts": "sha256:ad5fe1e8a2b4b695b0ab57e01689c13a6c4ec3418b2f332ff8112cb0d8db9534",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
     "src/lib/deleteAccount.server.ts": "sha256:4b1e437f4fc303600850089d361da98cb57a611ac5021daa2f003c56e450e8db",
     "src/lib/holidays.server.ts": "sha256:f1b794c0c63d5aa882f57271a251186c443c12b4533413e6d2c070f252a2d3e1",
@@ -6465,6 +6791,7 @@
     "src/routes/api/public/date-options.$id.vote.ts": "sha256:5394e1b792d77e005aad5496977306d8849b029ef8dca081853050702a50fa8a",
     "src/routes/api/public/friend-requests.$id.ts": "sha256:fe367299ca6fbe94d500745b941a24fa505a39ca481b635d8c88e837ec267362",
     "src/routes/api/public/friends.busy-days.ts": "sha256:f2db66e1dd013d3a4151b5905cf0039b29c61be8c57f4deb32c6c65ea28a65a3",
+    "src/routes/api/public/friends.busy-hours.ts": "sha256:09a5f55d808ffc6edd75c6ef99f0a743cf95ed44c86edd6e6f7b9e1a26326955",
     "src/routes/api/public/friends.catch-up.ts": "sha256:2eeed846f0a9bdd44d19577b335e5455a4b5b1cfd936bc92a37148982ad25b20",
     "src/routes/api/public/friends.free-calendar.ts": "sha256:9e05c415cf6fc49d5d0e13cef2f5ad475734a954d9fddd740943a6a2bd8cf90a",
     "src/routes/api/public/friends.free-days.ts": "sha256:7ae14660f6fc2f49705d20ca2bcfb65ca7a232f56a7d4ffd543e9f1622eb5ae5",
@@ -6504,6 +6831,8 @@
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/time-options.$id.vote.ts": "sha256:23efde59cb980518fb4294cfb23a72db1bfb4af372e0a11fe9ce079d349e7011",
+    "src/routes/api/public/unavailable.$id.ts": "sha256:ee833c54678f7810c1f1ad5f6b2981fcb8d037fe2473ccd0535bd8a2960ad8c6",
+    "src/routes/api/public/unavailable.ts": "sha256:97c88de503ca9b1621f82c891b7fdeb2c57741fdf69d8a4db4d3394614f06ee7",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
     "src/start.ts": "sha256:84d2c640d11d27f496c05efcd5d33a8dfe23173b9283ca98f4f6c3475424a330"
   }

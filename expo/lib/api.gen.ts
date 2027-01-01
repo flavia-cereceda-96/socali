@@ -340,6 +340,24 @@ export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
   return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}}}}) as CreatePlanOutput);
 }
 
+export interface CreateUnavailableInput {
+  date: string;
+  start?: string;
+  end?: string;
+  label?: string;
+}
+export interface CreateUnavailableOutput {
+  id: string;
+  date: string;
+  start: string | null;
+  end: string | null;
+  label: string | null;
+}
+/** Marks a day, or hours of it, as unavailable for the caller, with an optional private label. Friends then see the caller as busy for that time and nothing else. */
+export function createUnavailable(input: CreateUnavailableInput): Promise<CreateUnavailableOutput> {
+  return api.post<CreateUnavailableOutput>(`/api/public/unavailable`, input);
+}
+
 export interface DeleteGroupInput {
   id: string;
 }
@@ -397,6 +415,18 @@ export interface DeletePlanPhotoOutput {
 export function deletePlanPhoto(input: DeletePlanPhotoInput): Promise<DeletePlanPhotoOutput> {
   const { id, ...rest } = input;
   return api.delete<DeletePlanPhotoOutput>(`/api/public/photos/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface DeleteUnavailableInput {
+  id: string;
+}
+export interface DeleteUnavailableOutput {
+  id: string;
+}
+/** Removes one of the caller's unavailable blocks, so that time is free again. */
+export function deleteUnavailable(input: DeleteUnavailableInput): Promise<DeleteUnavailableOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteUnavailableOutput>(`/api/public/unavailable/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface EndCalendarShareInput {
@@ -843,6 +873,30 @@ export function listFriendBusyDays(input: ListFriendBusyDaysInput): Promise<List
   return api.get<ListFriendBusyDaysOutput>(`/api/public/friends/busy-days` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface ListFriendBusyHoursInput {
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  friendIds: string[];
+  from: string;
+  to: string;
+}
+export interface ListFriendBusyHoursOutput {
+  friends: {
+    userId: string;
+    busy: {
+      date: string;
+      start: string | null;
+      end: string | null;
+    }[];
+  }[];
+}
+/** When each chosen friend is busy from `from` to `to`: the hours of plans they made or said yes to and of time they marked unavailable. A block without hours covers its whole day. Only the day and hours are returned, never what it is. People who are not the caller's accepted friends come back with nothing. */
+export function listFriendBusyHours(input: ListFriendBusyHoursInput): Promise<ListFriendBusyHoursOutput> {
+  return api.get<ListFriendBusyHoursOutput>(`/api/public/friends/busy-hours` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListFriendsOutput {
   friends: {
     userId: string;
@@ -1051,6 +1105,24 @@ export interface ListSharedCalendarPlansOutput {
 /** The plans, from `from` to `to`, of each chosen friend who shares calendars with the caller: what and when, for plans they made or said yes to. A friend who does not share calendars comes back with no plans. */
 export function listSharedCalendarPlans(input: ListSharedCalendarPlansInput): Promise<ListSharedCalendarPlansOutput> {
   return api.get<ListSharedCalendarPlansOutput>(`/api/public/calendar-shares/plans` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListUnavailableInput {
+  from: string;
+  to: string;
+}
+export interface ListUnavailableOutput {
+  blocks: {
+    id: string;
+    date: string;
+    start: string | null;
+    end: string | null;
+    label: string | null;
+  }[];
+}
+/** The time the caller marked as unavailable from `from` to `to`, with their private labels. A block without hours covers its whole day. Nobody else can read these. */
+export function listUnavailable(input: ListUnavailableInput): Promise<ListUnavailableOutput> {
+  return api.get<ListUnavailableOutput>(`/api/public/unavailable` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface MarkActivityReadOutput {

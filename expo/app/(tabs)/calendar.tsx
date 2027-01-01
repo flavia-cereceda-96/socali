@@ -2,30 +2,33 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 
+import { DayTimeline, type OwnBlock } from "@/components/DayTimeline";
 import { FriendAvailability } from "@/components/FriendAvailability";
+import { UnavailableSheet } from "@/components/UnavailableSheet";
 import { MonthView, type YearMonth } from "@/components/MonthView";
 import { PlanRow } from "@/components/PlanRow";
 import { LoadFailed } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
-import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToast } from "@/components/ui/Toast";
 import {
   getMe,
   listCalendarShares,
-  listFriendBusyDays,
+  listFriendBusyHours,
   listFriends,
   listHolidays,
   listPlans,
   listSharedCalendarPlans,
+  listUnavailable,
 } from "@/lib/api.gen";
-import { busyByDay, friendDot } from "@/lib/availability";
+import { busyMarks, busyOnDay, friendDot, friendRing } from "@/lib/availability";
 import { useDatePalette } from "@/lib/date-palette";
 import { DATE_PALETTES } from "@/lib/day-colors";
-import { dayKey, dayLabel, planDays, shortDate, timeLabel } from "@/lib/dates";
+import { datedDayLabel, dayKey, planDays, shortDate, timeLabel } from "@/lib/dates";
 import { syncHolidayCountryWithAccount, useHolidayCountry } from "@/lib/holiday-country";
 import { countryName, HOLIDAY_PAPERS, holidaysByDay, longWeekend, longWeekendDays } from "@/lib/holidays";
 import { readable } from "@/lib/layout";
-import { SAMPLE_HOLIDAY_COUNTRY, sampleBusyDays, sampleCalendar, sampleFriends, sampleHolidays, useSampleData } from "@/lib/sample-data";
+import { SAMPLE_HOLIDAY_COUNTRY, sampleBusyHours, sampleCalendar, sampleFriends, sampleHolidays, useSampleData } from "@/lib/sample-data";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 import { tabAction } from "@/lib/tabs";
 import { useLoad } from "@/lib/useLoad";
@@ -34,6 +37,7 @@ import { useLanguage, useT } from "@/lib/i18n";
 
 export default function CalendarScreen() {
   const t = useT();
+  const toast = useToast();
   const holidayPaper = HOLIDAY_PAPERS[useDatePalette()];
   const padding = useTabScreenPadding();
   const [selected, setSelected] = useState(() => dayKey(new Date()));
@@ -79,16 +83,38 @@ export default function CalendarScreen() {
   const friends = friendList.data ?? [];
   const busy = useLoad(`calendar-busy-${from}-${compared.join(",")}${sample ? "-sample" : ""}`, async () => {
     if (compared.length === 0) return [];
-    if (sample) return sampleBusyDays(compared, from, to).friends;
-    return (await listFriendBusyDays({ friendIds: compared, from, to })).friends;
+    if (sample) return sampleBusyHours(compared, from, to);
+    return (await listFriendBusyHours({ friendIds: compared, from, to })).friends;
   });
-  const busyDays = useMemo(() => busyByDay(compared, busy.data ?? []), [compared, busy.data]);
+  // Only when a friend is busy comes back, never with what: a filled dot for a whole day, an outline for some hours.
+  const marks = useMemo(() => busyMarks(compared, busy.data ?? []), [compared, busy.data]);
   const firstName = (id: string) => friends.find((friend) => friend.userId === id)?.name.split(" ")[0] ?? "";
-  const friendDots = new Map([...busyDays].map(([day, places]) => [day, places.map(friendDot)]));
-  const busyNames = new Map(
-    [...busyDays].map(([day, places]) => [day, places.map((place) => firstName(compared[place] ?? "")).join(", ")]),
+  const friendDots = new Map(
+    [...marks].map(([day, list]) => [
+      day,
+      list.map(({ place, whole }) => (whole ? friendDot(place) : `border-[1.5px] ${friendRing(place)}`)),
+    ]),
   );
-  const busyOnSelected = busyDays.get(selected) ?? [];
+  const busyNames = new Map(
+    [...marks].map(([day, list]) => [day, list.map(({ place }) => firstName(compared[place] ?? "")).join(", ")]),
+  );
+  const busyOnSelected = useMemo(() => busyOnDay(compared, busy.data ?? [], selected), [compared, busy.data, selected]);
+
+  // Time the person marked as unavailable: theirs alone, label included.
+  const own = useLoad(`calendar-unavailable-${from}${sample ? "-sample" : ""}`, async () =>
+    sample ? [] : (await listUnavailable({ from, to })).blocks,
+  );
+  const ownBlocks = own.data ?? [];
+  const blockedDays = useMemo(
+    () => new Set((own.data ?? []).filter((block) => !block.start || !block.end).map((block) => block.date)),
+    [own.data],
+  );
+  const [marking, setMarking] = useState<string | null>(null);
+  const [opened, setOpened] = useState<OwnBlock | null>(null);
+  const closeSheet = () => {
+    setMarking(null);
+    setOpened(null);
+  };
 
   // Friends who agreed to share calendars show their plans by name; everyone else stays a dot.
   const shareList = useLoad(`calendar-shares${sample ? "-sample" : ""}`, async () =>
@@ -115,6 +141,8 @@ export default function CalendarScreen() {
   // Every booked day in the month sits on the same paper from the person's colour set, as do its plans' cards.
   const colorSet = useDatePalette();
   const paper = DATE_PALETTES[colorSet][0];
+  const kindPapers = { friends: paper, solo: DATE_PALETTES[colorSet][1], pending: DATE_PALETTES[colorSet][3] };
+  const declined = dayPlans.filter((plan) => plan.myStatus === "declined");
   const dayPaper = useMemo(() => new Map([...marked].map((day) => [day, paper])), [marked, paper]);
 
   const header = (
@@ -128,6 +156,7 @@ export default function CalendarScreen() {
         onSelect={setSelected}
         weekStartsOnSunday={data?.weekStartsOnSunday ?? false}
         friendDots={compared.length > 0 ? friendDots : undefined}
+        blocked={blockedDays}
         busyNames={busyNames}
         holidays={holidays}
         longWeekends={longWeekends}
@@ -156,9 +185,30 @@ export default function CalendarScreen() {
         <LoadFailed what={t("public holidays")} onRetry={() => void holidayLoad.reload()} />
       ) : null}
       {failed ? <LoadFailed what={t("this month's plans")} onRetry={() => void reload()} /> : null}
-      <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
-        {dayLabel(selected)}
-      </Text>
+      {own.failed ? <LoadFailed what={t("your unavailable time")} onRetry={() => void own.reload()} /> : null}
+      <View className="mb-stack mt-group flex-row items-center gap-item">
+        <View className="flex-1">
+          <Text accessibilityRole="header" className="font-display text-[17px] leading-[22px]">
+            {datedDayLabel(selected)}
+          </Text>
+          <Text className="text-[13px] leading-[18px] text-muted-foreground">
+            {t("Tap an empty hour to make a plan there.")}
+          </Text>
+        </View>
+        {sample ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Mark {day} as unavailable", { day: shortDate(selected) })}
+            onPress={() => {
+              setOpened(null);
+              setMarking(selected);
+            }}
+            className="min-h-[44px] items-center justify-center rounded-full bg-secondary px-inset active:opacity-60"
+          >
+            <Text className="font-strong text-[15px] leading-[20px]">{t("Mark unavailable")}</Text>
+          </Pressable>
+        )}
+      </View>
       {holidayOnSelected || weekend ? (
         <View className={cn("mb-inset gap-stack rounded-card p-inset", holidayPaper.paper)}>
           {holidayOnSelected ? (
@@ -201,9 +251,11 @@ export default function CalendarScreen() {
                   <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground">
                     {theirs && theirs.length > 0
                       ? t("{name}'s plans", { name: firstName(id) })
-                      : busyOnSelected.includes(place)
-                        ? t("{name} is busy", { name: firstName(id) })
-                        : t("{name} is free", { name: firstName(id) })}
+                      : busyOnSelected.whole.includes(place)
+                        ? t("{name} is busy all day", { name: firstName(id) })
+                        : busyOnSelected.hours.some((hours) => hours.place === place)
+                          ? t("{name} is busy part of the day", { name: firstName(id) })
+                          : t("{name} is free", { name: firstName(id) })}
                   </Text>
                 </View>
                 {theirs?.map((plan, index) => (
@@ -218,6 +270,28 @@ export default function CalendarScreen() {
           })}
         </View>
       ) : null}
+      <DayTimeline
+        day={selected}
+        plans={dayPlans}
+        blocks={ownBlocks.filter((block) => block.date === selected)}
+        friendHours={
+          busy.failed ? [] : busyOnSelected.hours.map((hours) => ({ ...hours, name: firstName(compared[hours.place] ?? "") }))
+        }
+        friendsAllDay={
+          busy.failed ? [] : busyOnSelected.whole.map((place) => ({ place, name: firstName(compared[place] ?? "") }))
+        }
+        papers={kindPapers}
+        isToday={selected === dayKey(new Date())}
+        onBlock={(block) => {
+          setOpened(block);
+          setMarking(block.date);
+        }}
+      />
+      {declined.length > 0 ? (
+        <Text accessibilityRole="header" className="mb-stack mt-group font-display text-[17px] leading-[22px]">
+          {t("Declined")}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -230,21 +304,33 @@ export default function CalendarScreen() {
       <FlatList
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        data={dayPlans}
+        data={declined}
         keyExtractor={(plan) => plan.id}
-        renderItem={({ item }) => <PlanRow plan={item} papers={item.date ? { [item.date]: paper } : undefined} />}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          <View className="items-start gap-item">
-            <Text className="text-[17px] leading-[22px] text-muted-foreground">{t("Nothing planned for this day.")}</Text>
-            <Button variant="tinted" onPress={() => router.push({ pathname: "/create", params: { date: selected } })}>
-              {t("Plan something")}
-            </Button>
+        renderItem={({ item }) => (
+          // Plans the person said no to stay in sight, out of the hours and faded.
+          <View className="opacity-50">
+            <PlanRow plan={item} papers={item.date ? { [item.date]: paper } : undefined} />
           </View>
-        }
+        )}
+        ListHeaderComponent={header}
         contentContainerStyle={[readable, padding, { paddingHorizontal: 20 }]}
       />
       <TabActionFab action={tabAction} />
+      <UnavailableSheet
+        day={marking}
+        block={opened}
+        onClose={closeSheet}
+        onSaved={(block) => {
+          own.setData([...ownBlocks, block]);
+          closeSheet();
+          toast.show({ message: t("Marked as unavailable 🌙") });
+        }}
+        onRemoved={(id) => {
+          own.setData(ownBlocks.filter((block) => block.id !== id));
+          closeSheet();
+          toast.show({ message: t("You're available again ✅") });
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }
