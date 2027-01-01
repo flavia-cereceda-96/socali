@@ -8,6 +8,17 @@ export const MAX_IDEA_LENGTH = 80;
 export type PollPart = "date" | "time" | "what";
 export const POLL_PARTS: PollPart[] = ["date", "time", "what"];
 
+export type PollStep = "pick" | "friends" | PollPart | "closing";
+
+/**
+ * The steps of setting up a poll, in order. With a vote on the day, "who do you want there" comes right after
+ * picking the questions, because the calendar that follows shows how many of those friends are free.
+ */
+export function pollSteps(parts: PollPart[]): PollStep[] {
+  const chosen = POLL_PARTS.filter((part) => parts.includes(part));
+  return ["pick", ...(chosen.includes("date") ? (["friends"] as const) : []), ...chosen, "closing"];
+}
+
 /** A day put to a vote; `last` is set when the option runs over several days, such as a trip. */
 export type DayDraft = { first: string; last: string | null };
 /** A time put to a vote, as 19:00; `end` is optional. `label` is the quick chip it came from, if any. */

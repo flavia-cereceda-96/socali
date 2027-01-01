@@ -23,7 +23,8 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
   if (partError) throw partError;
 
   const personIds = new Set<string>();
-  for (const e of rows) if (e.creator_rsvp === "confirmed") personIds.add(e.created_by);
+  // Organisers are named on Home ("Maya wants your vote"), going or not.
+  for (const e of rows) personIds.add(e.created_by);
   for (const p of participants ?? []) if (p.status === "confirmed") personIds.add(p.user_id);
   const people = new Map<string, PersonRow>();
   if (personIds.size > 0) {
@@ -48,6 +49,18 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
     for (const v of voters ?? []) voted.add(v.event_id);
   }
 
+  // The organiser's own open polls carry how far the vote is, so Home can say when it is time to pick the winners.
+  const progress = new Map<string, { voted: number; people: number; everyone: boolean }>();
+  await Promise.all(
+    rows
+      .filter((e) => e.poll_status === "open" && e.created_by === userId)
+      .map(async (e) => {
+        const { data, error } = await supabase.rpc("plan_poll_progress", { _event_id: e.id });
+        if (error) throw error;
+        progress.set(e.id, pollProgress(data, (participants ?? []).filter((p) => p.event_id === e.id && p.user_id !== userId && p.status !== "declined").length));
+      }),
+  );
+
   return rows.flatMap((e) => {
     const mine = (participants ?? []).filter((p) => p.event_id === e.id);
     const myStatus = mine.find((p) => p.user_id === userId)?.status;
@@ -61,8 +74,26 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
       const person = people.get(id);
       return person ? [toPerson(person)] : [];
     });
-    return [toPlan(e, userId, myStatus, going, voted.has(e.id))];
+    const organiser = people.get(e.created_by);
+    return [
+      toPlan(e, userId, myStatus, going, voted.has(e.id), {
+        organizerName: organiser ? toPerson(organiser).name : undefined,
+        progress: progress.get(e.id),
+      }),
+    ];
   });
+}
+
+/**
+ * Reads the vote's progress as the database reports it. `invited` is the number of people with an account on the
+ * plan who haven't declined. Everyone has voted when nobody invited is missing and at least one friend is in.
+ */
+export function pollProgress(raw: unknown, invited: number): { voted: number; people: number; everyone: boolean } {
+  const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  const missing = Array.isArray(data["missingIds"]) ? data["missingIds"].length : 0;
+  const friends = invited + count(data["linkVoters"]);
+  return { voted: count(data["voted"]), people: count(data["people"]), everyone: friends > 0 && missing === 0 };
 }
 
 /** Every dated plan the caller made or answered, split into coming up and past as of `today`. */

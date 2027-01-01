@@ -12,14 +12,16 @@ import { NEXT_PLAN_PAPERS, dayPapers } from "@/lib/day-colors";
 import { NotificationPrimer } from "@/components/os/NotificationPrimer";
 import { LoadFailed, RowsSkeleton } from "@/components/ScreenStates";
 import { TabActionFab } from "@/components/tab-action";
+import { WaitingForYou } from "@/components/WaitingForYou";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { trackRsvp } from "@/lib/analytics";
-import { getMe, listMemories, listPlans, respondToPlan, updateMe, type ListMemoriesOutput } from "@/lib/api.gen";
+import { track, trackRsvp } from "@/lib/analytics";
+import { getMe, listMemories, listPlans, respondToFriendRequest, respondToPlan, updateMe, type ListMemoriesOutput } from "@/lib/api.gen";
 import { setPendingFriendRequests, setUnreadActivity, useUnreadActivity } from "@/lib/badges";
 import { datedDayLabel, dayKey, deviceTimeZone, pastDayLabel, splitByMonth, timeLabel, monthInSentence } from "@/lib/dates";
 import { success } from "@/lib/haptics";
+import { waitingItems, waitingPlanIds, type FriendRequest } from "@/lib/home-waiting";
 import { readable } from "@/lib/layout";
 import { turnOnPush } from "@/lib/push";
 import { useTabScreenPadding } from "@/lib/tab-screen";
@@ -138,9 +140,12 @@ export default function HomeScreen() {
   );
 
   const plans = data?.plans ?? [];
-  // An open poll waits for a vote, and leaves this list once the vote is in, until the plan is set.
-  const waiting = plans.filter((p) => !p.isMine && p.myStatus === "pending" && !(p.pollStatus === "open" && p.pollVoted));
-  const coming = plans.filter((p) => !waiting.includes(p));
+  // Everything that waits for the person, in one block. A server from before friend requests came with the profile
+  // leaves them out: read as none.
+  const waiting = waitingItems(plans, data?.me.friendRequests ?? [], dayKey(new Date()));
+  // Votes to give and invitations to answer show there instead of in the lists below.
+  const waitingIds = waitingPlanIds(waiting);
+  const coming = plans.filter((p) => !waitingIds.has(p.id));
   const next = coming.find((p) => p.myStatus === "confirmed");
   const later = coming.filter((p) => p !== next);
   const { thisMonth, nextMonth, nextMonthName } = splitByMonth(later);
@@ -179,12 +184,36 @@ export default function HomeScreen() {
     });
     try {
       trackRsvp(await respondToPlan({ id: plan.id, status }));
+      track("home_action_done", { action: status === "confirmed" ? "going" : "cant_go" });
       if (status === "confirmed") success();
       toast.show({ message: status === "confirmed" ? t("You're going to {title} 🎉", { title: plan.title }) : t("Declined {title}", { title: plan.title }) });
       void reload();
     } catch {
       setData(before);
       toast.show({ message: t("Your reply wasn't saved. Try again. 😕") });
+    }
+  };
+
+  const answerFriend = async (request: FriendRequest, accept: boolean) => {
+    const before = data;
+    if (!before) return;
+    const left = (before.me.friendRequests ?? []).filter((r) => r.id !== request.id);
+    const count = Math.max(0, before.me.pendingFriendRequests - 1);
+    // Gone at once, and the Friends tab's badge with it; both come back if saving fails.
+    setData({
+      ...before,
+      me: { ...before.me, friendRequests: left, pendingFriendRequests: count, friendCount: before.me.friendCount + (accept ? 1 : 0) },
+    });
+    setPendingFriendRequests(count);
+    try {
+      await respondToFriendRequest({ id: request.id, accept });
+      track("home_action_done", { action: accept ? "friend_accepted" : "friend_declined" });
+      if (accept) success();
+      toast.show({ message: accept ? t("You and {name} are now friends 🤝", { name: request.from.name }) : t("Request declined") });
+    } catch {
+      setData(before);
+      setPendingFriendRequests(before.me.pendingFriendRequests);
+      toast.show({ message: t("That didn't go through. Try again. 😕") });
     }
   };
 
@@ -220,6 +249,7 @@ export default function HomeScreen() {
           <NextPlan plan={next} />
         </View>
       ) : null}
+      <WaitingForYou items={waiting} onAnswer={answer} onFriend={answerFriend} />
       {data ? (
         <GettingStarted
           userId={data.me.me.userId}
@@ -231,18 +261,6 @@ export default function HomeScreen() {
             plansMade: data.me.plansMade ?? 0,
           }}
         />
-      ) : null}
-      {waiting.length > 0 ? (
-        <View className="mt-group">
-          <Text accessibilityRole="header" className="font-display text-[17px] leading-[22px]">
-            {t("Needs your reply")}
-          </Text>
-          <View className="mt-stack">
-            {waiting.map((plan) => (
-              <PlanRow key={plan.id} plan={plan} papers={papers} onAnswer={answer} />
-            ))}
-          </View>
-        </View>
       ) : null}
     </View>
   );

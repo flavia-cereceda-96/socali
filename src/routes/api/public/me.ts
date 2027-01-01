@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import type { Database } from "@/integrations/supabase/types";
 import { apiDelete, apiError, apiGet, apiHandlers, apiPatch } from "@/lib/api-route";
 import { CountryCode } from "@/lib/api-schemas/holidays";
-import { Person, toPerson } from "@/lib/api-schemas/person";
+import { Person, toPerson, type PersonRow } from "@/lib/api-schemas/person";
 
 const Me = z.object({
   me: Person,
@@ -28,7 +28,11 @@ const Me = z.object({
   plansMade: z.number().int(),
   pendingFriendRequests: z.number().int(),
   unreadActivity: z.number().int(),
+  /** The newest friend requests waiting for the caller's answer, for Home; `pendingFriendRequests` counts them all. */
+  friendRequests: z.array(z.object({ id: z.uuid(), from: Person })).optional(),
 });
+
+const REQUESTS_SHOWN = 20;
 
 function isTimeZone(value: string): boolean {
   try {
@@ -41,7 +45,7 @@ function isTimeZone(value: string): boolean {
 
 async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promise<z.input<typeof Me>> {
   // One round trip's wait for all four, not four: Home and Calendar both open with this.
-  const [profileRead, friendRead, pendingRead, unreadRead, sentRead, madeRead] = await Promise.all([
+  const [profileRead, friendRead, pendingRead, unreadRead, sentRead, madeRead, requestRead] = await Promise.all([
     supabase
       .from("profiles")
       .select("user_id, username, display_name, avatar_url, bio, invite_to, email, email_notifications, push_notifications, week_starts_on, preferred_language, notification_timezone, holiday_country")
@@ -60,6 +64,14 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
       .eq("is_read", false),
     supabase.from("friends").select("id", { count: "exact", head: true }).eq("status", "pending").eq("user_id", userId),
     supabase.from("events").select("id", { count: "exact", head: true }).eq("created_by", userId),
+    supabase
+      .from("friends")
+      .select("id, user_id")
+      .eq("status", "pending")
+      .eq("friend_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .limit(REQUESTS_SHOWN),
   ]);
   const profile = profileRead.data;
   if (profileRead.error) throw profileRead.error;
@@ -69,6 +81,16 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
   if (unreadRead.error) throw unreadRead.error;
   if (sentRead.error) throw sentRead.error;
   if (madeRead.error) throw madeRead.error;
+  if (requestRead.error) throw requestRead.error;
+  const askers = new Map<string, PersonRow>();
+  if ((requestRead.data ?? []).length > 0) {
+    const { data: profiles, error } = await supabase
+      .from("profiles")
+      .select("user_id, username, display_name, avatar_url")
+      .in("user_id", (requestRead.data ?? []).map((r) => r.user_id));
+    if (error) throw error;
+    for (const p of profiles ?? []) askers.set(p.user_id, p);
+  }
   const friendCount = friendRead.count;
   const pending = pendingRead.count;
   const unread = unreadRead.count;
@@ -89,6 +111,10 @@ async function loadMe(supabase: SupabaseClient<Database>, userId: string): Promi
     plansMade: madeRead.count ?? 0,
     pendingFriendRequests: pending ?? 0,
     unreadActivity: unread ?? 0,
+    friendRequests: (requestRead.data ?? []).flatMap((r) => {
+      const person = askers.get(r.user_id);
+      return person ? [{ id: r.id, from: toPerson(person) }] : [];
+    }),
   };
 }
 

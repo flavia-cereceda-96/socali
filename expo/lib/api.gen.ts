@@ -314,6 +314,10 @@ export interface CreatePlanOutput {
   pollStatus?: ("open" | "set" | "__unknown__") | null;
   pollVoted?: boolean;
   pollDeadline?: string | null;
+  organizerName?: string;
+  pollVotedCount?: number;
+  pollPeopleCount?: number;
+  pollEveryoneVoted?: boolean;
   planNumber: number;
   invitedCount: number;
 }
@@ -482,6 +486,15 @@ export interface GetMeOutput {
   plansMade: number;
   pendingFriendRequests: number;
   unreadActivity: number;
+  friendRequests?: {
+    id: string;
+    from: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+  }[];
 }
 /** The caller's own profile and what is waiting for them. */
 export function getMe(): Promise<GetMeOutput> {
@@ -517,6 +530,10 @@ export interface GetMyPlanHistoryOutput {
     pollStatus?: ("open" | "set" | "__unknown__") | null;
     pollVoted?: boolean;
     pollDeadline?: string | null;
+    organizerName?: string;
+    pollVotedCount?: number;
+    pollPeopleCount?: number;
+    pollEveryoneVoted?: boolean;
   }[];
   nextOffset: number | null;
 }
@@ -573,6 +590,10 @@ export interface GetPlanOutput {
     pollStatus?: ("open" | "set" | "__unknown__") | null;
     pollVoted?: boolean;
     pollDeadline?: string | null;
+    organizerName?: string;
+    pollVotedCount?: number;
+    pollPeopleCount?: number;
+    pollEveryoneVoted?: boolean;
   };
   notes: string | null;
   linkUrl: string | null;
@@ -980,6 +1001,10 @@ export interface ListPlansOutput {
     pollStatus?: ("open" | "set" | "__unknown__") | null;
     pollVoted?: boolean;
     pollDeadline?: string | null;
+    organizerName?: string;
+    pollVotedCount?: number;
+    pollPeopleCount?: number;
+    pollEveryoneVoted?: boolean;
   }[];
 }
 /** Plans the caller made or is invited to, soonest first; declined invitations are left out. */
@@ -1377,6 +1402,15 @@ export interface UpdateMeOutput {
   plansMade: number;
   pendingFriendRequests: number;
   unreadActivity: number;
+  friendRequests?: {
+    id: string;
+    from: {
+      userId: string;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+    };
+  }[];
 }
 /** Changes the caller's profile and preferences; fields left out stay as they are. */
 export function updateMe(input: UpdateMeInput = {}): Promise<UpdateMeOutput> {

@@ -236,19 +236,6 @@ export default function CreatePlanScreen() {
           returnKeyType="done"
         />
 
-        {!editing && friends && friends.friends.length > 0 ? (
-          <View className="mt-group">
-            <Text className="mb-stack font-strong text-[13px] leading-[18px]">{t("Invite friends")}</Text>
-            <InvitePicker
-              friends={friends.friends}
-              groups={groups?.groups ?? []}
-              chosen={invited}
-              onChange={setInvited}
-              groupMemberIds={groupMemberIds}
-            />
-          </View>
-        ) : null}
-
         <View className="mt-group gap-item">
           {dayOpen ? (
             <Text className="text-[17px] leading-[22px] text-muted-foreground">
@@ -289,6 +276,19 @@ export default function CreatePlanScreen() {
             {anyPoll ? <PollSummary draft={poll} onEdit={() => setPollSteps(true)} /> : <PollPrompt onStart={() => setPollSteps(true)} />}
           </View>
         )}
+
+        {!editing && friends && friends.friends.length > 0 ? (
+          <View className="mt-group">
+            <Text className="mb-stack font-strong text-[13px] leading-[18px]">{t("Invite friends")}</Text>
+            <InvitePicker
+              friends={friends.friends}
+              groups={groups?.groups ?? []}
+              chosen={invited}
+              onChange={setInvited}
+              groupMemberIds={groupMemberIds}
+            />
+          </View>
+        ) : null}
 
         <Text className="mb-stack mt-group font-strong text-[13px] leading-[18px]">Where (optional)</Text>
         <PlaceField
@@ -363,6 +363,10 @@ export default function CreatePlanScreen() {
         draft={poll}
         onChange={setPoll}
         invited={invited}
+        onInvite={setInvited}
+        friends={friends?.friends ?? []}
+        groups={groups?.groups ?? []}
+        groupMemberIds={groupMemberIds}
         sample={sample}
         onClose={() => setPollSteps(false)}
         onDone={() => {

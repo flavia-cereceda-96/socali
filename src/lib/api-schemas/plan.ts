@@ -25,7 +25,19 @@ export const Plan = z.object({
   pollVoted: z.boolean().optional(),
   // The last day to vote, as 2027-03-13.
   pollDeadline: z.string().nullable().optional(),
+  // Who made the plan, as Home names them: "{name} wants your vote".
+  organizerName: z.string().optional(),
+  // Only on the caller's own open polls: how many have voted, out of how many people, and whether every invited
+  // person has (false while nobody is invited).
+  pollVotedCount: z.number().int().optional(),
+  pollPeopleCount: z.number().int().optional(),
+  pollEveryoneVoted: z.boolean().optional(),
 });
+
+export type PlanExtras = {
+  organizerName?: string | undefined;
+  progress?: { voted: number; people: number; everyone: boolean } | undefined;
+};
 
 export type EventRow = {
   id: string;
@@ -58,6 +70,7 @@ export function toPlan(
   myParticipantStatus: string | undefined,
   going: z.input<typeof Person>[],
   pollVoted = false,
+  extras: PlanExtras = {},
 ): z.input<typeof Plan> {
   const isMine = row.created_by === userId;
   return {
@@ -80,5 +93,13 @@ export function toPlan(
         : null,
     pollVoted,
     pollDeadline: row.poll_deadline ?? null,
+    ...(extras.organizerName ? { organizerName: extras.organizerName } : {}),
+    ...(extras.progress
+      ? {
+          pollVotedCount: extras.progress.voted,
+          pollPeopleCount: extras.progress.people,
+          pollEveryoneVoted: extras.progress.everyone,
+        }
+      : {}),
   };
 }

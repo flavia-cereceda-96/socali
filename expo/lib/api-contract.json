@@ -1091,6 +1091,22 @@
               }
             ]
           },
+          "organizerName": {
+            "type": "string"
+          },
+          "pollVotedCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pollPeopleCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pollEveryoneVoted": {
+            "type": "boolean"
+          },
           "planNumber": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -1801,6 +1817,57 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "friendRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "username",
+                    "avatarUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "from"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -2011,6 +2078,22 @@
                       "type": "null"
                     }
                   ]
+                },
+                "organizerName": {
+                  "type": "string"
+                },
+                "pollVotedCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pollPeopleCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pollEveryoneVoted": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -2344,6 +2427,22 @@
                     "type": "null"
                   }
                 ]
+              },
+              "organizerName": {
+                "type": "string"
+              },
+              "pollVotedCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pollPeopleCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pollEveryoneVoted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -4375,6 +4474,22 @@
                       "type": "null"
                     }
                   ]
+                },
+                "organizerName": {
+                  "type": "string"
+                },
+                "pollVotedCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pollPeopleCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pollEveryoneVoted": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -5856,6 +5971,57 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "friendRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "from": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "avatarUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "username",
+                    "avatarUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "from"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -6235,7 +6401,7 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
-    "src/lib/api-plans.server.ts": "sha256:e962dae1dc3d0a70ee41f0f52b9f95edb45fc3af402b9eaf12995c333e837aa3",
+    "src/lib/api-plans.server.ts": "sha256:e91b7dd274f816c48bf1323f91d0def71e0ebc1ff95420b4fdf7da437772cad8",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/calendar-share.ts": "sha256:bccbbcac31df05c43ad0d0e520a8b8c588e08126cd3658bb03bb01ba12201607",
     "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
@@ -6247,7 +6413,7 @@
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
-    "src/lib/api-schemas/plan.ts": "sha256:8cd377ec63330c446ff71a1e0de176d69f7be1a8784df8bd3ac977080f60d1fb",
+    "src/lib/api-schemas/plan.ts": "sha256:75b160208d36c5d1bcc3ec1578094ebb438292306b8cd4a981779131893d36e1",
     "src/lib/api-schemas/poll.ts": "sha256:43c927f865c2dd5066aeaefefa7fc7d12d0315e22feff4d4cacef80762400000",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
     "src/lib/appUrl.ts": "sha256:11d9ea614ca068445c47956bfef13cd3edea5b7fd519047d9b8d0e6b04e7270c",
@@ -6281,7 +6447,7 @@
     "src/routes/api/public/invites.$token.ts": "sha256:f0063825c3c5cc0a90d06ed8747087722887be9bb7b71a1fa0e2d11ae742acd4",
     "src/routes/api/public/me.avatar.ts": "sha256:7446af60cf62f4de871fb28b43dfc12676af6e4ccd33ebde208d7c48daca940c",
     "src/routes/api/public/me.history.ts": "sha256:97db4300f3d866c4e73309bcf5ad84dd96f08b3ee34e1f93211138a21519e601",
-    "src/routes/api/public/me.ts": "sha256:1b8b44cbc024bd2eed32fe2ee33a8688fc01748ca58f872c878c71a7044ece68",
+    "src/routes/api/public/me.ts": "sha256:9ca23455f847a955b81d5ea3208066dac6c9046c5f9defbf97e6ff139bd86a74",
     "src/routes/api/public/memories.ts": "sha256:0326497cb8d5932589f04d95cda4e30e2afedafb22810fb068c6daabebb033b3",
     "src/routes/api/public/people.$id.ts": "sha256:584c972348d7e5cb26113000b1c10c23a7cdc513e44b5d219ef2b82d866ecb93",
     "src/routes/api/public/people.ts": "sha256:e00bfa0eb35744745e9a7610f5851f93ca9c493567d46952b422ce5a0d578f1d",

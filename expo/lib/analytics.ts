@@ -23,6 +23,8 @@ type Events = {
   poll_voted: { is_first_vote: boolean };
   // The organiser set the plan from the votes: how many voted, out of how many people.
   poll_plan_set: { voted_count: number; invited_count: number };
+  // Something in Home's "Waiting for you" was dealt with: only which kind of action, never the plan or the person.
+  home_action_done: { action: "vote" | "pick_winners" | "going" | "cant_go" | "friend_accepted" | "friend_declined" };
 };
 
 const HOST = "https://eu.i.posthog.com";

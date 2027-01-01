@@ -169,6 +169,13 @@
       "when": 1798829418067,
       "tag": "0023_polls_two_phases_vote_then_going",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798840015323,
+      "tag": "0024_poll_options_only_for_questions_asked",
+      "breakpoints": true
     }
   ]
 }

@@ -1,15 +1,16 @@
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { InvitePicker } from "@/components/InvitePicker";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { dayKey } from "@/lib/dates";
 import { tick } from "@/lib/haptics";
 import { msg, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
-import { POLL_PARTS, pollDraftProblem, type PollDraft, type PollDraftProblem, type PollPart } from "@/lib/polls";
+import { POLL_PARTS, pollDraftProblem, pollSteps, type PollDraft, type PollDraftProblem, type PollPart } from "@/lib/polls";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -38,11 +39,13 @@ export const POLL_PROBLEMS: Record<Exclude<PollDraftProblem, null>, string> = {
   "deadline-after-first-day": msg("Voting has to close by the first day you proposed."),
 };
 
-type Step = "pick" | PollPart | "closing";
+type Picker = ComponentProps<typeof InvitePicker>;
 
 /**
  * The poll steps over the New plan screen: what to vote on, then one step per ticked part, then the closing day.
- * Every change lands in the draft the New plan screen holds, so going back or closing loses nothing.
+ * With a vote on the day, "Who do you want there?" comes before the calendar, which counts those friends' free days.
+ * Every change lands in the draft and the invited friends the New plan screen holds, so going back or closing loses
+ * nothing and there is one list of friends.
  */
 export function PollSetup({
   visible,
@@ -52,6 +55,10 @@ export function PollSetup({
   onDone,
   onRemove,
   invited,
+  onInvite,
+  friends,
+  groups,
+  groupMemberIds,
   sample,
 }: {
   visible: boolean;
@@ -61,7 +68,12 @@ export function PollSetup({
   onDone: () => void;
   /** Given when a poll is already set up: takes it off the plan again. */
   onRemove?: (() => void) | undefined;
+  /** The friends chosen on New plan: the same list, changed from either place. */
   invited: string[];
+  onInvite: (ids: string[]) => void;
+  friends: Picker["friends"];
+  groups: Picker["groups"];
+  groupMemberIds: Picker["groupMemberIds"];
   sample: boolean;
 }) {
   const t = useT();
@@ -77,7 +89,7 @@ export function PollSetup({
   }, [visible]);
 
   const parts = POLL_PARTS.filter((part) => draft.parts.includes(part));
-  const steps: Step[] = ["pick", ...parts, "closing"];
+  const steps = pollSteps(draft.parts);
   const step = steps[Math.min(at, steps.length - 1)] ?? "pick";
   const last = step === "closing";
 
@@ -168,6 +180,21 @@ export function PollSetup({
                   {t("Remove poll")}
                 </Button>
               ) : null}
+            </View>
+          ) : step === "friends" ? (
+            <View>
+              <Text accessibilityRole="header" className="font-display text-[24px] leading-[30px]">
+                {t("Who do you want there?")}
+              </Text>
+              <Text className="mb-inset mt-inline text-[15px] leading-[20px] text-muted-foreground">
+                {t("Next you see which days most of them are free.")}
+              </Text>
+              {friends.length > 0 ? (
+                <InvitePicker friends={friends} groups={groups} chosen={invited} onChange={onInvite} groupMemberIds={groupMemberIds} />
+              ) : null}
+              <Text className="mt-group text-center text-[13px] leading-[18px] text-muted-foreground">
+                {t("You can also skip this and share a link later.")}
+              </Text>
             </View>
           ) : step === "date" ? (
             <PollDaysStep draft={draft} onChange={onChange} invited={invited} sample={sample} />

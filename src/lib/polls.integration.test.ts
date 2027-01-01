@@ -395,6 +395,41 @@ describe.skipIf(!enabled)("live plan polls, in two phases", () => {
     expect((await detail(o, id)).plan).toMatchObject({ date: "2027-09-01", dateConfirmed: true, pollStatus: null });
   });
 
+  it("an option can only be added to a question the poll asks; Home's details come with the plan list", async () => {
+    // A vote on the day only, with friends allowed to add options.
+    const dayOnly = await make({ title: "Day only", poll: { dates: [{ date: "2027-10-02" }, { date: "2027-10-03" }], guestsCanAdd: true } });
+    expect(dayOnly.status).toBe(200);
+    expect((await call(g, "POST", `/invites/${await linkOf(dayOnly.id)}/join`, {})).status).toBe(200);
+    for (const who of [o, g]) {
+      expect(await call(who, "POST", `/plans/${dayOnly.id}/poll-options`, { kind: "idea", title: "Bowling" })).toMatchObject({ status: 409, data: { error: "What to do isn't being voted on." } });
+      expect(await call(who, "POST", `/plans/${dayOnly.id}/poll-options`, { kind: "time", time: "19:00" })).toMatchObject({ status: 409, data: { error: "The time isn't being voted on." } });
+    }
+    expect((await call(g, "POST", `/plans/${dayOnly.id}/poll-options`, { kind: "day", date: "2027-10-04" })).status).toBe(200);
+    expect((await detail(o, dayOnly.id)).ideas).toEqual([]);
+
+    // A vote on what to do only, on a fixed day.
+    const ideaOnly = await make({ title: "Idea only", date: "2027-10-09", poll: { ideas: ["A", "B"] } });
+    expect(await call(o, "POST", `/plans/${ideaOnly.id}/poll-options`, { kind: "day", date: "2027-10-10" })).toMatchObject({ status: 409, data: { error: "The day isn't being voted on." } });
+    expect((await call(o, "POST", `/plans/${ideaOnly.id}/poll-options`, { kind: "time", time: "19:00" })).status).toBe(409);
+    expect((await call(o, "POST", `/plans/${ideaOnly.id}/poll-options`, { kind: "idea", title: "C" })).status).toBe(200);
+
+    // The plan list names the organiser, and tells only the organiser how far the vote is.
+    type Listed = { id: string; organizerName?: string; pollVotedCount?: number; pollPeopleCount?: number; pollEveryoneVoted?: boolean };
+    const listed = async (who: string, id: string) =>
+      ((await call(who, "GET", "/plans", { from: "2027-01-01" })).data as { plans: Listed[] }).plans.find((p) => p.id === id);
+    const before = await listed(o, dayOnly.id);
+    expect(before).toMatchObject({ pollVotedCount: 0, pollPeopleCount: 1, pollEveryoneVoted: false });
+    expect(typeof before?.organizerName).toBe("string");
+    const asGuest = await listed(g, dayOnly.id);
+    expect(asGuest?.organizerName).toBe(before?.organizerName);
+    expect(asGuest?.pollVotedCount).toBeUndefined();
+    expect((await call(g, "POST", `/plans/${dayOnly.id}/votes`, { dayIds: [] })).status).toBe(200);
+    expect(await listed(o, dayOnly.id)).toMatchObject({ pollVotedCount: 1, pollPeopleCount: 1, pollEveryoneVoted: true });
+    // Nobody invited: never "everyone has voted".
+    expect(await listed(o, ideaOnly.id)).toMatchObject({ pollEveryoneVoted: false });
+    expect(Array.isArray(((await call(o, "GET", "/me")).data as { friendRequests?: unknown }).friendRequests)).toBe(true);
+  });
+
   it("guests can't read a plan's link any more; organisers can", async () => {
     const read = await rest(g, "GET", `event_invite_links?select=token&event_id=eq.${planId}`);
     expect(read.status === 200 ? (read.data as unknown[]).length : 0).toBe(0);
