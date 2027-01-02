@@ -148,3 +148,9 @@
 - [ ] Step 1 leftover: free-friend counts for time votes by the hour (day votes already count whole-day blocks).
 - [x] Step 2: repeating unavailable time and recurring plans with their own answers and an optional vote before each date (tried in Quick view and with two test accounts; not on an iPhone).
 - [ ] Step 2 leftover: the website has no repeat controls, and editing a repeating plan changes one date only.
+
+# Partly answered votes (asked 2 Jan 2027)
+
+- [x] Skipping a question is not "None of these": the person shows as still to vote on it (phone Home, plan page, link page, website); "None of these" has its own count; a removed option reopens the question (tried in Quick view and with two test accounts; not on an iPhone).
+- [ ] Leftover: reminders and nudges still go only to people who haven't voted at all, not to people with a question left.
+
