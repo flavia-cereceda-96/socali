@@ -26,15 +26,15 @@ type Picks = Record<InviteQuestionKind, Pick>;
 const LOCAL = "new:";
 
 const startPicks = (polls: InvitePolls): Picks => {
-  const from = (options: InvitePollOption[]): Pick => {
+  const from = (kind: InviteQuestionKind, options: InvitePollOption[]): Pick => {
     const ids = options.filter((o) => o.mine).map((o) => o.id);
-    // Someone who voted and ticked nothing said "none of these".
-    return { ids, none: !!polls.me?.voted && ids.length === 0 };
+    // Someone who answered a question and ticked nothing said "none of these"; a question they passed stays empty.
+    return { ids, none: !!polls.me?.voted && ids.length === 0 && !polls.me.missing?.includes(kind) };
   };
   return {
-    date: from(polls.dates),
-    time: from(polls.times),
-    what: from(polls.ideas),
+    date: from("date", polls.dates),
+    time: from("time", polls.times),
+    what: from("what", polls.ideas),
   };
 };
 
@@ -64,18 +64,19 @@ const votes = (n: number) => (n === 1 ? "1 vote" : `${n} votes`);
 
 /** The votes so far: counts only, never who. */
 export function InviteResults({ polls }: { polls: InvitePolls }) {
-  const groups: [string, InvitePollOption[]][] = [
-    ["The day", polls.dates],
-    ["The time", polls.times],
-    ["What to do", polls.ideas],
+  const groups: [string, InvitePollOption[], number][] = [
+    ["The day", polls.dates, polls.none?.date ?? 0],
+    ["The time", polls.times, polls.none?.time ?? 0],
+    ["What to do", polls.ideas, polls.none?.what ?? 0],
   ];
+  const partial = polls.partial ?? 0;
   return (
     <div className="rounded-3xl bg-card p-5 text-left shadow-card">
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-bold">So far</h2>
         <p className="text-xs text-muted-foreground">{polls.voted} voted</p>
       </div>
-      {groups.map(([heading, options]) =>
+      {groups.map(([heading, options, none]) =>
         options.length === 0 ? null : (
           <div key={heading} className="mt-3">
             <p className="text-xs text-muted-foreground">{heading}</p>
@@ -89,9 +90,20 @@ export function InviteResults({ polls }: { polls: InvitePolls }) {
                 </div>
               );
             })}
+            {none > 0 ? (
+              <div className="mt-1.5 flex items-center gap-3 text-sm text-muted-foreground" aria-label={`None of these, ${votes(none)}`}>
+                <span className="flex-1">None of these</span>
+                <span className="w-5 text-right">{none}</span>
+              </div>
+            ) : null}
           </div>
         ),
       )}
+      {partial > 0 ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {partial === 1 ? "1 person still has a question left." : `${partial} people still have questions left.`}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -233,7 +245,7 @@ export function InvitePollFlow({
     setBusy(true);
     setProblem(null);
     const real = (ids: string[]) => ids.filter((id) => !id.startsWith(LOCAL));
-    const { data, error } = await supabase.rpc("send_invite_poll_votes", {
+    const { data, error } = await supabase.rpc("send_invite_poll_answers", {
       _token: token,
       _name: clean,
       ...(guestKey ? { _guest_key: guestKey } : {}),
@@ -242,6 +254,8 @@ export function InvitePollFlow({
       _what_ids: real(picks.what.ids),
       // Options typed on this page are saved with the votes, in one go.
       _new_options: added.map(({ label: _label, ...option }) => option),
+      // A question passed with "Next" and nothing chosen is not answered; "None of these" is.
+      _answered: questions.filter((q) => picks[q.kind].ids.length > 0 || picks[q.kind].none).map((q) => q.kind),
     });
     setBusy(false);
     if (error || !data) {
@@ -277,6 +291,8 @@ export function InvitePollFlow({
 
   // After voting: thank you, the results so far, and the way back in.
   if (me?.voted && !changing) {
+    const left = questions.filter((q) => me.missing?.includes(q.kind));
+    const leftWords = left.map((q) => (q.kind === "date" ? "the day" : q.kind === "time" ? "the time" : "what to do"));
     return (
       <div className="space-y-5 text-center" role="status">
         <div className="mx-auto mt-6 flex h-20 w-20 items-center justify-center rounded-full bg-card">
@@ -286,6 +302,20 @@ export function InvitePollFlow({
           <h1 className="text-[1.75rem] font-bold leading-tight">Thanks, {me.name}!</h1>
           <p className="mt-2 text-sm">Your votes are in. Once the date is set, open this link again to say if you're coming.</p>
         </div>
+        {left.length > 0 && !polls.closed ? (
+          <div className="rounded-3xl bg-card p-5 text-left shadow-card">
+            <p className="font-bold">You haven't voted on {leftWords.length > 1 ? `${leftWords.slice(0, -1).join(", ")} and ${leftWords.at(-1)}` : leftWords[0]} yet.</p>
+            <Button
+              className="mt-3 h-12 w-full rounded-2xl font-bold"
+              onClick={() => {
+                setAt(Math.max(0, questions.findIndex((q) => q.kind === left[0]?.kind)));
+                setChanging(true);
+              }}
+            >
+              Finish voting
+            </Button>
+          </div>
+        ) : null}
         <InviteResults polls={polls} />
         <Button asChild className="h-12 w-full rounded-2xl font-bold">
           <a href={GET_APP_URL} target="_blank" rel="noopener noreferrer">

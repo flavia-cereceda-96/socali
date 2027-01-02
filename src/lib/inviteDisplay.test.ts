@@ -273,7 +273,7 @@ describe("voting through the link, in two phases", () => {
   });
 
   it("someone who voted is still to answer, never going", () => {
-    expect(polls.me).toEqual({ name: "Nina", status: "pending", voted: true });
+    expect(polls.me).toEqual({ name: "Nina", status: "pending", voted: true, missing: [] });
     expect(polls.voted).toBe(5);
     expect(closesLabel(polls, "en-GB")).toBe("Closes Sun 28 Feb");
   });
@@ -302,5 +302,24 @@ describe("voting through the link, in two phases", () => {
 
   it("lists results with the most voted first", () => {
     expect(byVotes(polls.dates).map((o) => o.id)).toEqual(["d2", "d1"]);
+  });
+});
+
+describe("questions a link visitor passed, and \"none of these\"", () => {
+  it("reads which questions are still open for this browser and how many said none of these", () => {
+    const polls = readInvitePolls({
+      status: "open",
+      voted: 2,
+      partial: 1,
+      none: { date: 1, time: 0, what: 2 },
+      me: { name: "Remaz", status: "pending", voted: true, missing: ["date", "time", "other"] },
+    });
+    expect(polls.me?.missing).toEqual(["date", "time"]);
+    expect(polls.none).toEqual({ date: 1, time: 0, what: 2 });
+    expect(polls.partial).toBe(1);
+    // An older answer without these reads as nothing open and nobody on "none of these".
+    const old = readInvitePolls({ status: "open", voted: 1, me: { name: "Remaz", status: "pending", voted: true } });
+    expect(old.me?.missing).toEqual([]);
+    expect(old.none).toEqual({ date: 0, time: 0, what: 0 });
   });
 });

@@ -269,6 +269,13 @@ export function tickOption(answer: Answer, id: string, pickOne = false): Answer 
 /** A tap on "None of these": clears the ticks of that question; a second tap takes it back. */
 export const tickNone = (answer: Answer): Answer => ({ ids: [], none: !answer.none });
 
+/**
+ * The questions the person answered: the ones with a tick, or with "None of these". A question passed with
+ * "Next" and nothing chosen is not answered, and stays open for them until voting closes.
+ */
+export const answeredQuestions = <Q extends string>(questions: readonly Q[], answers: Record<Q, Answer>): Q[] =>
+  questions.filter((q) => answers[q].ids.length > 0 || answers[q].none);
+
 type OwnPlan = { id: string; title: string; date: string | null; endDate: string | null; time: string | null; endTime: string | null };
 
 /** The caller's own plan that makes them busy on any of these days, or null when they're free. */

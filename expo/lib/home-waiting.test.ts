@@ -153,3 +153,16 @@ test("a vote on one date of a repeating plan asks for a vote, never for going", 
   const plans = [plan("run-1", { date: "2027-01-14", seriesId: "run", repeat: "weekly", pollStatus: "open", pollDeadline: "2027-01-12" })];
   expect(keys(plans)).toEqual(["vote-run-1"]);
 });
+
+test("a vote on some questions only keeps the poll under Waiting for you, and out of Open polls", () => {
+  const plans = [
+    plan("half", { pollStatus: "open", pollDeadline: "2027-01-12", pollVoted: true, pollMissing: ["day", "time"] }),
+    plan("done", { pollStatus: "open", pollDeadline: "2027-01-12", pollVoted: true, pollMissing: [] }),
+    plan("mine-half", { isMine: true, myStatus: "confirmed", pollStatus: "open", pollDeadline: "2027-01-13", pollVoted: true, pollMissing: ["idea"] }),
+    // After the closing day nothing can be added any more.
+    plan("late", { pollStatus: "open", pollDeadline: "2027-01-07", pollVoted: true, pollMissing: ["day"] }),
+  ];
+  const waiting = waitingItems(plans, [], TODAY);
+  expect(waiting.map((item) => item.key)).toEqual(["vote-half", "vote-mine-half"]);
+  expect(openPolls(plans, waiting, TODAY).map((poll) => poll.key)).toEqual(["poll-late", "poll-done"]);
+});

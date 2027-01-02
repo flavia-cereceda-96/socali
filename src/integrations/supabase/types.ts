@@ -424,6 +424,7 @@ export type Database = {
       }
       event_link_guests: {
         Row: {
+          answered: string[] | null
           created_at: string
           event_id: string
           guest_key: string
@@ -435,6 +436,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answered?: string[] | null
           created_at?: string
           event_id: string
           guest_key?: string
@@ -445,6 +447,7 @@ export type Database = {
           voted_at?: string | null
         }
         Update: {
+          answered?: string[] | null
           created_at?: string
           event_id?: string
           guest_key?: string
@@ -538,17 +541,20 @@ export type Database = {
       }
       event_poll_voters: {
         Row: {
+          answered: string[] | null
           event_id: string
           user_id: string
           voted_at: string
         }
         ComputedFields: never
         Insert: {
+          answered?: string[] | null
           event_id: string
           user_id: string
           voted_at?: string
         }
         Update: {
+          answered?: string[] | null
           event_id?: string
           user_id?: string
           voted_at?: string
@@ -1742,6 +1748,13 @@ export type Database = {
         Args: { _status?: string; _token: string }
         Returns: string
       }
+      my_poll_missing: {
+        Args: { _event_ids: string[] }
+        Returns: {
+          event_id: string
+          missing: string[]
+        }[]
+      }
       my_unavailable: {
         Args: { _from: string; _to: string }
         Returns: {
@@ -1797,6 +1810,16 @@ export type Database = {
           votes: number
         }[]
       }
+      poll_questions: { Args: { _event_id: string }; Returns: string[] }
+      poll_voter_states: {
+        Args: { _event_id: string }
+        Returns: {
+          guest_id: string
+          missing: string[]
+          nopick: string[]
+          user_id: string
+        }[]
+      }
       profile_related: { Args: { _other: string }; Returns: boolean }
       purge_account_data: { Args: { _user_id: string }; Returns: undefined }
       recently_nudged_guests: {
@@ -1843,6 +1866,19 @@ export type Database = {
           username: string
         }[]
       }
+      send_invite_poll_answers: {
+        Args: {
+          _answered?: string[]
+          _date_ids?: string[]
+          _guest_key?: string
+          _name: string
+          _new_options?: Json
+          _time_ids?: string[]
+          _token: string
+          _what_ids?: string[]
+        }
+        Returns: string
+      }
       send_invite_poll_votes: {
         Args: {
           _date_ids?: string[]
@@ -1854,6 +1890,16 @@ export type Database = {
           _what_ids?: string[]
         }
         Returns: string
+      }
+      send_poll_answers: {
+        Args: {
+          _answered?: string[]
+          _date_ids?: string[]
+          _event_id: string
+          _time_ids?: string[]
+          _what_ids?: string[]
+        }
+        Returns: boolean
       }
       send_poll_votes: {
         Args: {

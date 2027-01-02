@@ -21,6 +21,7 @@ import {
   MAX_IDEA_LENGTH,
   MAX_IDEAS,
   MAX_TIME_OPTIONS,
+  answeredQuestions,
   busyOn,
   clock,
   knownQuestions,
@@ -75,11 +76,16 @@ export default function VoteScreen() {
     if (!data || seeded.current) return;
     seeded.current = true;
     const voted = data.plan.poll?.iVoted ?? false;
-    const start = (options: { id: string; myVote: string | null }[]): Answer => {
+    // A question they skipped last time stays empty; one they answered without a tick was "None of these".
+    const skipped = data.plan.poll?.myMissing ?? [];
+    const start = (which: Question, options: { id: string; myVote: string | null }[]): Answer => {
       const ids = options.filter((o) => o.myVote === "yes").map((o) => o.id);
-      return { ids, none: voted && ids.length === 0 };
+      return { ids, none: voted && ids.length === 0 && !skipped.includes(which) };
     };
-    setAnswers({ day: start(data.plan.dateOptions), time: start(data.plan.timeOptions ?? []), idea: start(data.plan.ideas) });
+    setAnswers({ day: start("day", data.plan.dateOptions), time: start("time", data.plan.timeOptions ?? []), idea: start("idea", data.plan.ideas) });
+    // Coming back to finish: start at the first question still open.
+    const firstOpen = knownQuestions(data.plan.poll?.questions).findIndex((q) => skipped.includes(q));
+    if (firstOpen > 0) setAt(firstOpen);
   }, [data]);
 
   const detail = data?.plan;
@@ -112,6 +118,7 @@ export default function VoteScreen() {
         dateIds: answers.day.ids.filter((x) => detail.dateOptions.some((o) => o.id === x)),
         timeIds: answers.time.ids.filter((x) => (detail.timeOptions ?? []).some((o) => o.id === x)),
         ideaIds: answers.idea.ids.filter((x) => detail.ideas.some((o) => o.id === x)),
+        answered: answeredQuestions(questions, answers),
       });
       track("poll_voted", { is_first_vote: sent.firstVote });
       success();

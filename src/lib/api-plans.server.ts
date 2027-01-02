@@ -3,7 +3,7 @@ import type { z } from "zod/v4";
 
 import type { Database } from "@/integrations/supabase/types";
 import { toPerson, type PersonRow } from "@/lib/api-schemas/person";
-import { toPlan, type EventRow, type Plan } from "@/lib/api-schemas/plan";
+import { pollQuestions, toPlan, type EventRow, type Plan } from "@/lib/api-schemas/plan";
 import { splitPlanHistory, type PlanDayRow } from "@/lib/api-schemas/plan-history";
 
 type Client = SupabaseClient<Database>;
@@ -48,6 +48,13 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
     if (voterError) throw voterError;
     for (const v of voters ?? []) voted.add(v.event_id);
   }
+  // Someone who voted on some questions only still has the others waiting. Not knowing never hides the plans.
+  const missing = new Map<string, ("day" | "time" | "idea")[]>();
+  if (voted.size > 0) {
+    const { data: open, error: openError } = await supabase.rpc("my_poll_missing", { _event_ids: [...voted] });
+    if (openError) console.error("listPlans: open questions not read", openError.message);
+    for (const row of open ?? []) missing.set(row.event_id, pollQuestions(row.missing));
+  }
 
   // The organiser's own open polls carry how far the vote is, so Home can say when it is time to pick the winners.
   const progress = new Map<string, { voted: number; people: number; everyone: boolean }>();
@@ -79,6 +86,7 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
       toPlan(e, userId, myStatus, going, voted.has(e.id), {
         organizerName: organiser ? toPerson(organiser).name : undefined,
         progress: progress.get(e.id),
+        missing: missing.get(e.id),
       }),
     ];
   });
@@ -86,14 +94,15 @@ export async function buildPlans(supabase: Client, userId: string, rows: EventRo
 
 /**
  * Reads the vote's progress as the database reports it. `invited` is the number of people with an account on the
- * plan who haven't declined. Everyone has voted when nobody invited is missing and at least one friend is in.
+ * plan who haven't declined. Everyone has voted when nobody invited is missing, nobody who voted still has a
+ * question open, and at least one friend is in.
  */
 export function pollProgress(raw: unknown, invited: number): { voted: number; people: number; everyone: boolean } {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
   const missing = Array.isArray(data["missingIds"]) ? data["missingIds"].length : 0;
   const friends = invited + count(data["linkVoters"]);
-  return { voted: count(data["voted"]), people: count(data["people"]), everyone: friends > 0 && missing === 0 };
+  return { voted: count(data["voted"]), people: count(data["people"]), everyone: friends > 0 && missing === 0 && count(data["partial"]) === 0 };
 }
 
 /** Every dated plan the caller made or answered, split into coming up and past as of `today`. */

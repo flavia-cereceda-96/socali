@@ -13,6 +13,7 @@ import {
   pollDraftProblem,
   pollPayload,
   tickNone,
+  answeredQuestions,
   tickOption,
   tickOwn,
   toggleDay,
@@ -186,4 +187,11 @@ test("helpers for plans without the two-phase poll still work", () => {
     { id: "a", myVote: null, yesCount: 0 },
     { id: "b", myVote: "yes", yesCount: 1 },
   ]);
+});
+
+test("a question passed without a tick or \"None of these\" is not answered", () => {
+  const answers = { day: { ids: ["d1"], none: false }, time: { ids: [], none: false }, idea: { ids: [], none: true } };
+  expect(answeredQuestions(["day", "time", "idea"], answers)).toEqual(["day", "idea"]);
+  // Only the questions the poll asks are named.
+  expect(answeredQuestions(["time"], answers)).toEqual([]);
 });

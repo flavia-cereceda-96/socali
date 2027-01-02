@@ -1151,6 +1151,17 @@
           "pollVoted": {
             "type": "boolean"
           },
+          "pollMissing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "day",
+                "time",
+                "idea"
+              ]
+            }
+          },
           "pollDeadline": {
             "anyOf": [
               {
@@ -2337,6 +2348,17 @@
                 "pollVoted": {
                   "type": "boolean"
                 },
+                "pollMissing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "time",
+                      "idea"
+                    ]
+                  }
+                },
                 "pollDeadline": {
                   "anyOf": [
                     {
@@ -2713,6 +2735,17 @@
               },
               "pollVoted": {
                 "type": "boolean"
+              },
+              "pollMissing": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "day",
+                    "time",
+                    "idea"
+                  ]
+                }
               },
               "pollDeadline": {
                 "anyOf": [
@@ -3310,6 +3343,75 @@
                     "dateIds",
                     "timeIds",
                     "ideaIds"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "myMissing": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "day",
+                    "time",
+                    "idea"
+                  ]
+                }
+              },
+              "noneCounts": {
+                "type": "object",
+                "properties": {
+                  "day": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "time": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "idea": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "day",
+                  "time",
+                  "idea"
+                ],
+                "additionalProperties": false
+              },
+              "partialCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "partialVoters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "time",
+                          "idea"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "missing"
                   ],
                   "additionalProperties": false
                 }
@@ -4895,6 +4997,17 @@
                 "pollVoted": {
                   "type": "boolean"
                 },
+                "pollMissing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "time",
+                      "idea"
+                    ]
+                  }
+                },
                 "pollDeadline": {
                   "anyOf": [
                     {
@@ -6021,7 +6134,7 @@
       "method": "POST",
       "path": "/api/public/plans/$id/votes",
       "file": "src/routes/api/public/plans.$id.votes.ts",
-      "summary": "Sends all of the caller's votes on a plan's open poll at once, replacing earlier ones. Empty lists mean \"none of these\" and still count as having voted. A vote never counts as going.",
+      "summary": "Sends all of the caller's votes on a plan's open poll at once, replacing earlier ones. `answered` names the questions the person answered, \"none of these\" included; a question left out stays open for them. Without `answered`, a question with no picks stays open unless nothing was picked anywhere. A vote never counts as going.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -6057,6 +6170,18 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "answered": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "day",
+                "time",
+                "idea"
+              ]
             }
           }
         },
@@ -7016,7 +7141,7 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
-    "src/lib/api-plans.server.ts": "sha256:e91b7dd274f816c48bf1323f91d0def71e0ebc1ff95420b4fdf7da437772cad8",
+    "src/lib/api-plans.server.ts": "sha256:340cb63e3131532e2c34979d40a95cc1f82996fa8e01b7e6d8f7733ece4aeef6",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/calendar-share.ts": "sha256:bccbbcac31df05c43ad0d0e520a8b8c588e08126cd3658bb03bb01ba12201607",
     "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
@@ -7028,7 +7153,7 @@
     "src/lib/api-schemas/place.ts": "sha256:e7b7d793f76c947cf0ed8f5583ea46d47e167e8ff8698234bba34347141c1fbb",
     "src/lib/api-schemas/plan-history.ts": "sha256:1ed287cdbede953740bfd747ad5fe5a7493bd7d5d3ac3d44d5fd1f850b670210",
     "src/lib/api-schemas/plan-link.ts": "sha256:e5d40462359ec958ffd73bcb22ae89155ff1cd880e0bcc09194c56213ba44c85",
-    "src/lib/api-schemas/plan.ts": "sha256:ac1aaeb137ca78b5fb5564ca0d8b8253349caebcb3ff17b00fe1443959f36cda",
+    "src/lib/api-schemas/plan.ts": "sha256:83af85f2deb7142b7914359e790039033581bdb9e214bcd9242697cf6609b0c6",
     "src/lib/api-schemas/poll.ts": "sha256:080a7bd9dcacc213ccc6c3d0b6624b6f526571c45dffa2cadb4bd256c6ed3248",
     "src/lib/api-schemas/repeat.ts": "sha256:363a4af0326abdce0aa532c24e04a3fc723d1f284979ffc69c0a9094165bdeb5",
     "src/lib/api-schemas/rsvp.ts": "sha256:cfde53446c7666c5e2f59427d180544c50efa265145a88abf9036737eab46a5e",
@@ -7085,9 +7210,9 @@
     "src/routes/api/public/plans.$id.rsvp.ts": "sha256:19de14d6489cc8fb68006560f894818e729f98eda91c9cdd5aae1678506813ce",
     "src/routes/api/public/plans.$id.series.ts": "sha256:a5f087c8952613ef2f97c4ce28c9155c6004f721684b6c24e1d42a66f55e133d",
     "src/routes/api/public/plans.$id.set.ts": "sha256:b1701cdc570f7155859823f44eb3074452718e61b870fec238df39e2fc945930",
-    "src/routes/api/public/plans.$id.ts": "sha256:94d4560457a8c5fd42e25ab22abe4a53e7caafad0902d197bc0d86f288d7bdeb",
-    "src/routes/api/public/plans.$id.votes.ts": "sha256:dc77095237d125f1e8d768f4a0db47f096f4d26e799baf22ba01a36b176903a4",
-    "src/routes/api/public/plans.ts": "sha256:f1f8a17d9317044d635c68689bf7f22eeee8bc031dd6524d227d08f11198ca80",
+    "src/routes/api/public/plans.$id.ts": "sha256:e5eb612057f22cf2059afdfc87845ebd328b1ddc4c1502854bd06efa61130011",
+    "src/routes/api/public/plans.$id.votes.ts": "sha256:ffc9e843467fd19c5f97b214c0bc2236ac972c0d39230d958d75efc7aea01818",
+    "src/routes/api/public/plans.ts": "sha256:0c469ea54ea442ab0fe39808d2b8f0f456686415942b1b5fa935bc01aa42ab42",
     "src/routes/api/public/push-devices.ts": "sha256:c4a094958b0586e59579be3a937d397e7e44973669af4a4b5282559a8c4abe9c",
     "src/routes/api/public/reports.ts": "sha256:2c2e38ab20a36c4ea75f161b2babc43fdd4094c79df9429ba67c2a67dc7b15c6",
     "src/routes/api/public/time-options.$id.vote.ts": "sha256:23efde59cb980518fb4294cfb23a72db1bfb4af372e0a11fe9ce079d349e7011",

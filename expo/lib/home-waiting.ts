@@ -7,7 +7,8 @@ export type FriendRequest = NonNullable<GetMeOutput["friendRequests"]>[number];
 
 /** One thing on Home that waits for the person: a vote, winners to pick, an invitation to answer, a friend request. */
 export type WaitingItem =
-  // On my own poll (`plan.isMine`) nobody else is asking: I haven't voted in it yet.
+  // On my own poll (`plan.isMine`) nobody else is asking: I haven't voted in it yet. With `plan.pollVoted`, I voted
+  // on some questions and `plan.pollMissing` are still open.
   | { kind: "vote"; key: string; plan: Plan }
   // `closed`: the closing day is over. Otherwise everyone invited has voted before it.
   | { kind: "pick"; key: string; plan: Plan; closed: boolean }
@@ -28,12 +29,15 @@ export function waitingItems(plans: Plan[], requests: FriendRequest[], today: st
   const open = (plan: Plan) => plan.pollStatus === "open";
   const over = (plan: Plan) => !!plan.pollDeadline && plan.pollDeadline < today;
 
+  const unfinished = (plan: Plan) => (plan.pollMissing?.length ?? 0) > 0;
+
   // My own poll is ready for its winners once the closing day is over or everyone invited has voted.
   const ready = (plan: Plan) => plan.isMine && open(plan) && (over(plan) || plan.pollEveryoneVoted === true);
 
   const votes = plans
     // A friend's poll I'm still to answer, or my own that I have not voted in and that is not yet waiting for its winners.
-    .filter((plan) => open(plan) && !plan.pollVoted && !over(plan) && (plan.isMine ? !ready(plan) : plan.myStatus === "pending"))
+    // A vote on some questions only keeps the poll here until the others are answered.
+    .filter((plan) => open(plan) && (!plan.pollVoted || unfinished(plan)) && !over(plan) && (plan.isMine ? !ready(plan) : plan.myStatus === "pending"))
     .map((plan, at) => ({ plan, at }))
     // No closing day sorts last; equal days keep the order they came in.
     .sort((a, b) => (a.plan.pollDeadline ?? "9999").localeCompare(b.plan.pollDeadline ?? "9999") || a.at - b.at)

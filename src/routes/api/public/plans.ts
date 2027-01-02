@@ -358,11 +358,13 @@ export const Route = createFileRoute("/api/public/plans")({
           // the plan made; Home then asks them to vote like anyone else.
           let iVoted = false;
           if (hasPoll(poll) && mine) {
-            const { error: voteError } = await supabase.rpc("send_poll_votes", {
+            const { error: voteError } = await supabase.rpc("send_poll_answers", {
               _event_id: row.id,
               _date_ids: myDateIds,
               _time_ids: myTimeIds,
               _what_ids: myIdeaIds,
+              // Unticking everything under a question during setup is "none of these", not a skipped question.
+              _answered: ["date", "time", "what"],
             });
             if (voteError)
               console.error(

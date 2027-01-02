@@ -138,6 +138,10 @@ export function PlanPoll({
   }
 
   const closed = poll.closed;
+  const about = (which: readonly string[]) => listed(t, knownQuestions(which).map((q) => QUESTION_WORDS[q](t)));
+  // Questions the caller passed without an answer when they voted.
+  const mineLeft = closed ? [] : knownQuestions(poll.myMissing);
+  const partial = poll.partialCount ?? 0;
   const soFar = (
     <View className="mt-group">
       <View className="flex-row items-center gap-item">
@@ -157,6 +161,11 @@ export function PlanPoll({
         )}
       </View>
       <Results data={data} onRemove={editing ? onRemoveOption : undefined} />
+      {partial > 0 && !data.canManage ? (
+        <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">
+          {partial === 1 ? t("1 person still has a question left.") : t("{count} people still have questions left.", { count: partial })}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -177,7 +186,9 @@ export function PlanPoll({
               ? t("Voting is closed. Pick the winners to set the plan.")
               : missing.length === 0
                 ? people > 0
-                  ? t("Everyone has voted.")
+                  ? partial > 0
+                    ? t("Everyone has voted, but not on everything.")
+                    : t("Everyone has voted.")
                   : t("Nobody is on the plan yet. Share the link or invite friends.")
                 : [
                     t("Waiting for {names}.", { names }),
@@ -186,6 +197,13 @@ export function PlanPoll({
                     .filter(Boolean)
                     .join(" ")}
           </Text>
+          {closed
+            ? null
+            : (poll.partialVoters ?? []).map((v) => (
+                <Text key={v.name} className="mt-inline text-[15px] leading-[20px]">
+                  {t("{name} hasn't voted on {about} yet.", { name: v.name, about: about(v.missing) })}
+                </Text>
+              ))}
           <View className="mt-item flex-row gap-stack">
             {missing.length > 0 && !closed ? (
               <Button className="flex-1" disabled={nudging} onPress={onNudgeAll}>
@@ -202,7 +220,7 @@ export function PlanPoll({
           <PaperButton onPress={() => router.push({ pathname: "/pick/[id]", params: { id } })}>{t("Pick the winners")}</PaperButton>
           {closed ? null : (
             <Button variant="tinted" onPress={goVote}>
-              {poll.iVoted ? t("Change my votes") : t("Add my vote")}
+              {mineLeft.length > 0 ? t("Finish my vote") : poll.iVoted ? t("Change my votes") : t("Add my vote")}
             </Button>
           )}
         </View>
@@ -233,6 +251,27 @@ export function PlanPoll({
     );
   }
 
+  if (poll.iVoted && mineLeft.length > 0) {
+    return (
+      <View>
+        <View className="mt-group rounded-card bg-lime p-inset">
+          <Text accessibilityRole="header" className="font-display text-[22px] leading-[28px] text-ink">
+            {t("You still have a vote to give")}
+          </Text>
+          <Text className="mt-inline text-[15px] leading-[20px] text-ink">
+            {[t("You haven't voted on {about} yet.", { about: about(mineLeft) }), poll.deadline ? t("Closes {day}.", { day: shortDate(poll.deadline) }) : null]
+              .filter(Boolean)
+              .join(" ")}
+          </Text>
+          <View className="mt-item">
+            <PaperButton onPress={goVote}>{t("Finish voting")}</PaperButton>
+          </View>
+        </View>
+        {soFar}
+      </View>
+    );
+  }
+
   if (poll.iVoted) {
     return (
       <View>
@@ -255,7 +294,7 @@ export function PlanPoll({
     );
   }
 
-  const about = listed(t, questions.map((q) => QUESTION_WORDS[q](t)));
+  const asked = about(questions);
   return (
     <View>
       <View className="mt-group rounded-card bg-lime p-inset">
@@ -264,7 +303,7 @@ export function PlanPoll({
         </Text>
         <Text className="mt-inline text-[15px] leading-[20px] text-ink">
           {[
-            questions.length === 1 ? t("1 quick question: {about}.", { about }) : t("{count} quick questions: {about}.", { count: questions.length, about }),
+            questions.length === 1 ? t("1 quick question: {about}.", { about: asked }) : t("{count} quick questions: {about}.", { count: questions.length, about: asked }),
             poll.deadline ? t("Closes {day}.", { day: shortDate(poll.deadline) }) : null,
           ]
             .filter(Boolean)

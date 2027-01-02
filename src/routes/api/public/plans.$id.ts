@@ -14,12 +14,14 @@ import { Person } from "@/lib/api-schemas/person";
 import {
   Plan,
   RsvpStatus,
+  pollQuestions,
   toPlan,
   type EventRow,
 } from "@/lib/api-schemas/plan";
 import { freeCount, nextReminderDay } from "@/lib/api-schemas/poll";
 
 const Vote = z.enum(["yes", "no"]);
+const PollQuestion = z.enum(["day", "time", "idea"]);
 const vote = (value: string | undefined): z.infer<typeof Vote> | null =>
   value === "yes" || value === "no" ? value : null;
 const rsvp = (value: string): z.infer<typeof RsvpStatus> =>
@@ -130,6 +132,18 @@ const PlanDetail = z.object({
           }),
         )
         .optional(),
+      // Questions the caller skipped when they voted; they can still answer them until voting closes.
+      myMissing: z.array(PollQuestion).optional(),
+      // How many voters answered "None of these", per question.
+      noneCounts: z
+        .object({ day: z.number().int(), time: z.number().int(), idea: z.number().int() })
+        .optional(),
+      // How many voters still have a question to vote on.
+      partialCount: z.number().int().optional(),
+      // Organisers only: who voted on some questions, and which ones are still open for them.
+      partialVoters: z
+        .array(z.object({ name: z.string(), missing: z.array(PollQuestion) }))
+        .optional(),
       // After the vote is settled: whether the caller voted for what was chosen. null for a question that
       // wasn't voted on.
       myVotes: z
@@ -155,6 +169,10 @@ const PlanDetail = z.object({
 });
 
 type Progress = {
+  myMissing?: unknown;
+  partial?: number;
+  none?: { date?: number; time?: number; what?: number };
+  partialVoters?: { userId?: string | null; guestId?: string | null; missing?: unknown }[];
   voted?: number;
   people?: number;
   iVoted?: boolean;
@@ -585,6 +603,27 @@ export const Route = createFileRoute("/api/public/plans/$id")({
                     votedCount: progress.voted ?? 0,
                     peopleCount: progress.people ?? 0,
                     voters: voterIds.flatMap(person),
+                    ...(open
+                      ? {
+                          myMissing: pollQuestions(progress.myMissing),
+                          noneCounts: {
+                            day: progress.none?.date ?? 0,
+                            time: progress.none?.time ?? 0,
+                            idea: progress.none?.what ?? 0,
+                          },
+                          partialCount: progress.partial ?? 0,
+                        }
+                      : {}),
+                    ...(canManage && open
+                      ? {
+                          partialVoters: (progress.partialVoters ?? []).flatMap((v) => {
+                            const name = v.userId
+                              ? people.get(v.userId)?.name
+                              : (outsideRead.data ?? []).find((g) => g.id === v.guestId)?.name;
+                            return name ? [{ name, missing: pollQuestions(v.missing) }] : [];
+                          }),
+                        }
+                      : {}),
                     ...(canManage
                       ? {
                           missing: (progress.missingIds ?? []).flatMap(person),
@@ -605,6 +644,7 @@ export const Route = createFileRoute("/api/public/plans/$id")({
               mine?.status,
               going,
               progress.iVoted === true,
+              open ? { missing: pollQuestions(progress.myMissing) } : {},
             ),
             notes: event.notes,
             linkUrl: event.link_url,

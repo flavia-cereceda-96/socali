@@ -336,6 +336,7 @@ export interface CreatePlanOutput {
   goingCount: number;
   pollStatus?: ("open" | "set" | "__unknown__") | null;
   pollVoted?: boolean;
+  pollMissing?: ("day" | "time" | "idea" | "__unknown__")[];
   pollDeadline?: string | null;
   organizerName?: string;
   pollVotedCount?: number;
@@ -348,7 +349,7 @@ export interface CreatePlanOutput {
 }
 /** Creates a plan and invites the chosen friends. The day is set, or put to a vote with `poll.dates`; the time and what to do can be put to a vote too. With `repeat` the plan repeats, each date a plan of its own. */
 export function createPlan(input: CreatePlanInput): Promise<CreatePlanOutput> {
-  return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}) as CreatePlanOutput);
+  return api.post<CreatePlanOutput>(`/api/public/plans`, input).then((data) => _knownEnums(data, {"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"pollMissing":{"items":{"enum":["day","time","idea"]}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}) as CreatePlanOutput);
 }
 
 export interface CreateUnavailableInput {
@@ -589,6 +590,7 @@ export interface GetMyPlanHistoryOutput {
     goingCount: number;
     pollStatus?: ("open" | "set" | "__unknown__") | null;
     pollVoted?: boolean;
+    pollMissing?: ("day" | "time" | "idea" | "__unknown__")[];
     pollDeadline?: string | null;
     organizerName?: string;
     pollVotedCount?: number;
@@ -601,7 +603,7 @@ export interface GetMyPlanHistoryOutput {
 }
 /** How many plans the caller has coming up and how many they went to, with one page of the past ones, most recent first. `today` is the caller's local day. */
 export function getMyPlanHistory(input: GetMyPlanHistoryInput): Promise<GetMyPlanHistoryOutput> {
-  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as GetMyPlanHistoryOutput);
+  return api.get<GetMyPlanHistoryOutput>(`/api/public/me/history` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"pastPlans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"pollMissing":{"items":{"enum":["day","time","idea"]}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as GetMyPlanHistoryOutput);
 }
 
 export interface GetPersonInput {
@@ -651,6 +653,7 @@ export interface GetPlanOutput {
     goingCount: number;
     pollStatus?: ("open" | "set" | "__unknown__") | null;
     pollVoted?: boolean;
+    pollMissing?: ("day" | "time" | "idea" | "__unknown__")[];
     pollDeadline?: string | null;
     organizerName?: string;
     pollVotedCount?: number;
@@ -740,6 +743,17 @@ export interface GetPlanOutput {
       timeIds: string[];
       ideaIds: string[];
     }[];
+    myMissing?: ("day" | "time" | "idea" | "__unknown__")[];
+    noneCounts?: {
+      day: number;
+      time: number;
+      idea: number;
+    };
+    partialCount?: number;
+    partialVoters?: {
+      name: string;
+      missing: ("day" | "time" | "idea" | "__unknown__")[];
+    }[];
     myVotes?: {
       day: boolean | null;
       time: boolean | null;
@@ -760,7 +774,7 @@ export interface GetPlanOutput {
 /** One plan with its guests and its poll on the day, the time and what to do. */
 export function getPlan(input: GetPlanInput): Promise<GetPlanOutput> {
   const { id, ...rest } = input;
-  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"outsideGuests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"poll":{"props":{"status":{"anyOf":{"string":{"enum":["open","set"]}}},"questions":{"items":{"enum":["day","time","idea"]}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}}}}) as GetPlanOutput);
+  return api.get<GetPlanOutput>(`/api/public/plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"plan":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"pollMissing":{"items":{"enum":["day","time","idea"]}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}},"guests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]},"role":{"enum":["organiser","co-organiser","guest"]}}}},"outsideGuests":{"items":{"props":{"status":{"enum":["confirmed","declined","pending"]}}}},"dateOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"timeOptions":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}},"poll":{"props":{"status":{"anyOf":{"string":{"enum":["open","set"]}}},"questions":{"items":{"enum":["day","time","idea"]}},"myMissing":{"items":{"enum":["day","time","idea"]}},"partialVoters":{"items":{"props":{"missing":{"items":{"enum":["day","time","idea"]}}}}}}},"ideas":{"items":{"props":{"myVote":{"anyOf":{"string":{"enum":["yes","no"]}}},"addedBy":{"enum":["organiser","me","friend"]}}}}}}) as GetPlanOutput);
 }
 
 export interface GetPlanLinkInput {
@@ -1088,6 +1102,7 @@ export interface ListPlansOutput {
     goingCount: number;
     pollStatus?: ("open" | "set" | "__unknown__") | null;
     pollVoted?: boolean;
+    pollMissing?: ("day" | "time" | "idea" | "__unknown__")[];
     pollDeadline?: string | null;
     organizerName?: string;
     pollVotedCount?: number;
@@ -1099,7 +1114,7 @@ export interface ListPlansOutput {
 }
 /** Plans the caller made or is invited to, soonest first; declined invitations are left out. */
 export function listPlans(input: ListPlansInput = {}): Promise<ListPlansOutput> {
-  return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as ListPlansOutput);
+  return api.get<ListPlansOutput>(`/api/public/plans` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"plans":{"items":{"props":{"myStatus":{"enum":["confirmed","declined","pending"]},"pollStatus":{"anyOf":{"string":{"enum":["open","set"]}}},"pollMissing":{"items":{"enum":["day","time","idea"]}},"repeat":{"anyOf":{"string":{"enum":["daily","weekly","biweekly","monthly"]}}}}}}}}) as ListPlansOutput);
 }
 
 export interface ListSharedCalendarPlansInput {
@@ -1389,12 +1404,16 @@ export interface SendPlanVotesInput {
    * @maxItems 20
    */
   ideaIds?: string[];
+  /**
+   * @maxItems 3
+   */
+  answered?: ("day" | "time" | "idea")[];
 }
 export interface SendPlanVotesOutput {
   id: string;
   firstVote: boolean;
 }
-/** Sends all of the caller's votes on a plan's open poll at once, replacing earlier ones. Empty lists mean "none of these" and still count as having voted. A vote never counts as going. */
+/** Sends all of the caller's votes on a plan's open poll at once, replacing earlier ones. `answered` names the questions the person answered, "none of these" included; a question left out stays open for them. Without `answered`, a question with no picks stays open unless nothing was picked anywhere. A vote never counts as going. */
 export function sendPlanVotes(input: SendPlanVotesInput): Promise<SendPlanVotesOutput> {
   const { id, ...rest } = input;
   return api.post<SendPlanVotesOutput>(`/api/public/plans/${encodeURIComponent(String(id))}/votes`, rest);

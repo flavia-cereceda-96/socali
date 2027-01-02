@@ -78,7 +78,7 @@ const POLL = {
   ideasPickOne: true,
 };
 
-describe.skipIf(!enabled)("live plan polls, in two phases", () => {
+describe.skipIf(!enabled)("live plan polls, in two phases", { timeout: 20_000 }, () => {
   const made: string[] = [];
   const o = organiser ?? "";
   const g = other ?? "";
@@ -191,6 +191,41 @@ describe.skipIf(!enabled)("live plan polls, in two phases", () => {
     expect(asGuest.poll.missing).toBeUndefined();
   });
 
+  it("a question passed without an answer stays open for that person; \"none of these\" is an answer and is counted", async () => {
+    type More = { myMissing?: string[]; partialCount?: number; noneCounts?: Record<string, number>; partialVoters?: { name: string; missing: string[] }[] };
+    const more = async (token: string) => {
+      const plan = await detail(token, planId);
+      return { ...(plan.poll as More), pollMissing: (plan.plan as { pollMissing?: string[] }).pollMissing, ideas: plan.ideas, dates: plan.dateOptions };
+    };
+    // The organiser said "none of these" to everything; the guest ticked something everywhere.
+    expect(await more(g)).toMatchObject({ myMissing: [], partialCount: 0, noneCounts: { day: 1, time: 1, idea: 1 } });
+
+    // The guest votes on what to do and passes the day and the time with "Next".
+    const idea = (await more(g)).ideas[0]?.id;
+    expect((await call(g, "POST", `/plans/${planId}/votes`, { ideaIds: [idea], answered: ["idea"] })).status).toBe(200);
+    const half = await more(g);
+    expect(half).toMatchObject({ iVoted: true, votedCount: 2, myMissing: ["day", "time"], partialCount: 1, pollMissing: ["day", "time"] });
+    // Skipping is not "none of these", and only organisers see who has questions left.
+    expect(half.noneCounts).toEqual({ day: 1, time: 1, idea: 1 });
+    expect(half.partialVoters).toBeUndefined();
+    expect((await more(o)).partialVoters).toEqual([{ name: expect.any(String), missing: ["day", "time"] }]);
+    const listed = ((await call(g, "GET", "/plans", {})).data as { plans: { id: string; pollVoted?: boolean; pollMissing?: string[] }[] }).plans.find((p) => p.id === planId);
+    expect(listed).toMatchObject({ pollVoted: true, pollMissing: ["day", "time"] });
+
+    // "None of these" on the day answers it.
+    expect((await call(g, "POST", `/plans/${planId}/votes`, { ideaIds: [idea], answered: ["idea", "day"] })).status).toBe(200);
+    expect(await more(g)).toMatchObject({ myMissing: ["time"], noneCounts: { day: 2, time: 1, idea: 1 } });
+
+    // An app from before this: a question without picks stays open when something was picked elsewhere.
+    expect((await call(g, "POST", `/plans/${planId}/votes`, { ideaIds: [idea] })).status).toBe(200);
+    expect((await more(g)).myMissing).toEqual(["day", "time"]);
+
+    // Back to a full vote, as the checks below expect.
+    const full = await detail(g, planId);
+    await call(g, "POST", `/plans/${planId}/votes`, { dateIds: [full.dateOptions[0]?.id], timeIds: [full.timeOptions[1]?.id], ideaIds: [idea] });
+    expect(await more(g)).toMatchObject({ myMissing: [], partialCount: 0, pollMissing: undefined });
+  });
+
   it("someone without an account votes by name, is still to answer, and the page gets counts only", async () => {
     const before = await rest(null, "POST", "rpc/get_invite_polls", { _token: link });
     expect(before.status).toBe(200);
@@ -217,10 +252,17 @@ describe.skipIf(!enabled)("live plan polls, in two phases", () => {
     const mine = (await rest(null, "POST", "rpc/get_invite_polls", { _token: link, _guest_key: guestKey })).data as {
       me: { name: string; status: string; voted: boolean }; dates: { mine: boolean }[];
     };
-    expect(mine.me).toEqual({ name: "Maya", status: "pending", voted: true });
+    expect(mine.me).toEqual({ name: "Maya", status: "pending", voted: true, missing: [] });
     expect(mine.dates.map((d) => d.mine)).toEqual([true, false]);
     const going = await rest(null, "POST", "rpc/reply_to_invite_as_guest", { _token: link, _name: "Maya", _status: "confirmed", _guest_key: guestKey });
     expect(going.status).toBeGreaterThanOrEqual(400);
+
+    // Sending one question only from the link page leaves the others open for that visitor, as a count for others.
+    expect((await rest(null, "POST", "rpc/send_invite_poll_answers", { _token: link, _name: "Maya", _guest_key: guestKey, _what_ids: [polls.ideas[0]?.id], _answered: ["what"] })).status).toBe(200);
+    const partly = (await rest(null, "POST", "rpc/get_invite_polls", { _token: link, _guest_key: guestKey })).data as { me: { missing: string[] }; partial: number };
+    expect(partly).toMatchObject({ partial: 1, me: { missing: ["date", "time"] } });
+    expect((await rest(null, "POST", "rpc/get_invite_polls", { _token: link })).data).toMatchObject({ partial: 1 });
+    await rest(null, "POST", "rpc/send_invite_poll_votes", { _token: link, _name: "Maya", _guest_key: guestKey, _date_ids: [polls.dates[0]?.id], _time_ids: [polls.times[0]?.id], _what_ids: polls.ideas.map((i) => i.id) });
 
     // "Can't make it at all": the votes stop counting.
     expect((await rest(null, "POST", "rpc/reply_to_invite_as_guest", { _token: link, _name: "Maya", _status: "declined", _guest_key: guestKey })).status).toBe(200);
@@ -459,6 +501,29 @@ describe.skipIf(!enabled)("live plan polls, in two phases", () => {
     const old = await make({ title: "No vote sent", poll: { ...POLL, deadline: day(2) } });
     expect(old.data).toMatchObject({ pollVoted: false });
     expect((await detail(o, old.id)).poll).toMatchObject({ iVoted: false, votedCount: 0 });
+  });
+
+  it("removing the only option someone chose opens that question for them again, not \"none of these\"", async () => {
+    const made = await make({ title: "Option removed", date: "2027-06-12", poll: { ideas: ["Sauna", "Art cafe", "Museum"], deadline: day(2) } });
+    expect(made.status).toBe(200);
+    const token = await linkOf(made.id);
+    expect((await call(g, "POST", `/invites/${token}/join`, { token, status: "pending" })).status).toBe(200);
+    const sauna = (await detail(g, made.id)).ideas.find((i) => i.title === "Sauna")?.id;
+    expect((await call(g, "POST", `/plans/${made.id}/votes`, { ideaIds: [sauna], answered: ["idea"] })).status).toBe(200);
+    const sent = await rest(null, "POST", "rpc/send_invite_poll_answers", { _token: token, _name: "Remaz", _what_ids: [sauna], _answered: ["what"] });
+    expect(sent.status).toBe(200);
+    type More = { myMissing?: string[]; partialCount?: number; votedCount?: number; noneCounts?: Record<string, number>; partialVoters?: { name: string; missing: string[] }[] };
+    expect((await detail(o, made.id)).poll as More).toMatchObject({ votedCount: 2, partialCount: 0, partialVoters: [] });
+
+    expect((await call(o, "DELETE", `/plans/${made.id}/poll-options`, { kind: "idea", optionId: sauna })).status).toBe(200);
+    const after = (await detail(o, made.id)).poll as More;
+    // Both still count as having voted, with the question open again; nobody said "none of these".
+    expect(after).toMatchObject({ votedCount: 2, partialCount: 2, noneCounts: { idea: 0 } });
+    expect(after.partialVoters?.map((v) => v.missing)).toEqual([["idea"], ["idea"]]);
+    expect(after.partialVoters?.map((v) => v.name)).toContain("Remaz");
+    expect(((await detail(g, made.id)).poll as More).myMissing).toEqual(["idea"]);
+    const mine = (await rest(null, "POST", "rpc/get_invite_polls", { _token: token, _guest_key: sent.data })).data as { me: { missing: string[] } };
+    expect(mine.me.missing).toEqual(["what"]);
   });
 
   it("guests can't read a plan's link any more; organisers can", async () => {

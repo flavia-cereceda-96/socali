@@ -25,6 +25,15 @@ export function waitingLine(t: Translate, item: WaitingItem, today: Date = new D
   if (item.kind === "friend") return t("Friend request.");
   const { plan } = item;
   const name = plan.organizerName ?? t("A friend");
+  if (item.kind === "vote" && plan.pollVoted) {
+    // Voted on some questions; the rest are still open.
+    const left = plan.pollMissing?.length ?? 0;
+    const state = left === 1 ? t("1 question left to vote on.") : t("{n} questions left to vote on.", { n: left });
+    if (!plan.pollDeadline) return state;
+    if (plan.pollDeadline === dayKey(today)) return `${state} ${t("Closes today.")}`;
+    if (plan.pollDeadline === dayKey(addDays(today, 1))) return `${state} ${t("Closes tomorrow.")}`;
+    return `${state} ${t("Closes {day}.", { day: shortDate(plan.pollDeadline) })}`;
+  }
   if (item.kind === "vote" && plan.isMine) {
     // My own poll: nobody else is asking.
     if (!plan.pollDeadline) return t("You haven't voted yet.");

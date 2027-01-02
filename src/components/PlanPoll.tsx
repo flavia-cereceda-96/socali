@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 type Kind = 'date' | 'time' | 'what';
 type Option = { id: string; kind: Kind; label: string; yesCount: number; mine: boolean; addedByMe: boolean };
 type Pick = { ids: string[]; none: boolean };
-type Progress = { voted?: number; people?: number; iVoted?: boolean; missingIds?: string[]; ballots?: { d?: string[]; t?: string[]; w?: string[] }[] };
+type Progress = { myMissing?: string[]; partial?: number; none?: Partial<Record<Kind, number>>; partialVoters?: { userId?: string | null; missing?: string[] }[]; voted?: number; people?: number; iVoted?: boolean; missingIds?: string[]; ballots?: { d?: string[]; t?: string[]; w?: string[] }[] };
 
 interface Props {
   eventId: string;
@@ -136,11 +136,12 @@ export function PlanPoll(props: Props) {
   useEffect(() => {
     if (!data || seeded.current) return;
     seeded.current = true;
-    const from = (options: Option[]): Pick => {
+    // A question they passed last time stays empty; one they answered without a tick was "None of these".
+    const from = (kind: Kind, options: Option[]): Pick => {
       const ids = options.filter(o => o.mine).map(o => o.id);
-      return { ids, none: !!data.progress.iVoted && ids.length === 0 };
+      return { ids, none: !!data.progress.iVoted && ids.length === 0 && !(data.progress.myMissing ?? []).includes(kind) };
     };
-    setPicks({ date: from(data.date), time: from(data.time), what: from(data.what) });
+    setPicks({ date: from('date', data.date), time: from('time', data.time), what: from('what', data.what) });
   }, [data]);
 
   if (!data || !userId) return null;
@@ -157,6 +158,17 @@ export function PlanPoll(props: Props) {
     await refetch();
     queryClient.invalidateQueries({ queryKey: ['events'] });
   };
+  const WORDS: Record<Kind, string> = { date: 'the day', time: 'the time', what: 'what to do' };
+  const words = (list: string[] | undefined) => {
+    const named = kinds.filter(kind => (list ?? []).includes(kind)).map(kind => WORDS[kind]);
+    return named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}` : (named[0] ?? '');
+  };
+  // Questions the caller passed without an answer when they voted.
+  const myLeft = data.closed ? '' : words(data.progress.myMissing);
+  // Organisers see who voted on some questions only. People who voted by link show as a count.
+  const partialLines = (data.progress.partialVoters ?? []).flatMap(v =>
+    v.userId && words(v.missing) ? [`${props.names[v.userId] ?? 'Someone'} hasn't voted on ${words(v.missing)} yet.`] : [],
+  );
   const card = 'rounded-3xl bg-card p-5 shadow-card';
 
   // Once the plan is set: the question comes back to people who haven't answered.
@@ -207,9 +219,24 @@ export function PlanPoll(props: Props) {
                 ) : null}
               </div>
             ))}
+            {(data.progress.none?.[kind] ?? 0) > 0 ? (
+              <div className="mt-1.5 flex items-center gap-3 text-sm text-muted-foreground" aria-label={`None of these, ${votes(data.progress.none?.[kind] ?? 0)}`}>
+                <span className="flex-1">None of these</span>
+                <span className="w-5 text-right">{data.progress.none?.[kind]}</span>
+              </div>
+            ) : null}
           </div>
         );
       })}
+      {!data.closed && (data.progress.partial ?? 0) > 0 ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {canManage && partialLines.length > 0
+            ? partialLines.join(' ')
+            : data.progress.partial === 1
+              ? '1 person still has a question left.'
+              : `${data.progress.partial} people still have questions left.`}
+        </p>
+      ) : null}
     </div>
   );
 
@@ -229,11 +256,13 @@ export function PlanPoll(props: Props) {
     setBusy(true);
     setProblem(null);
     const still = (kind: Kind) => picks[kind].ids.filter(id => data[kind].some(o => o.id === id));
-    const { error } = await supabase.rpc('send_poll_votes', {
+    const { error } = await supabase.rpc('send_poll_answers', {
       _event_id: eventId,
       _date_ids: still('date'),
       _time_ids: still('time'),
       _what_ids: still('what'),
+      // A question left untouched is not answered; "None of these" is.
+      _answered: kinds.filter(kind => still(kind).length > 0 || picks[kind].none),
     });
     setBusy(false);
     if (error) {
@@ -310,7 +339,7 @@ export function PlanPoll(props: Props) {
               : missing.length > 0
                 ? `Waiting for ${missing.join(', ')}. ${deadlineLine}.`
                 : people > 0
-                  ? `Everyone has voted. ${deadlineLine}.`
+                  ? `${(data.progress.partial ?? 0) > 0 ? 'Everyone has voted, but not on everything' : 'Everyone has voted'}. ${deadlineLine}.`
                   : `${deadlineLine}.`}
           </p>
           <Button className="mt-3 h-12 w-full rounded-2xl font-bold" onClick={openPicker}>
@@ -332,10 +361,12 @@ export function PlanPoll(props: Props) {
       ) : iVoted && !editing ? (
         <div className="rounded-3xl bg-secondary p-5" role="status">
           <p className="flex items-center gap-2 font-bold">
-            <Check className="h-4 w-4" /> Your votes are in
+            <Check className="h-4 w-4" /> {myLeft ? 'You still have a vote to give' : 'Your votes are in'}
           </p>
           <p className="mt-1 text-sm">
-            When voting closes and {props.organiserName} sets the plan, you say if you're going.
+            {myLeft
+              ? `You haven't voted on ${myLeft} yet. Use "Change my votes" to finish.`
+              : `When voting closes and ${props.organiserName} sets the plan, you say if you're going.`}
           </p>
         </div>
       ) : (

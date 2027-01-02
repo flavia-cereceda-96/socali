@@ -163,7 +163,7 @@ export function OptionCard({
 
 type Row = { id: string; title: string; yesCount: number; onRemove?: (() => void) | undefined };
 
-function ResultGroup({ heading, rows, votedCount }: { heading: string; rows: Row[]; votedCount: number }) {
+function ResultGroup({ heading, rows, votedCount, none = 0 }: { heading: string; rows: Row[]; votedCount: number; /** How many answered "None of these". */ none?: number }) {
   const t = useT();
   const colors = useThemeColors();
   const top = Math.max(0, ...rows.map((r) => r.yesCount));
@@ -206,6 +206,16 @@ function ResultGroup({ heading, rows, votedCount }: { heading: string; rows: Row
           </View>
         );
       })}
+      {none > 0 ? (
+        <View
+          accessible
+          accessibilityLabel={`${t("None of these")}, ${none === 1 ? t("1 vote") : t("{count} votes", { count: none })}`}
+          className="min-h-[32px] flex-row items-center gap-item"
+        >
+          <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground">{t("None of these")}</Text>
+          <Text className="min-w-[20px] text-right text-[15px] leading-[20px] text-muted-foreground">{none}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -224,6 +234,7 @@ export function Results({
   const t = useT();
   const voted = data.poll?.votedCount ?? 0;
   const questions = data.poll?.questions ?? [];
+  const none = data.poll?.noneCounts;
   const remover = (kind: "day" | "time" | "idea", o: { id: string; canRemove?: boolean | undefined }, title: string) =>
     onRemove && o.canRemove ? () => onRemove(kind, o.id, title) : undefined;
   return (
@@ -232,6 +243,7 @@ export function Results({
         <ResultGroup
           heading={t("The day")}
           votedCount={voted}
+          none={none?.day}
           rows={data.dateOptions.map((o) => {
             const title = rangeLabel(o.date, o.endDate ?? null);
             return { id: o.id, title, yesCount: o.yesCount, onRemove: remover("day", o, title) };
@@ -242,6 +254,7 @@ export function Results({
         <ResultGroup
           heading={t("The time")}
           votedCount={voted}
+          none={none?.time}
           rows={(data.timeOptions ?? []).map((o) => {
             const title = timeRange(o.startTime, o.endTime);
             return { id: o.id, title, yesCount: o.yesCount, onRemove: remover("time", o, title) };
@@ -252,6 +265,7 @@ export function Results({
         <ResultGroup
           heading={t("What to do")}
           votedCount={voted}
+          none={none?.idea}
           rows={data.ideas.map((o) => ({ id: o.id, title: o.title, yesCount: o.yesCount, onRemove: remover("idea", o, o.title) }))}
         />
       ) : null}

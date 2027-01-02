@@ -24,6 +24,8 @@ export const Plan = z.object({
   pollStatus: z.enum(["open", "set"]).nullable().optional(),
   // Whether the caller has sent their votes on an open poll.
   pollVoted: z.boolean().optional(),
+  // Questions the caller skipped when they voted and can still answer; empty or left out when none.
+  pollMissing: z.array(z.enum(["day", "time", "idea"])).optional(),
   // The last day to vote, as 2027-03-13.
   pollDeadline: z.string().nullable().optional(),
   // Who made the plan, as Home names them: "{name} wants your vote".
@@ -42,7 +44,18 @@ export const Plan = z.object({
 export type PlanExtras = {
   organizerName?: string | undefined;
   progress?: { voted: number; people: number; everyone: boolean } | undefined;
+  missing?: ("day" | "time" | "idea")[] | undefined;
 };
+
+/** The phone's names for the questions the database calls date, time and what. */
+export function pollQuestions(kinds: unknown): ("day" | "time" | "idea")[] {
+  const list = Array.isArray(kinds) ? kinds : [];
+  return [
+    ...(list.includes("date") ? (["day"] as const) : []),
+    ...(list.includes("time") ? (["time"] as const) : []),
+    ...(list.includes("what") ? (["idea"] as const) : []),
+  ];
+}
 
 export type EventRow = {
   id: string;
@@ -102,6 +115,7 @@ export function toPlan(
     pollDeadline: row.poll_deadline ?? null,
     repeat: isRepeat(row.repeat) ? row.repeat : null,
     seriesId: row.series_id ?? null,
+    ...(extras.missing?.length ? { pollMissing: extras.missing } : {}),
     ...(extras.organizerName ? { organizerName: extras.organizerName } : {}),
     ...(extras.progress
       ? {

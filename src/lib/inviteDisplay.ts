@@ -112,6 +112,8 @@ export type InviteGuest = {
   name: string;
   status: "confirmed" | "declined" | "pending";
   voted: boolean;
+  /** Questions this visitor passed without an answer when they voted; they can still answer them. */
+  missing?: ("date" | "time" | "what")[];
 };
 export type InvitePolls = {
   /** open: the group is voting, nobody can say "going" yet. set: the organiser settled it. null: no such poll. */
@@ -120,6 +122,10 @@ export type InvitePolls = {
   guestsCanAdd: boolean;
   /** How many people have voted. A number only. */
   voted: number;
+  /** How many answered "None of these", per question. */
+  none?: { date: number; time: number; what: number };
+  /** How many voters still have a question to vote on. */
+  partial?: number;
   /** What this browser's earlier answer looks like now, when it gave one. */
   me: InviteGuest | null;
   /** The deadline day has passed: the counts stay, nobody can vote. */
@@ -174,7 +180,13 @@ export function readInvitePolls(value: unknown, locale?: string): InvitePolls {
   const data = isRecord(value) ? value : {};
   const me = isRecord(data["me"]) ? data["me"] : null;
   const myName = me ? text(me["name"]) : null;
+  const none = isRecord(data["none"]) ? data["none"] : {};
+  const count = (value: unknown) => Math.max(0, Number(value) || 0);
+  const kinds = (value: unknown) =>
+    (["date", "time", "what"] as const).filter((k) => Array.isArray(value) && value.includes(k));
   return {
+    none: { date: count(none["date"]), time: count(none["time"]), what: count(none["what"]) },
+    partial: count(data["partial"]),
     status:
       data["status"] === "open" || data["status"] === "set"
         ? data["status"]
@@ -190,6 +202,7 @@ export function readInvitePolls(value: unknown, locale?: string): InvitePolls {
                 ? me["status"]
                 : "pending",
             voted: me["voted"] === true,
+            missing: kinds(me["missing"]),
           }
         : null,
     closed: data["closed"] === true,

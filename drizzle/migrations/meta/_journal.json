@@ -190,6 +190,20 @@
       "when": 1798847020445,
       "tag": "0026_repeating_unavailable_time_and_recurring_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798848353874,
+      "tag": "0027_poll_questions_answered",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798848990460,
+      "tag": "0028_removed_option_reopens_question",
+      "breakpoints": true
     }
   ]
 }
