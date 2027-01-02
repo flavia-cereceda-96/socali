@@ -7141,7 +7141,7 @@
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
     "src/lib/api-people.server.ts": "sha256:de4538da1f704955854a85f337e912c88c42a7930ff0e2fb55bb3d2a6e6b0141",
-    "src/lib/api-plans.server.ts": "sha256:340cb63e3131532e2c34979d40a95cc1f82996fa8e01b7e6d8f7733ece4aeef6",
+    "src/lib/api-plans.server.ts": "sha256:04789a0b8f26bde2fddd967daed57572941a02b7252c9a167d44e789fa934566",
     "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
     "src/lib/api-schemas/calendar-share.ts": "sha256:bccbbcac31df05c43ad0d0e520a8b8c588e08126cd3658bb03bb01ba12201607",
     "src/lib/api-schemas/catch-up.ts": "sha256:58d707d6962063b8bf5a1ac08530dfdd34e2242dc9d3a9e2f9e29fc2c4582458",
